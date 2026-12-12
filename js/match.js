@@ -963,8 +963,9 @@ function applySideEffects(out, a, b, inputs, action) {
     state.childModeParentId = null;
     state.parentModeChildId = null;
 
+    const _autoName = !inputs.childName && window.zongzuNaming && childFamilyId ? window.zongzuNaming.makeName(childFamilyId, gender, father, mother) : null;
     const baby = addPerson({
-      name: childName,
+      name: _autoName || (inputs.childName ? childName : ((state.families.find(f => f.id === childFamilyId) || {}).name || "") + generateGivenName(gender)),
       gender: gender,
       role: role,
       familyId: childFamilyId,
@@ -1703,11 +1704,11 @@ function renderInputPanel() {
         </div>
         <div class="input-grid">
           <select id="childRole">
-            ${roleOpts.map(r => `<option ${r === "嫡支子女" ? "selected" : ""}>${r}</option>`).join("")}
+            ${roleOpts.map(r => `<option ${r === (_mainWife() ? "嫡支子女" : "庶出子女") ? "selected" : ""}>${r}</option>`).join("")}
           </select>
           <select id="childStatus">
-            <option>嫡出</option>
-            <option>庶出</option>
+            <option${_mainWife() ? " selected" : ""}>嫡出</option>
+            <option${_mainWife() ? "" : " selected"}>庶出</option>
           </select>
         </div>
       </div>
@@ -1716,6 +1717,13 @@ function renderInputPanel() {
   _$("dynamicInputs").innerHTML = `<div class="input-grid">${chunks.join("")}</div>`;
 }
 
+// 嫡庶看母親名分：正妻（婚配／正室／繼室）與平妻所出為嫡，其餘為庶
+function _mainWife() {
+  const a = getMA(), b = getMB(); if (!a || !b) return true;
+  const mom = a.gender === "女" ? a : b, dad = mom === a ? b : a;
+  const rel = (dad.spouseRelations || []).find(r => r.id === mom.id) || (mom.spouseRelations || []).find(r => r.id === dad.id);
+  return !rel || ["婚配", "正妻", "正室", "繼室", "平妻", "入贅"].includes(rel.type);
+}
 function getInputValues() {
   return {
     aTitle: _$("aTitle")?.value || "",

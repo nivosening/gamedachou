@@ -51,5 +51,5 @@
 
   window.zongzuNaming = { makeName, nextGen, MALE, FEMALE, poolOf, uniq };
   // 原本的隨機取名（快速建立家族、自然生育）改用擴充後的字庫
-  window.generateGivenName = function () { const ALL = allPool(); return Math.random() < .5 ? pick(ALL) : pick(ALL) + pick(ALL); };
+  window.generateGivenName = function (gender) { const L = gender === "男" || gender === "女" ? poolOf(gender) : allPool(); for (let i = 0; i < 20; i++) { const n = Math.random() < .5 ? pick(L) : pick(L) + pick(L); if (n.length < 2 || n[0] !== n[1]) return n; } return pick(L); };
 })();

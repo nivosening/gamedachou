@@ -124,7 +124,7 @@ function naturalBirthsThisYear() {
     if (!livingSpouse) return false;
     const age = getAge(p);
     if (age == null) return false;
-    return age >= 16 && age < 45;
+    return age >= 18 && age < 45;
   });
 
   candidates.forEach(mother => {
@@ -135,14 +135,21 @@ function naturalBirthsThisYear() {
         .filter(sp => sp && !sp.deceased);
       if (!livingSpouses.length) return;
       // 優先選異性
-      const males = livingSpouses.filter(sp => sp.gender === "男");
-      const father = males.length ? pickRandom(males) : pickRandom(livingSpouses);
+      const males = livingSpouses.filter(sp => sp.gender === "男" && (getAge(sp) ?? 0) >= 18);
+      if (!males.length) return;
+      const father = pickRandom(males);
+      // 子女隨父姓、歸父家；入贅婚才歸母家。名分依父母關係決定嫡庶。
+      const rel = (father.spouseRelations || []).find(r => r.id === mother.id) || (mother.spouseRelations || []).find(r => r.id === father.id) || {};
+      const famId = rel.type === "入贅" ? (mother.familyId || father.familyId) : (father.familyId || mother.familyId);
+      const gender = Math.random() < 0.5 ? "男" : "女";
+      const N = window.zongzuNaming;
+      const babyName = N && famId ? N.makeName(famId, gender, father, mother) : ((state.families.find(f => f.id === famId) || {}).name || "") + generateGivenName(gender);
 
       const baby = addPerson({
-        name: generateGivenName(),
-        gender: Math.random() < 0.5 ? "男" : "女",
-        role: "嫡支子女",
-        familyId: mother.familyId,
+        name: babyName,
+        gender,
+        role: ["婚配", "正妻", "正室", "繼室", "平妻", "入贅"].includes(rel.type) ? "嫡支子女" : "庶出子女",
+        familyId: famId,
         occupation: "",
         residence: "",
         ageOrBirthInput: String(state.gameYear),

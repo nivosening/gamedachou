@@ -265,7 +265,7 @@
     const rel = dad ? (dad.spouseRelations || []).find(r => r.id === mom.id) : null;
     const baby = addPerson({
       name, gender,
-      role: rel && ["婚配", "繼室"].includes(rel.type) ? "嫡支子女" : "庶出子女",
+      role: rel && ["婚配", "正妻", "正室", "繼室", "平妻", "入贅"].includes(rel.type) ? "嫡支子女" : "庶出子女",
       familyId: fam ? fam.id : mom.familyId, occupation: "", residence: (dad && dad.residence) || mom.residence || "",
       ageOrBirthInput: String(Y()), notes: `${mom.name}所出。`
     });

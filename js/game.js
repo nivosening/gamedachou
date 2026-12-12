@@ -220,6 +220,7 @@
   }
   function openWed(manId, kind) {
     const man = P(manId), mf = F(man.familyId);
+    if ((age(man) ?? 0) < 18) return toast(`${man.name}未滿十八，不能${kind === "妾" ? "納妾" : "娶妻"}。`);
     const list = brideCands(man, kind);
     const title = kind === "妾" ? `${man.name}納妾` : `為${man.name}娶妻`;
     gameBox(`<div class="g-box-k">${kind === "妾" ? "納妾" : "娶妻"}</div><h3>${esc(title)}</h3>
@@ -439,7 +440,7 @@
       if (fam && window.zongzuNaming) b.name = window.zongzuNaming.makeName(fam.id, b.gender, dad, mom);
       if (dad && mom) {
         const rel = (dad.spouseRelations || []).find(r => r.id === mom.id);
-        b.role = rel && ["婚配", "繼室"].includes(rel.type) ? "嫡支子女" : "庶出子女";
+        b.role = rel && ["婚配", "正妻", "正室", "繼室", "平妻", "入贅"].includes(rel.type) ? "嫡支子女" : "庶出子女";
         if (dad.residence) b.residence = dad.residence;
         if (consortRank(mom) < 99) { b.occupation = "皇族"; bump(F(mom.familyId), "prestige", 2); }
       }
@@ -482,7 +483,7 @@
     const top = liveFams().sort((a, b) => power(b) - power(a));
     top.slice(0, 14).forEach(f => {
       const hr = heir(f);
-      if (hr && !hasWife(hr) && (age(hr) ?? 0) >= 16 && (age(hr) ?? 0) <= 32 && H.length < 7) H.push({ k: "娶妻", text: `${famLabel(f)}嗣子${hr.name}已${age(hr)}歲，尚未娶妻。`, btn: "為他娶妻", act: "wed", id: hr.id });
+      if (hr && !hasWife(hr) && (age(hr) ?? 0) >= 18 && (age(hr) ?? 0) <= 32 && H.length < 7) H.push({ k: "娶妻", text: `${famLabel(f)}嗣子${hr.name}已${age(hr)}歲，尚未娶妻。`, btn: "為他娶妻", act: "wed", id: hr.id });
     });
     const ready = state.persons.filter(p => p.gender === "男" && canWed(p)).slice(0, 2);
     ready.forEach(p => H.push({ k: "婚事", text: `${p.name}與${fiance(p).name}早已定親，如今二人都已成年，可以擇吉成婚。`, btn: "擇吉成婚", act: "wedding", id: p.id }));

@@ -275,9 +275,11 @@ function resolveBirth(decisionIdx, actors) {
   const adopter = findPerson(actors.adopterId);
   if (!adopter) return "(欲領養之家主已不在世間, 此議作罷。)";
 
+  const _g = Math.random() < 0.5 ? "男" : "女";
+  const _fam = state.families.find(f => f.id === actors.adopterFamilyId);
   const baby = addPerson({
-    name: generateGivenName(),
-    gender: Math.random() < 0.5 ? "男" : "女",
+    name: window.zongzuNaming && _fam ? window.zongzuNaming.makeName(_fam.id, _g, adopter.gender === "男" ? adopter : null, adopter.gender === "女" ? adopter : null) : (_fam ? _fam.name : "") + generateGivenName(_g),
+    gender: _g,
     role: "嫡支子女",
     familyId: actors.adopterFamilyId,
     occupation: "",
