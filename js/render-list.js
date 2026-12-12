@@ -305,7 +305,9 @@ function renderFamilyDetail() {
         <span class="member-info">${ageText}</span>
         ${appointmentLine}
       `;
+      div.style.cursor = "pointer";
       div.addEventListener("click", () => {
+        if (typeof window.zongzuSelect === "function") { state.selectedFamilyId = "noFamily"; window.zongzuSelect(p.id); state.selectedFamilyId = "noFamily"; return; }
         state.selectedPersonId = p.id;
         renderPersonDetail();
         renderFamilyDetail();
