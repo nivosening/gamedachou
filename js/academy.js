@@ -17,13 +17,21 @@
   const learning = p => (p.study && p.study.learn) || 0;
   const enrolled = p => !!(p.study && p.study.on) && !p.deceased;
   const say = t => { try { advisorSay(t); } catch (e) {} };
+  // 已成婚（不含訂婚、已離異、已喪偶）
+  const MARRIED_T = ["婚配", "正妻", "夫", "平妻", "繼室", "側室", "妾", "入贅", "正室"];
+  const married = p => (p.spouseRelations || []).some(r => !r.endYear && r.matchStage !== "已離異" && r.matchStage !== "已喪偶" && r.type !== "訂婚"
+    && !["已議親成功", "已定親", "婚期籌備"].includes(r.matchStage) && (r.marryYear || r.matchStage === "已婚" || MARRIED_T.includes(r.type)));
+  const permitted = p => !!(p.study && p.study.permit);
 
-  function enroll(id) {
+  function enroll(id, ok) {
     const p = P(id), f = F(p.familyId);
+    if (!ok && married(p) && !permitted(p)) return askPermit([p], "enroll");
     if (G().stats && f && G().stats(f).wealth < 2) return say(`${famLabel(f)}財帛不足，付不起束脩。`);
     if (G().bump && f) G().bump(f, "wealth", -2);
     const base = /書香|皇室貴族/.test((f && f.origin) || "") ? 15 : 5;
     p.study = Object.assign({ learn: base + Math.floor(Math.random() * 8) }, p.study || {}, { on: true, since: Y() });
+    if (p.study.learn == null) p.study.learn = base + Math.floor(Math.random() * 8);
+    if (ok) p.study.permit = Y();
     recordChronicle({ year: Y(), kind: "event", eventKind: "academy", decision: `${p.name}入書院讀書`, actors: { person1Id: p.id } });
     saveState(); render(); say(`${p.name}入了書院，束脩財帛 −2。`);
   }
@@ -32,12 +40,13 @@
   const schoolRule = f => !f ? null : f.origin === "皇室貴族" ? "all" : /^(書香世家|名門望族)$/.test(f.origin || "") ? "boys" : null;
   const mustEnroll = p => { const r = schoolRule(F(p.familyId)); return !!r && !p.deceased && (r === "all" || p.gender === "男"); };
   function autoEnroll(p, lines) {
-    if (p.study) return false;   // 讀過書（含退學）的人不再自動入學
+    if (p.study && p.study.since != null) return false;   // 讀過書（含退學）的人不再自動入學
+    if (married(p)) return false;
     const f = F(p.familyId);
     if (G().stats && f && G().stats(f).wealth < 2) { lines && lines.push(`${famLabel(f)}付不起束脩，${p.name}未能入學。`); return false; }
     if (G().bump && f) G().bump(f, "wealth", -2);
     const base = /書香|皇室貴族/.test((f && f.origin) || "") ? 15 : 5;
-    p.study = { learn: base + Math.floor(Math.random() * 8), on: true, since: Y(), auto: true };
+    p.study = { learn: (p.study && p.study.learn != null) ? p.study.learn : base + Math.floor(Math.random() * 8), on: true, since: Y(), auto: true };
     recordChronicle({ year: Y(), kind: "event", eventKind: "academy", decision: `${p.name}依家規入書院讀書`, actors: { person1Id: p.id } });
     lines && lines.push(`${p.name}滿六歲，依家規入書院。`);
     return true;
@@ -52,7 +61,59 @@
     });
     if (n) { saveState(); try { window.zongzuGame && window.zongzuGame.refresh && window.zongzuGame.refresh(); } catch (e) {} }
   }
-  window.zongzuAcademy = { schoolRule, catchUp };
+  // ---------- 成婚離院 ----------
+  // 不論男女，成婚即離開書院；成婚時跳出視窗，可選擇特許留院。
+  let asking = false;
+  function sheet() {
+    let el = document.getElementById("schoolSheet");
+    if (!el) { el = document.createElement("div"); el.className = "sh-sheet"; el.id = "schoolSheet"; el.style.zIndex = 95; el.innerHTML = `<div class="sh-box" id="schoolBox"></div>`; document.body.appendChild(el); }
+    return el;
+  }
+  function askPermit(ps, mode) {
+    if (!ps.length) return;
+    asking = true;
+    const el = sheet(), box = el.querySelector("#schoolBox");
+    const enrollMode = mode === "enroll";
+    box.innerHTML = `<div class="g-box-k">書院</div><h3>${enrollMode ? "已婚者入學" : "成婚離院"}</h3>
+      <p class="hint">${enrollMode ? "依書院規矩，已成婚者不得入學，除非特許。" : "依書院規矩，不論男女，成婚即離開書院，除非特許留院。"}</p>
+      <div class="g-list">${ps.map(p => `<div class="g-rankrow"><span class="g-l1"><b>${esc(p.name)}</b>　${age(p) ?? "?"}歲・${esc(famLabel(F(p.familyId)))}・學識 ${learning(p)}</span>
+        <select data-s-permit="${p.id}"><option value="leave">${enrollMode ? "作罷，不入學" : "離開書院"}</option><option value="permit">${enrollMode ? "特許入學" : "特許留院"}</option></select></div>`).join("")}</div>
+      <div class="g-kinds"><button id="sPermitOk">確定</button></div>`;
+    el.classList.add("on");
+    box.querySelector("#sPermitOk").onclick = () => {
+      const lines = [];
+      ps.forEach(p => {
+        const v = box.querySelector(`[data-s-permit="${p.id}"]`).value;
+        if (enrollMode) { if (v === "permit") { asking = false; el.classList.remove("on"); enroll(p.id, true); lines.push(`${p.name}特許入學。`); } return; }
+        if (v === "permit") { p.study.permit = Y(); lines.push(`${p.name}成婚，特許留院。`); }
+        else { p.study.on = false; lines.push(`${p.name}成婚，離開書院。`); }
+        recordChronicle({ year: Y(), kind: "event", eventKind: "academy", decision: lines[lines.length - 1].replace(/。$/, ""), actors: { person1Id: p.id } });
+      });
+      el.classList.remove("on"); asking = false;
+      if (!enrollMode) { saveState(); render(); }
+      if (lines.length) say(lines.join(""));
+      setTimeout(checkMarried, 0);
+    };
+  }
+  function checkMarried() {
+    if (asking || !state || !state.persons) return;
+    const ps = state.persons.filter(p => enrolled(p) && married(p) && !permitted(p));
+    if (ps.length) askPermit(ps, "leave");
+  }
+  function hookSaves() {
+    const s0 = window.saveState;
+    if (typeof s0 === "function" && !s0._school) {
+      const s1 = function () { const r = s0.apply(this, arguments); setTimeout(checkMarried, 0); return r; };
+      s1._school = true; window.saveState = s1;
+      try { saveState = s1; } catch (e) {}
+    }
+    const e0 = window.zongzuOnExternalSave;
+    if (typeof e0 === "function" && !e0._school) {
+      const e1 = function () { const r = e0.apply(this, arguments); setTimeout(checkMarried, 0); return r; };
+      e1._school = true; window.zongzuOnExternalSave = e1;
+    }
+  }
+  window.zongzuAcademy = { schoolRule, catchUp, married, checkMarried };
 
   function leave(id) { const p = P(id); if (p.study) p.study.on = false; saveState(); render(); say(`${p.name}離開書院。`); }
   function tutor(id) {
@@ -71,6 +132,7 @@
     state.persons.filter(enrolled).forEach(p => {
       const f = F(p.familyId);
       if ((age(p) ?? 0) > 24) { p.study.on = false; lines.push(`${p.name}年過二十四，離開書院。`); return; }
+      if (married(p) && !permitted(p)) { p.study.on = false; lines.push(`${p.name}已成婚，離開書院。`); return; }
       if (G().bump && f) G().bump(f, "wealth", -1);
       p.study.learn = Math.min(100, learning(p) + 6 + Math.floor(Math.random() * 7) + (/書香/.test((f && f.origin) || "") ? 2 : 0));
     });
@@ -129,7 +191,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => { catchUp(); render(); }, 0);
+    setTimeout(() => { hookSaves(); catchUp(); render(); checkMarried(); }, 0);
     document.addEventListener("zongzu:tab", e => { catchUp(); if (e.detail.tab === "academy") render(); });
     const v = document.getElementById("academyView");
     v.addEventListener("change", e => { if (e.target.id === "aFam") { famId = Number(e.target.value); scope = "fam"; render(); } });

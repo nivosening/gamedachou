@@ -3309,6 +3309,352 @@ const NARRATIVE_EVENTS = [
         }
       }
     ]
+  },
+  // ===== 新增劇本（第二批）=====
+  // ----- 一・提親 -----
+  {
+    id: "ancestry-inquiry",
+    stage: "提親",
+    title: "對方打聽家世",
+    body: (a, b) => {
+      const bFam = b.familyId ? getFamilyNameById(b.familyId) : `${b.name}府上`;
+      return `媒人初訪之後，${bFam}並不急著回話，反倒託人四處打聽本家祖上三代的出身、功名與田產。消息傳回本家，族中有人覺得被看輕了，也有人說這是對方謹慎、看重這門親事。`;
+    },
+    kinds: [],
+    choices: [
+      { label: "據實奉上族譜抄本，任對方查看", delta: 3, consequence: "對方細細看過，挑不出毛病，反倒覺得本家坦蕩。" },
+      {
+        label: "請族中有功名、有官職的人出面作保",
+        dynamicDelta: (ctx) => {
+          if (ctx.aFamilyMembersCount >= 10) return { delta: 5, consequence: "本家族人眾多，出面作保的人說話有分量，對方當即放下心來。" };
+          return { delta: 1, consequence: "本家人丁不旺，請來作保的人分量有限，對方客氣收下，卻沒多說什麼。" };
+        }
+      },
+      {
+        label: "只回一句「門第自有公論」",
+        dynamicDelta: (ctx) => {
+          if (ctx.standingDiff > 0) return { delta: 2, consequence: "對方自知門第稍遜，不敢再多問，只是心裡多了點拘謹。" };
+          return { delta: -4, consequence: "對方門第本就不低，聽了這話只覺本家倨傲，回話時冷淡了許多。" };
+        }
+      }
+    ]
+  },
+  {
+    id: "rival-matchmaker",
+    stage: "提親",
+    title: "同一日來了兩位媒人",
+    body: (a, b) => `本家的媒人才剛出門，就聽說另有一家的媒人也帶著禮到了${b.name}府上，兩撥人在門口還打了照面。對方家長兩邊都客客氣氣，誰也沒先答應。`,
+    kinds: [],
+    choices: [
+      {
+        label: "加緊送上庚帖，搶在對方之前",
+        dynamicDelta: (ctx) => {
+          if (ctx.roll < 0.6) return { delta: 4, consequence: "本家搶得先機，對方家長見本家這般有誠意，心裡先偏了幾分。" };
+          return { delta: -2, consequence: "動作太急，對方家長反覺被催逼，索性兩邊都晾著。" };
+        }
+      },
+      { label: "不動聲色，等對方回話", delta: 1, consequence: "本家沉得住氣，對方看在眼裡，卻也沒因此多添好感。" },
+      { label: "先打聽另一家是誰，再定下一步", delta: 2, consequence: "知己知彼，本家下回登門時話說得更準，對方也聽得出本家用了心。" }
+    ]
+  },
+  {
+    id: "festival-encounter",
+    stage: "提親",
+    title: "燈會上偶遇",
+    body: (a, b) => {
+      const bFam = b.familyId ? getFamilyNameById(b.familyId) : `${b.name}家`;
+      return `上元燈會，本家長輩帶著子弟出門賞燈，正巧在寺前遇上${bFam}一家。兩家都知道彼此正在議親，人來人往之間，一時不知該不該上前招呼。`;
+    },
+    kinds: [],
+    choices: [
+      { label: "由本家長輩上前寒暄，不提婚事", delta: 3, consequence: "兩家長輩說了幾句家常，氣氛融洽，旁人看了也只當是世交。" },
+      {
+        label: "命人買一盞最好的花燈送過去",
+        dynamicDelta: (ctx) => {
+          if (ctx.standingDiff >= 0) return { delta: 4, consequence: "花燈送得大方又不逾矩，對方家中女眷提著燈走了一路，回去還在說。" };
+          return { delta: 1, consequence: "對方門第較高，這盞燈收是收了，卻覺得有些小家子氣。" };
+        }
+      },
+      { label: "避開對方，免得落人口實", delta: -1, consequence: "本家繞道而行，對方遠遠看見，心裡難免嘀咕：莫非本家另有打算？" }
+    ]
+  },
+  {
+    id: "ancestral-divination",
+    stage: "提親",
+    title: "祠堂問卜",
+    body: () => "本家族中長輩堅持，議親之前要先到祠堂上香問卜，請祖宗示下。族裡年輕一輩卻覺得多此一舉，怕耽誤了時機。",
+    kinds: [],
+    choices: [
+      {
+        label: "依長輩的意思，到祠堂擲筊",
+        dynamicDelta: (ctx) => {
+          if (ctx.roll < 0.55) return { delta: 5, consequence: "連得三個聖筊，長輩大喜，逢人便說這是祖宗屬意的好姻緣。" };
+          return { delta: -3, consequence: "擲出了笑筊，長輩臉色沉了下來，婚事雖照常進行，族中卻多了些疑慮。" };
+        }
+      },
+      { label: "不問鬼神，直接遣媒人登門", delta: 1, consequence: "事情辦得爽快，只是長輩心裡有些不痛快，背後念了幾句。" },
+      { label: "請寺裡的高僧替兩人合一合", delta: 2, consequence: "高僧說了些吉利話，兩家聽了都安心，也算給長輩一個台階。" }
+    ]
+  },
+
+  // ----- 二・議親 -----
+  {
+    id: "dowry-demand",
+    stage: "議親",
+    title: "對方開出的單子",
+    body: (a, b) => {
+      const bFam = b.familyId ? getFamilyNameById(b.familyId) : `${b.name}府上`;
+      return `${bFam}透過媒人遞來一張單子，上頭列的聘禮條目比本家預想的多了三成，連幾樣古董字畫都寫了進去。媒人陪著笑說：「對方也是看重這門親事，才這般講究。」`;
+    },
+    kinds: [],
+    choices: [
+      {
+        label: "照單全收，一樣不少",
+        dynamicDelta: (ctx) => {
+          if (ctx.standingDiff < 0) return { delta: 5, consequence: "本家門第本就稍遜，這份誠意做得十足，對方家長面上有光，話也軟了下來。" };
+          return { delta: 1, consequence: "本家門第不低，卻事事遷就，對方雖滿意，族中卻有人覺得本家太好說話。" };
+        }
+      },
+      { label: "請媒人居中折衷，各退一步", delta: 3, consequence: "媒人兩頭奔走，最後議出一張雙方都過得去的單子，誰也沒丟面子。" },
+      { label: "當場劃掉幾樣，說這不合規矩", delta: -4, consequence: "對方覺得被當面駁了臉面，媒人回去時連茶都沒喝。" }
+    ]
+  },
+  {
+    id: "residence-question",
+    stage: "議親",
+    title: "婚後住在哪裡",
+    body: (a, b) => `對方家長私下問媒人：${b.name}若是過了門，住哪一處院子？跟誰同院？身邊能帶幾個人？話問得細，可見是真心疼惜。`,
+    kinds: [],
+    choices: [
+      { label: "另闢一處新院落，重新修整", delta: 5, consequence: "對方聽說本家要另修院子，覺得受了重視，連帶對本家其他條件也寬厚了些。" },
+      { label: "依祖宅舊規安排，不另破例", delta: 2, consequence: "規矩清楚，對方挑不出錯，只是少了幾分驚喜。" },
+      { label: "推說婚後再議", delta: -2, consequence: "對方家長聽了不太放心，又託媒人多問了兩回。" }
+    ]
+  },
+  {
+    id: "elder-inspection",
+    stage: "議親",
+    title: "對方長輩登門相看",
+    body: (a, b) => {
+      const bFam = b.familyId ? getFamilyNameById(b.familyId) : "對方";
+      return `${bFam}的老夫人說要親自來府上走一趟，名為拜訪，實為相看。本家上下忙著灑掃備茶，誰來陪坐、誰出來見禮，都還沒定。`;
+    },
+    kinds: [],
+    choices: [
+      {
+        label: "讓當事人親自奉茶見禮",
+        dynamicDelta: (ctx) => {
+          if (ctx.currentScore >= 60) return { delta: 5, consequence: "當事人應對得體，老夫人拉著手問了好些話，臨走前還留下一只玉鐲。" };
+          return { delta: 2, consequence: "當事人有些拘謹，禮數倒也周全，老夫人點了點頭，沒多說什麼。" };
+        }
+      },
+      {
+        label: "請本家長輩作陪，敘敘舊交",
+        dynamicDelta: (ctx) => {
+          if (ctx.aFamilyEldersCount > 0) return { delta: 4, consequence: "兩位老人一見如故，從年輕時的舊事聊到兒孫，相看反倒成了其次。" };
+          return { delta: 1, consequence: "本家沒有年長的人能陪坐，只好由當家的出面，場面略顯生硬。" };
+        }
+      },
+      { label: "推說家中有事，改日再來", delta: -5, consequence: "老夫人吃了閉門羹，回去之後，對方家中對這門親事冷了好一陣子。" }
+    ]
+  },
+  {
+    id: "old-feud",
+    stage: "議親",
+    title: "兩家的舊怨",
+    body: () => "議到一半，族中一位老管事悄悄提醒：兩家祖上曾為了一塊田地打過官司，雖然過了幾十年，對方族中還有老人記得這件事。",
+    kinds: [],
+    choices: [
+      { label: "備一份厚禮登門，把舊事說開", delta: 5, consequence: "本家主動低頭，對方老人收下禮，說了句「都是上一代的事了」，心結就此解開。" },
+      { label: "請一位兩家都信得過的世交出面調停", delta: 3, consequence: "世交兩邊說和，舊事揭過不提，兩家都保住了體面。" },
+      {
+        label: "裝作不知，照常議親",
+        dynamicDelta: (ctx) => {
+          if (ctx.roll < 0.5) return { delta: 0, consequence: "對方似乎也不打算翻舊帳，這事就這麼過去了。" };
+          return { delta: -5, consequence: "對方族中老人在席上冷冷提了一句，場面頓時僵住，本家只能賠笑。" };
+        }
+      }
+    ]
+  },
+
+  // ----- 三・定親 -----
+  {
+    id: "token-cracked",
+    stage: "定親",
+    title: "信物裂了一道",
+    body: () => "定親的玉佩送到對方府上時，才發現上頭裂了一道細紋，不知是途中碰著了，還是原本就有。對方的管事捧著錦盒，臉色有些為難。",
+    kinds: [],
+    choices: [
+      { label: "立刻另選一塊上品重送", delta: 3, consequence: "新的玉佩當日就送到，對方覺得本家處事周到，這點小事反倒成了誠意的證明。" },
+      {
+        label: "笑說「碎碎平安」，照常交換",
+        dynamicDelta: (ctx) => {
+          if (ctx.roll < 0.6) return { delta: 4, consequence: "對方家長也是豁達的人，跟著笑了，這段插曲後來還成了兩家的笑談。" };
+          return { delta: -3, consequence: "對方家中女眷信這些，私下說是不吉，心裡一直有個疙瘩。" };
+        }
+      },
+      { label: "追究經手的下人", delta: -1, consequence: "下人挨了罰，事情卻沒解決，對方看了也覺得本家小題大作。" }
+    ]
+  },
+  {
+    id: "banquet-seating",
+    stage: "定親",
+    title: "定親宴的座次",
+    body: () => "定親宴開席前，兩家管事為了座次吵了起來：誰坐上首、兩家長輩怎麼排、媒人坐哪裡，各有各的說法，賓客都在廳外等著。",
+    kinds: [],
+    choices: [
+      {
+        label: "依門第高低排座",
+        dynamicDelta: (ctx) => {
+          if (ctx.standingDiff === 0) return { delta: 3, consequence: "兩家門第相當，依例排座誰也不吃虧，宴席順順當當。" };
+          return { delta: -1, consequence: "門第一高一低，排出來的座次讓較低的一方面上無光，席間話少了許多。" };
+        }
+      },
+      { label: "兩家主人並坐上首", delta: 4, consequence: "主人並坐，看得出兩家平起平坐，賓客都說這是結親的好兆頭。" },
+      {
+        label: "請族中最年長的長輩定奪",
+        dynamicDelta: (ctx) => {
+          if (ctx.aFamilyEldersCount > 0) return { delta: 3, consequence: "長輩一句話，兩家管事都不再爭，宴席準時開了。" };
+          return { delta: 0, consequence: "本家沒有夠分量的長輩，只好請媒人來排，總算是排定了。" };
+        }
+      }
+    ]
+  },
+  {
+    id: "return-gift",
+    stage: "定親",
+    title: "回禮比預想的輕",
+    body: (a, b) => `${b.name}府上的回禮送到了，只有幾匹尋常綢緞與兩罈酒，比本家送去的聘禮輕了許多。族中有人小聲說：「這是看不起咱們？」`,
+    kinds: [],
+    choices: [
+      { label: "欣然收下，命人回帖道謝", delta: 3, consequence: "後來才知道對方家中近年手頭緊，本家這份體諒，對方家長一直記在心裡。" },
+      { label: "私下問媒人是怎麼回事", delta: 1, consequence: "媒人說了些對方的難處，本家心裡有了數，也沒聲張。" },
+      { label: "在席上當眾提起", delta: -4, consequence: "對方家長當場紅了臉，婚事雖沒散，兩家之間卻多了一層隔閡。" }
+    ]
+  },
+  {
+    id: "genealogy-entry",
+    stage: "定親",
+    title: "族譜上怎麼寫",
+    body: (a, b) => `要把婚約寫進族譜了，族中負責修譜的長輩卻問：${b.name}的名字要怎麼寫、名分要怎麼註、母家要不要一併記上？幾種寫法各有講究。`,
+    kinds: [],
+    choices: [
+      { label: "依禮部規制，一字不改", delta: 3, consequence: "寫法合乎規矩，日後誰來查都挑不出錯。" },
+      { label: "問過對方家中的意思再寫", delta: 4, consequence: "對方家長覺得受到尊重，特地回信道謝。" },
+      { label: "先空著，等成婚後再補", delta: -2, consequence: "族譜上留了一處空白，對方聽說了，總覺得本家還在觀望。" }
+    ]
+  },
+
+  // ----- 四・婚前 -----
+  {
+    id: "embroiderer-ill",
+    stage: "婚前",
+    title: "繡娘病倒了",
+    body: () => "婚期只剩半個月，負責繡嫁衣的繡娘卻病倒了，衣裳才繡了一半。管事急得團團轉，來問當主怎麼辦。",
+    kinds: [],
+    choices: [
+      { label: "加價另請城裡最好的繡坊", delta: 3, consequence: "繡坊連夜趕工，嫁衣如期完成，針腳比原來的還細。" },
+      {
+        label: "請族中女眷一起動手趕工",
+        dynamicDelta: (ctx) => {
+          if (ctx.aFamilyMembersCount >= 8) return { delta: 5, consequence: "族中女眷你一針我一線，嫁衣趕成了，還多了一份全族的心意。" };
+          return { delta: 1, consequence: "人手不夠，女眷們熬了好幾夜才趕完，衣裳是成了，人卻都累病了。" };
+        }
+      },
+      { label: "改用現成的嫁衣", delta: -2, consequence: "現成的衣裳不太合身，新人試穿時沒說什麼，眼神卻有些失落。" }
+    ]
+  },
+  {
+    id: "date-clash",
+    stage: "婚前",
+    title: "算命先生說吉日相沖",
+    body: () => "城裡一位頗有名氣的算命先生，不知從哪裡聽說了本家的婚期，特地登門說：這一日與新人八字相沖，最好改期。族中頓時議論紛紛。",
+    kinds: [],
+    choices: [
+      { label: "寧可信其有，改期", delta: 1, consequence: "婚期往後挪了一個月，兩家都多費了些周章，所幸沒出什麼事。" },
+      {
+        label: "不予理會，婚期照舊",
+        dynamicDelta: (ctx) => {
+          if (ctx.roll < 0.5) return { delta: 3, consequence: "婚事順順利利辦完，那位算命先生從此再沒登門。" };
+          return { delta: -4, consequence: "婚前幾日接連出了些小意外，族中便有人把帳算到了沒改期上。" };
+        }
+      },
+      { label: "另請高人重擇吉日，兩邊都安心", delta: 4, consequence: "新擇的日子離原本只差三天，兩家都覺得穩妥，族中也不再有閒話。" }
+    ]
+  },
+  {
+    id: "letter-from-afar",
+    stage: "婚前",
+    title: "遠方來的一封信",
+    body: (a, b) => `婚前幾日，門房收到一封從外地寄來的信，指名要交給${b.name}。信封上的字跡沒人認得，也沒有落款。`,
+    kinds: [],
+    choices: [
+      { label: "原封不動交給當事人", delta: 4, consequence: "當事人看完信，沉默了一會兒，把信收好，第二天氣色反倒好了許多。" },
+      { label: "先拆開看過再說", delta: -3, consequence: "信裡不過是一位舊友的祝賀，只是拆信的事傳了出去，當事人心裡很不是滋味。" },
+      { label: "轉交長輩處置", delta: 1, consequence: "長輩看過，說是舊識的賀信，這才交給當事人，事情就這麼過去了。" }
+    ]
+  },
+  {
+    id: "dowry-servants",
+    stage: "婚前",
+    title: "陪嫁的人選",
+    body: (a, b) => `${b.name}要帶幾個陪嫁過門，名單還沒定。對方想多帶幾個從小一起長大的丫頭，本家則擔心人多了，日後院裡不好管。`,
+    kinds: [],
+    choices: [
+      { label: "由對方自己挑，帶幾個都行", delta: 3, consequence: "新人帶著熟悉的人過門，心裡踏實，對本家也多了幾分好感。" },
+      { label: "本家另派一位老成的嬤嬤照應", delta: 4, consequence: "嬤嬤懂規矩又和氣，新人有了依靠，兩邊的人也很快處得來。" },
+      { label: "兩邊各出一半", delta: 2, consequence: "人選折衷，誰也不吃虧，只是剛過門那陣子，兩撥人難免有些摩擦。" }
+    ]
+  },
+
+  // ----- 五・成婚 -----
+  {
+    id: "wedding-rain",
+    stage: "成婚",
+    title: "迎親那日下起大雨",
+    body: () => "迎親當日一早還是晴天，臨近吉時卻下起了大雨，街上積水沒過腳踝。轎夫、樂手都在門口等著，問當主還走不走。",
+    kinds: [],
+    choices: [
+      { label: "命人沿路鋪氈搭棚，照常迎親", delta: 4, consequence: "沿街搭起了長棚，迎親隊伍滴水未沾，這場面讓城裡人說了好一陣子。" },
+      {
+        label: "依時辰冒雨出發",
+        dynamicDelta: (ctx) => {
+          if (ctx.roll < 0.5) return { delta: 5, consequence: "雨中迎親，老人們說這叫「雨落新婚，福澤綿長」，兩家都很歡喜。" };
+          return { delta: -2, consequence: "新人的裙擺濕了大半，拜堂時還打著哆嗦，喜事辦得有些狼狽。" };
+        }
+      },
+      { label: "延後一個時辰，等雨小些", delta: -1, consequence: "誤了吉時，雖然雨後天晴，族中長輩還是唸叨了好幾句。" }
+    ]
+  },
+  {
+    id: "uninvited-relatives",
+    stage: "成婚",
+    title: "不請自來的遠親",
+    body: () => "喜宴才開，門外來了一群自稱是本家遠親的人，說是聽到消息特地趕來道賀，其中幾位連族中長輩都叫不出名字。管事悄悄來問，要不要讓他們進來。",
+    kinds: [],
+    choices: [
+      { label: "添幾桌席位，好生款待", delta: 3, consequence: "遠親們吃飽喝足，四處說本家厚道，喜宴也更熱鬧了。" },
+      { label: "封些紅包，客氣送走", delta: 2, consequence: "遠親們拿了紅包，說了幾句吉利話便走了，沒鬧出什麼事。" },
+      { label: "拒之門外", delta: -4, consequence: "遠親們在門口嚷了起來，賓客都聽見了，喜事上平白多了一段閒話。" }
+    ]
+  },
+  {
+    id: "first-morning-tea",
+    stage: "成婚",
+    title: "次日敬茶",
+    body: (a, b) => `成婚次日一早，${b.name}依禮向家中長輩敬茶。也許是太緊張，捧茶時手一抖，灑了些在托盤上。廳裡一下子安靜了下來。`,
+    kinds: [],
+    choices: [
+      {
+        label: "由家中長輩先開口",
+        dynamicDelta: (ctx) => {
+          if (ctx.aFamilyEldersCount > 0) return { delta: 5, consequence: "長輩笑著說「茶滿則溢，是福氣滿了」，接過茶一飲而盡，新人這才鬆了口氣。" };
+          return { delta: 2, consequence: "家中沒有年長的人，當主只好自己接過茶，說了句不礙事。" };
+        }
+      },
+      { label: "當主親自打圓場", delta: 3, consequence: "當主一句玩笑化解了尷尬，新人感激地看了一眼，往後在府中也更安心。" },
+      { label: "讓嬤嬤當場提點規矩", delta: -3, consequence: "新人紅了眼眶，往後幾日在府中都格外拘謹。" }
+    ]
   }
 ];
 

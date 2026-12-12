@@ -168,7 +168,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  let editLooks = null, editLife = null;
+  let editLooks = null, editLife = null, editLearn = null, editDeg = null;
   // ---------- 名帖上方快捷動作 ----------
   function renderQuick() {
     const box = document.getElementById("shQuick");
@@ -193,8 +193,12 @@
       tr.innerHTML = `<div class="tr-looks"><span>容貌</span>${editLooks === p.id
           ? `<div class="tr-edit"><input id="looksInput" type="number" min="0" max="100" value="${lk ?? 50}" inputmode="numeric"><button data-looks="save">存</button><button data-looks="cancel">取消</button></div>`
           : `<b>${lk ?? "—"}</b><small>${lk != null && G.looksWord ? esc(G.looksWord(lk)) : ""}　<button class="tr-btn" data-looks="edit">調整</button></small>`}</div>
-        <div><span>學識</span><b>${lr ?? "—"}</b><small>${p.study && p.study.on ? "在書院" : lr != null ? "曾入書院" : "未入學"}</small></div>
-        <div><span>功名</span><b>${esc(p.degree || "—")}</b><small>${p.degreeYear ? p.degreeYear + " 年" : ""}</small></div>
+        <div class="tr-learn"><span>學識</span>${editLearn === p.id
+          ? `<div class="tr-edit"><input id="learnInput" type="number" min="0" max="100" placeholder="空白＝無" value="${lr ?? ""}" inputmode="numeric"><button data-learn="save">存</button><button data-learn="cancel">取消</button></div>`
+          : `<b>${lr ?? "—"}</b><small>${p.study && p.study.on ? "在書院" + (p.study.permit ? "（特許）" : "") + "　" : ""}<button class="tr-btn" data-learn="edit">調整</button></small>`}</div>
+        <div class="tr-deg"><span>功名</span>${editDeg === p.id
+          ? `<div class="tr-edit"><select id="degInput">${["", "秀才", "舉人", "進士", "狀元"].map(d => `<option value="${d}"${(p.degree || "") === d ? " selected" : ""}>${d || "無"}</option>`).join("")}</select><button data-deg="save">存</button><button data-deg="cancel">取消</button></div>`
+          : `<b>${esc(p.degree || "—")}</b><small>${p.degreeYear ? p.degreeYear + " 年　" : ""}<button class="tr-btn" data-deg="edit">調整</button></small>`}</div>
         <div class="tr-life"><span>預期壽命</span>${editLife === p.id
           ? `<div class="tr-edit"><input id="lifeInput" type="number" min="${Math.max(0, ageOf(p) ?? 0)}" max="130" placeholder="享年" value="${p.deathYear != null && p.birthYear != null ? p.deathYear - p.birthYear : ""}" inputmode="numeric"><button data-life="save">存</button><button data-life="clear">不設定</button><button data-life="cancel">取消</button></div><small>輸入享年（歲）</small>`
           : `<b>${p.deathYear != null && p.birthYear != null ? (p.deathYear - p.birthYear) + " 歲" : "—"}</b><small>${p.deceased ? (p.deathYear ? "卒於 " + p.deathYear + " 年" : "已故") : p.deathYear ? "預計卒於 " + p.deathYear + " 年" : "未設定"}${p.deceased ? "" : `　<button class="tr-btn" data-life="edit">調整</button>`}</small>`}</div>`;
@@ -419,6 +423,30 @@
       closeSheet("moreSheet");
       const g = b.dataset.go;
       if (g === "create") openCreate("person"); else if (g === "save") openSheet("saveSheet"); else showTab(g);
+    });
+    document.getElementById("shTraits").addEventListener("click", e => {
+      const b = e.target.closest("[data-learn],[data-deg]"); if (!b) return;
+      e.preventDefault();
+      const p = P(state.selectedPersonId); if (!p) return;
+      const k = b.dataset.learn || b.dataset.deg, isL = !!b.dataset.learn;
+      if (k === "edit") { editLearn = isL ? p.id : null; editDeg = isL ? null : p.id; editLooks = null; editLife = null; renderQuick(); const i = document.getElementById(isL ? "learnInput" : "degInput"); if (i) i.focus(); return; }
+      if (k === "save" && isL) {
+        const raw = document.getElementById("learnInput").value.trim();
+        if (raw === "") { if (p.study) { delete p.study.learn; if (!p.study.on && p.study.since == null) delete p.study; } saveState(); toast(`${p.name}的學識已清除。`); }
+        else {
+          const v = Math.round(Number(raw));
+          if (Number.isNaN(v) || v < 0 || v > 100) return toast("請輸入 0 到 100 之間的數字，或留空。");
+          p.study = Object.assign(p.study || { on: false }, { learn: v }); saveState(); toast(`${p.name}的學識設為 ${v}。`);
+        }
+      }
+      if (k === "save" && !isL) {
+        const v = document.getElementById("degInput").value;
+        if (!v) { delete p.degree; delete p.degreeYear; toast(`${p.name}的功名已清除。`); }
+        else { if (p.degree !== v) p.degreeYear = state.gameYear; p.degree = v; toast(`${p.name}的功名設為${v}。`); }
+        saveState();
+      }
+      editLearn = null; editDeg = null; renderQuick();
+      try { window.zongzuGame && window.zongzuGame.refresh && window.zongzuGame.refresh(); } catch (err) {}
     });
     document.getElementById("shTraits").addEventListener("click", e => {
       const b = e.target.closest("[data-looks]"); if (!b) return;
