@@ -221,6 +221,9 @@ function renderDazhouNav() {
     btn.addEventListener("click", () => {
       dazhouUI.currentCategory = btn.dataset.cat;
       renderDazhouAll();
+      // 切換分類後回到清單頂端
+      const main = document.querySelector(".dz-main");
+      if (main && main.getBoundingClientRect().top < 0) window.scrollTo({ top: main.offsetTop - 50, behavior: "smooth" });
     });
   });
 }
@@ -684,9 +687,23 @@ function deleteDazhouPosition(positionId) {
 
 // ---------- 重置 ----------
 function resetDazhouPositions() {
-  if (!confirm("重置為預設職銜骨架?\n(已派任的人物資料不會被刪除,但新增/編輯/刪除過的職銜變更會消失)")) return;
-  state.positions = buildDefaultPositions();
-  state.nextPositionId = state.positions.length + 1;
+  if (!confirm("重置為預設職銜骨架?\n(在任人物會依職銜名稱對回新骨架;自訂職銜若仍有人在任會保留,其餘新增/編輯過的變更會消失)")) return;
+  // 重置時依「分類/系統/職位」對回新骨架的編號,避免任職紀錄指到別的職銜
+  const key = p => [p.category || "", p.system || "", p.position || ""].join("|");
+  const fresh = buildDefaultPositions();
+  const byKey = new Map(fresh.map(p => [key(p), p]));
+  const used = new Set();
+  state.persons.forEach(per => (per.appointments || []).forEach(a => used.add(a.positionId)));
+  let nextId = fresh.length + 1;
+  const idMap = new Map();
+  state.positions.forEach(o => {
+    const hit = byKey.get(key(o));
+    if (hit) idMap.set(o.id, hit.id);
+    else if (used.has(o.id)) { const keep = { ...o, id: nextId++ }; fresh.push(keep); idMap.set(o.id, keep.id); }
+  });
+  state.persons.forEach(per => (per.appointments || []).forEach(a => { if (idMap.has(a.positionId)) a.positionId = idMap.get(a.positionId); }));
+  state.positions = fresh;
+  state.nextPositionId = nextId;
   saveState();
   renderDazhouAll();
 }

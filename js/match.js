@@ -68,6 +68,8 @@ function defaultMatchIntent() {
     valueOccupations: [],
     // 育齡上限(僅當勾選 fertileAge 時生效)
     fertileAgeLimit: 25,
+    // 容貌下限（0 = 不限）
+    looksMin: 0,
     // 本次忌諱(最多 2 項)
     taboos: [],
     // 忌諱的細節參數
@@ -76,6 +78,11 @@ function defaultMatchIntent() {
     note: ""
   };
 }
+
+// 容貌等級（與主畫面相同）
+const LOOKS_LEVELS = [[0, "不限"], [35, "35 以上（相貌平平以上）"], [50, "50 以上（容貌端正以上）"], [65, "65 以上（清秀端麗以上）"], [80, "80 以上（姿容出眾以上）"], [90, "90 以上（傾國傾城）"]];
+const looksWordOf = v => v >= 90 ? "傾國傾城" : v >= 80 ? "姿容出眾" : v >= 65 ? "清秀端麗" : v >= 50 ? "容貌端正" : v >= 35 ? "相貌平平" : "其貌不揚";
+const matchLooksOf = p => (typeof baseLooksOf === "function" ? baseLooksOf(p) : (p.looks ?? 50));
 
 // 看重項目清單(用於勾選 UI)
 const INTENT_VALUE_OPTIONS = [
@@ -199,7 +206,8 @@ function deriveCaseType(a, b) {
   if (hasRealSpouse(a) || hasRealSpouse(b)) return "納新人／續娶案";
 
   const ageA = getMatchAge(a), ageB = getMatchAge(b);
-  if ((ageA != null && ageA < 15) || (ageB != null && ageB < 15)) return "暫緩觀察案";
+  if ((ageA != null && ageA < 12) || (ageB != null && ageB < 12)) return "暫緩觀察案";
+  if (ageA != null && ageB != null && (ageA < 18 || ageB < 18) && Math.abs(ageA - ageB) > 4) return "暫緩觀察案";
   return "普通議親案";
 }
 
@@ -226,7 +234,28 @@ function getStageOfPair(a, b) {
 }
 
 // =============== 可用動作 ===============
+// 年齡規矩：定親 12 歲起；未滿 18 者，雙方年齡差不得超過 4 歲；成婚、納妾、子嗣須雙方滿 18。
+const ADULT_ONLY_ACTIONS = ["marry", "takeConsort", "addChild"];
+const BETROTH_ACTIONS = ["engage", "formalBetrothal", "setWeddingDate"];
+function matchAgeBlock(a, b, action) {
+  const x = getMatchAge(a), y = getMatchAge(b);
+  if (x == null || y == null) {
+    const k = x == null ? y : x;
+    if (k != null && k < 18 && (ADULT_ONLY_ACTIONS.includes(action) || BETROTH_ACTIONS.includes(action))) return "對方年齡未記，未滿十八者不可議";
+    return "";
+  }
+  const minor = x < 18 || y < 18;
+  if (ADULT_ONLY_ACTIONS.includes(action) && minor) return "雙方須滿十八歲";
+  if (BETROTH_ACTIONS.includes(action)) {
+    if (x < 12 || y < 12) return "定親須滿十二歲";
+    if (minor && Math.abs(x - y) > 4) return "未滿十八者，年齡差不得超過四歲";
+  }
+  return "";
+}
 function getActions(a, b) {
+  return getActionsRaw(a, b).filter(o => !matchAgeBlock(a, b, o.key));
+}
+function getActionsRaw(a, b) {
   const type = deriveCaseType(a, b);
   if (type === "性別不合案" || type === "同人案") {
     return [{ key: "rejectByRite", label: "以禮法駁回（不合禮制）" }];
@@ -991,6 +1020,16 @@ function suggestMatchesFor(target) {
   return pool
     .filter(c => c.id !== target.id)
     .filter(c => oppositeGender ? c.gender === oppositeGender : true)
+    .filter(c => !(intent.looksMin > 0) || matchLooksOf(c) >= intent.looksMin)
+    .filter(c => {
+      const x = getMatchAge(target), y = getMatchAge(c);
+      if (x == null || y == null) { const k = x == null ? y : x; return !(k != null && k < 18); }
+      if (x < 12 || y < 12) return false;
+      if ((x < 18 || y < 18) && Math.abs(x - y) > 4) return false;
+      const taken = q => (q.spouseRelations || []).some(r => !r.endYear && r.matchStage !== "已離異" && r.matchStage !== "已喪偶" && r.type !== "訂婚");
+      if ((x < 18 || y < 18) && (taken(target) || taken(c) || intent.kind === "側室" || intent.kind === "續弦")) return false;
+      return true;
+    })
     .map(c => {
       const reasons = [];
       const concerns = [];
@@ -1061,6 +1100,11 @@ function suggestMatchesFor(target) {
       // ============================================================
       // v6+:本次意向計分(看重 +、忌諱 -)
       // ============================================================
+      if (intent.looksMin > 0) {
+        const lk = matchLooksOf(c);
+        reasons.push(`容貌 ${lk}（${looksWordOf(lk)}）`);
+        score += Math.floor((lk - intent.looksMin) / 8) + 1;
+      }
       const intentResult = scoreByIntent(target, c, intent, tFam, cFam, tAge, cAge, ageDiff);
       score += intentResult.delta;
       intentResult.reasons.forEach(r => reasons.push(r));
@@ -1816,6 +1860,8 @@ if (typeof window !== "undefined") {
 function executeAction(action) {
   const a = getMA(), b = getMB();
   if (!a || !b) return;
+  const _blk = matchAgeBlock(a, b, action);
+  if (_blk) { matchState.pendingAction = null; renderAll(); return; }
   try {
     const actions = getActions(a, b);
     const inputs = getInputValues();
@@ -2136,7 +2182,13 @@ function renderIntentDialog() {
     </div>
 
     <div class="intent-section">
-      <div class="intent-section-title">四、備註（選填）</div>
+      <div class="intent-section-title">四、容貌要求</div>
+      <select id="intentLooksSel">${LOOKS_LEVELS.map(l => `<option value="${l[0]}"${(intent.looksMin || 0) === l[0] ? " selected" : ""}>${l[1]}</option>`).join("")}</select>
+      <div class="intent-kind-hint">設定後只推薦容貌達到此數值的人，並且越好看越優先。</div>
+    </div>
+
+    <div class="intent-section">
+      <div class="intent-section-title">五、備註（選填）</div>
       <textarea id="intentNote" rows="2" placeholder="例：老夫人指明要找江南書香之家。">${intent.note || ""}</textarea>
     </div>
 
@@ -2248,6 +2300,10 @@ function bindIntentDialogEvents() {
     });
   }
 
+  // 容貌要求
+  const lkSel = _$("intentLooksSel");
+  if (lkSel) lkSel.addEventListener("change", e => { intent.looksMin = Number(e.target.value) || 0; });
+
   // 備註
   const noteEl = _$("intentNote");
   if (noteEl) {
@@ -2289,6 +2345,7 @@ function renderSuggestions() {
       return `育齡：${intent.fertileAgeLimit}歲以下`;
     return opt.label.replace(/（.*$/, "");
   });
+  if (intent.looksMin > 0) valueLabels.push(`容貌 ${intent.looksMin} 以上`);
   const tabooLabels = intent.taboos.map(k => {
     const opt = INTENT_TABOO_OPTIONS.find(o => o.key === k);
     if (!opt) return k;
@@ -3553,6 +3610,7 @@ function getActiveFlags(pd) {
 function executeActionWithNarrative(actionKey) {
   const a = getMA(), b = getMB();
   if (!a || !b) return;
+  if (matchAgeBlock(a, b, actionKey)) { matchState.pendingAction = null; renderAll(); return; }
 
   // v6+:破局動作攔截:先讓玩家選擇提出方
   // 已決定過(從 dissolve modal 確認後回流)就不再攔

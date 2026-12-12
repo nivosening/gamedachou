@@ -131,6 +131,14 @@
       if (m) m.with.push(sp.name); else mixed.push({ id: p.id, name: p.name, with: [sp.name], fo: foreignOf(sf) || foreignOf(f) });
     }));
     if (mixed.length) items.push({ label: "與異族通婚", detail: mixed.map(m => `${m.name}與${m.with.join("、")}`).join("；"), n: mixed.length, d: -5 * mixed.length });
+    // 書香世家、名門望族：6–15 歲男子未在書院 −1；女子在書院 +1
+    if (/^(書香世家|名門望族)$/.test(f.origin || "")) {
+      const kid = p => p.birthYear != null && Y() - p.birthYear >= 6 && Y() - p.birthYear <= 15;
+      const inSchool = p => !!(p.study && p.study.on);
+      const boys = ms.filter(p => p.gender === "男" && kid(p) && !inSchool(p)), girls = ms.filter(p => p.gender === "女" && kid(p) && inSchool(p));
+      if (boys.length) items.push({ label: "男子未入書院", detail: boys.map(p => p.name).join("、"), n: boys.length, d: -boys.length });
+      if (girls.length) items.push({ label: "女子入書院", detail: girls.map(p => p.name).join("、"), n: girls.length, d: girls.length });
+    }
     const mod = items.reduce((a, i) => a + i.d, 0);
     return { base, items, mod, total: clamp(base + mod, 0, 100) };
   }
@@ -140,7 +148,7 @@
     return `<div class="g-pres"><div class="g-pres-r"><span>基礎家聲</span><span class="hint">歷年事件累積</span><b>${I.base}</b></div>
       ${I.items.map(i => `<div class="g-pres-r"><span>${i.label}${i.n > 1 ? ` × ${i.n}` : ""}</span><span class="hint">${esc(i.detail)}</span><b class="${i.d < 0 ? "neg" : "pos"}">${i.d > 0 ? "+" : ""}${i.d}</b></div>`).join("")}
       <div class="g-pres-r g-pres-t"><span>目前家聲</span><span class="hint">${I.base + I.mod !== I.total ? "上限 100、下限 0" : ""}</span><b>${I.total}</b></div>
-      <p class="hint">家風修正每年即時計算：私生子女每人 −1；男子妾室超過五名，每多一名 −1（皇帝除外）；七十歲以上長者每人 +1；族人與異族通婚，雙方家族各 −5，每位通婚族人算一次（皇室貴族和親、皇帝除外）。</p></div>`;
+      <p class="hint">家風修正每年即時計算：私生子女每人 −1；男子妾室超過五名，每多一名 −1（皇帝除外）；七十歲以上長者每人 +1；族人與異族通婚，雙方家族各 −5，每位通婚族人算一次（皇室貴族和親、皇帝除外）；書香世家、名門望族 6–15 歲男子未入書院每人 −1，女子入書院每人 +1。</p></div>`;
   }
   function openPres(f) { if (!f) return; gameBox(`<div class="g-box-k">家聲怎麼算</div><h3>${esc(famLabel(f))}</h3>${presHtml(f)}`); }
 
@@ -313,6 +321,34 @@
     for (let i = want; i < hp.length; i++) { const q = Number(hp[i].quota) || 0; if (!q || holders(hp[i]).length < q) return i; }
     return hp.length - 1;
   }
+  // 入宮位分建議：家聲＋容貌（滿分 200）決定，位分已滿則往下一級
+  const ENTRY = [[175, "妃"], [150, "嬪"], [125, "貴人"], [100, "美人"], [75, "常在"], [50, "答應"], [0, "官女子"]];
+  const rankFull = i => { const h = haremPositions()[i], q = h ? Number(h.quota) || 0 : 0; return !!q && holders(h).length >= q; };
+  function suggestRank(w) {
+    const hp = haremPositions(), f = F(w.familyId), pr = f ? pres(f) : 20, lk = looksOf(w), sc = pr + lk;
+    const name = ENTRY.find(e => sc >= e[0])[1];
+    let idx = hp.findIndex(h => h.position.includes(name)); if (idx < 0) idx = hp.length - 1;
+    while (idx < hp.length - 1 && rankFull(idx)) idx++;
+    return { idx, pr, lk, sc };
+  }
+  // 冊封視窗：先列出建議位分，可直接確定或逐一修改
+  function openPalaceRank(ws, title, onDone) {
+    const hp = haremPositions();
+    const sug = ws.map(suggestRank);
+    gameBox(`<div class="g-box-k">冊封</div><h3>${esc(title)}</h3>
+      <p class="hint">位分依「家聲＋容貌」建議：175 以上妃、150 以上嬪、125 以上貴人、100 以上美人、75 以上常在、50 以上答應，其餘官女子；該位分已滿則降一級。可直接確定，或改成想要的位分。</p>
+      <div class="g-list g-rank-list">${ws.map((w, i) => `<div class="g-rankrow"><span class="g-l1"><b>${esc(w.name)}</b>　${age(w)}歲・${esc(famLabel(F(w.familyId)))}</span>
+        <span class="g-l2">家聲 ${sug[i].pr}＋容貌 ${sug[i].lk}（${looksWord(sug[i].lk)}）＝ ${sug[i].sc}・建議 <b>${esc(hp[sug[i].idx].position)}</b></span>
+        <select data-g-rank="${w.id}">${hp.map((h, j) => { const full = rankFull(j); return `<option value="${j}"${j === sug[i].idx ? " selected" : ""}${full ? " disabled" : ""}>${esc(h.position)}${full ? "（已滿）" : h.quota ? `（${holders(h).length}／${h.quota}）` : ""}${j === sug[i].idx ? "・建議" : ""}</option>`; }).join("")}</select></div>`).join("")}</div>
+      <div class="g-kinds"><button id="gRankOk">確定冊封</button><button data-close-game>取消</button></div>`);
+    document.getElementById("gRankOk").onclick = () => {
+      const picks = ws.map(w => Number(document.querySelector(`#gameBox [data-g-rank="${w.id}"]`).value));
+      // 同一位分選太多人、超出定員時擋下
+      const over = [...new Set(picks)].find(j => { const h = hp[j], q = Number(h.quota) || 0; return q && holders(h).length + picks.filter(x => x === j).length > q; });
+      if (over != null) return toast(`${hp[over].position}名額不夠，請改選其他位分。`);
+      onDone(picks);
+    };
+  }
   function appoint(p, idx) {
     const pos = haremPositions()[idx]; if (!pos) return;
     const used = holders(pos).flatMap(h => activeAppts(h).filter(a => a.positionId === pos.id).map(a => a.slotIndex));
@@ -334,9 +370,11 @@
       const ids = [...document.querySelectorAll("#gameBox .g-check input:checked")].map(i => Number(i.value)).slice(0, 5);
       if (!ids.length) return toast("請至少勾選一位。");
       if (!spendInk()) return;
+      const ws = ids.map(P);
+      openPalaceRank(ws, "選秀留牌子", picks => {
       const lines = [];
-      ids.forEach(id => {
-        const w = P(id), idx = entryRank(w);
+      ws.forEach((w, k) => {
+        const idx = picks[k];
         pushRel(emp, w, "妾"); appoint(w, idx);
         w.residence = "皇宮"; w.occupation = "妃嬪";
         bump(F(w.familyId), "prestige", 3);
@@ -346,6 +384,7 @@
       normalizeRelations();
       recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: "宮中選秀：" + lines.join("、"), actors: {} });
       saveState(); closeGame(); refresh(); toast("選秀已畢：" + lines.join("、") + "。");
+      });
     };
   }
   function promoteTarget(p) {
@@ -574,12 +613,14 @@
       if (b.dataset.g === "pro") openPromote(id);
       if (b.dataset.g === "palace") {
         const emp = emperor(), w = P(id);
+        if (!emp) return toast("宮中目前沒有在位的皇帝。");
         if (!spendInk()) return;
-        const idx = entryRank(w);
-        pushRel(emp, w, "妾"); appoint(w, idx); w.residence = "皇宮"; w.occupation = "妃嬪";
-        bump(F(w.familyId), "prestige", 3); normalizeRelations();
-        recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: `${w.name}入宮，封${haremPositions()[idx].position}`, actors: { person1Id: w.id } });
-        saveState(); refresh(); toast(`${w.name}入宮，封${haremPositions()[idx].position}。`);
+        openPalaceRank([w], `${w.name}入宮`, ([idx]) => {
+          pushRel(emp, w, "妾"); appoint(w, idx); w.residence = "皇宮"; w.occupation = "妃嬪";
+          bump(F(w.familyId), "prestige", 3); normalizeRelations();
+          recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: `${w.name}入宮，封${haremPositions()[idx].position}`, actors: { person1Id: w.id } });
+          saveState(); closeGame(); refresh(); toast(`${w.name}入宮，封${haremPositions()[idx].position}。`);
+        });
       }
     });
     document.getElementById("gameSheet").addEventListener("click", e => {

@@ -209,7 +209,23 @@
     try { updateYearViews(); renderRegionSelects(); renderOptionSelects(); renderFamilyOptions(); renderFamilies(); renderFamilyDetail(); renderPersonDetail(); renderRegions(); renderOptionOverview(); } catch (e) { console.warn(e); }
   }
   window.zongzuOnExternalSave = () => { refreshFromStorage(); try { window.zongzuRedraw && window.zongzuRedraw(); window.zongzuGame && window.zongzuGame.refresh && window.zongzuGame.refresh(); } catch (e) {} };
+  // 嵌入頁的高度依實際可見範圍計算（手機網址列、上方標題列高度都會變）
+  function fitFrame() {
+    if (!FRAMES[tab]) return;
+    const fr = document.getElementById(FRAMES[tab][0]); if (!fr) return;
+    const nav = document.getElementById("shNav");
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const navH = nav && getComputedStyle(nav).position === "fixed" ? nav.offsetHeight : 0;
+    const top = fr.getBoundingClientRect().top;
+    fr.style.height = Math.max(240, Math.floor(vh - top - navH)) + "px";
+  }
+  window.addEventListener("resize", () => fitFrame());
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", () => fitFrame());
+  window.addEventListener("orientationchange", () => setTimeout(fitFrame, 300));
   function showTab(t) {
+    // 切換分頁時把開著的視窗、名帖都收起來
+    document.querySelectorAll(".sh-sheet.on").forEach(s => s.classList.remove("on"));
+    closePerson();
     const leavingFrame = FRAMES[tab] && !FRAMES[t];
     tab = t;
     document.querySelectorAll("#shNav button").forEach(b => b.classList.toggle("on", !!(b.dataset.tab === t || (b.dataset.more && ["roster", "map", "world", "dazhou", "codex"].includes(t)))));
@@ -221,6 +237,8 @@
       saveState();
       const fr = document.getElementById(FRAMES[t][0]);
       fr.src = FRAMES[t][1] + "?t=" + Date.now();
+      window.scrollTo(0, 0);
+      requestAnimationFrame(fitFrame); setTimeout(fitFrame, 250);
     }
     if (leavingFrame) refreshFromStorage();
   }
@@ -235,7 +253,7 @@
         :root{--dz-ink:#2A241D!important;--dz-paper:#F4EFE6!important;--dz-paper-deep:#EAE2D4!important;--dz-paper-light:#FBF8F2!important;--dz-paper-shadow:#D6CCBB!important;--dz-vermilion:#A8321E!important;--dz-vermilion-soft:rgba(168,50,30,.07)!important;--dz-gold:#8F8270!important;--dz-gold-dim:#5E5244!important;--dz-rule:#D6CCBB!important;--dz-rule-solid:#5E5244!important;--dz-muted:#8F8270!important;--dz-gray:#8F8270!important}
         body.dz-body,body{background:#F4EFE6!important;background-image:none!important}
         .dz-header{background:#F4EFE6!important;border-bottom:1px solid #2A241D!important}
-        @media(max-width:900px){.side-stack{display:none!important}.match-page{padding:10px!important}.dz-sidebar{display:none!important}.dz-layout{display:block!important}}`;
+        @media(max-width:900px){.side-stack{display:none!important}.match-page{padding:10px!important}}`;
       d.head.appendChild(st);
     } catch (e) {}
   }
@@ -308,7 +326,7 @@
         const nm = document.getElementById("personName"), lk = document.getElementById("personLooks"), lr = document.getElementById("personLearn");
         // 只套用在「建立人物」表單送出的那一位
         if (p && nm && arguments[0] && arguments[0].name === p.name && document.getElementById("createSheet").classList.contains("on")) {
-          if (lk && lk.value !== "") { const v = Math.max(0, Math.min(100, Math.round(Number(lk.value)))); if (!Number.isNaN(v)) p.looks = v; }
+          if (lk && lk.value !== "") { const v = Math.max(0, Math.min(100, Math.round(Number(lk.value)))); if (!Number.isNaN(v)) { p.looks = v; p.looksManual = true; } }
           if (lr && lr.value !== "") { const v = Math.max(0, Math.min(100, Math.round(Number(lr.value)))); if (!Number.isNaN(v)) p.study = { learn: v, on: false, since: state.gameYear }; }
           if (lk) lk.value = ""; if (lr) lr.value = "";
           saveState();
@@ -410,7 +428,7 @@
       if (b.dataset.looks === "save") {
         const v = Math.round(Number(document.getElementById("looksInput").value));
         if (Number.isNaN(v) || v < 0 || v > 100) return toast("請輸入 0 到 100 之間的數字。");
-        p.looks = v; saveState();
+        p.looks = v; p.looksManual = true; saveState();
         const G = window.zongzuGame || {}; toast(`${p.name}的容貌設為 ${v}（${G.looksWord ? G.looksWord(v) : ""}）。`);
       }
       editLooks = null; editLife = null; renderQuick();
@@ -436,7 +454,7 @@
     document.getElementById("shTraits").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lifeInput") { e.preventDefault(); document.querySelector('[data-life="save"]').click(); } });
     document.getElementById("shTraits").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "looksInput") { e.preventDefault(); document.querySelector('[data-looks="save"]').click(); } });
     // 輔佐官：常用指令做成可點的清單
-    const CMDS = [["本年大事", 1], ["近 5 年大事", 1], ["天下總覽", 1], ["查人 ", 0, "某人的完整資料"], ["查家族 ", 0, "家族成員"], ["查地 ", 0, "某區域或據點"], ["查年齡 15 到 20", 1], ["查可婚配 ", 0, "某人可以婚配的對象"], ["建議 ", 0, "給某人的婚配建議"], ["查盟友 ", 0, "某家族的盟友"], ["查壽命 ", 0, "某人預計卒年"], ["改人物死亡年份 ", 0, "姓名 年份"], ["改人物家族 ", 0, "姓名 家族"], ["加父母 ", 0, "子女 父母"], ["加子女 ", 0, "父母 子女"], ["結為連理 ", 0, "甲 乙（可加 妾／平妻）"]];
+    const CMDS = [["查容貌 80", 1, "容貌 80 以上的人"], ["查容貌 ", 0, "例：85 女、70 到 89 慕容"], ["記事本", 1, "查看所有手記"], ["記事 ", 0, "姓名 內容：寫進此人的手記"], ["查記事", 1, "有手記的人"], ["本年大事", 1], ["近 5 年大事", 1], ["天下總覽", 1], ["查人 ", 0, "某人的完整資料"], ["查家族 ", 0, "家族成員"], ["查地 ", 0, "某區域或據點"], ["查年齡 15 到 20", 1], ["查可婚配 ", 0, "某人可以婚配的對象"], ["建議 ", 0, "給某人的婚配建議"], ["查盟友 ", 0, "某家族的盟友"], ["查壽命 ", 0, "某人預計卒年"], ["改人物死亡年份 ", 0, "姓名 年份"], ["改人物家族 ", 0, "姓名 家族"], ["加父母 ", 0, "子女 父母"], ["加子女 ", 0, "父母 子女"], ["結為連理 ", 0, "甲 乙（可加 妾／平妻）"]];
     const cmdBox = document.getElementById("advCmds");
     if (cmdBox) {
       cmdBox.innerHTML = `<div class="hint">點一下：完整指令直接執行；需要名字的會放進輸入框，補上名字再送出。</div>` + CMDS.map(c => `<button type="button" data-cmd="${esc(c[0])}" data-run="${c[1]}">${esc(c[0].trim())}${c[2] ? `<span>${esc(c[2])}</span>` : ""}</button>`).join("");

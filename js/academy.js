@@ -22,11 +22,38 @@
     const p = P(id), f = F(p.familyId);
     if (G().stats && f && G().stats(f).wealth < 2) return say(`${famLabel(f)}財帛不足，付不起束脩。`);
     if (G().bump && f) G().bump(f, "wealth", -2);
-    const base = /書香/.test((f && f.origin) || "") ? 15 : 5;
+    const base = /書香|皇室貴族/.test((f && f.origin) || "") ? 15 : 5;
     p.study = Object.assign({ learn: base + Math.floor(Math.random() * 8) }, p.study || {}, { on: true, since: Y() });
     recordChronicle({ year: Y(), kind: "event", eventKind: "academy", decision: `${p.name}入書院讀書`, actors: { person1Id: p.id } });
     saveState(); render(); say(`${p.name}入了書院，束脩財帛 −2。`);
   }
+  // ---------- 入學規矩 ----------
+  // 皇室貴族：子女滿六歲，不分男女直接入書院。書香世家、名門望族：男子滿六歲直接入書院。
+  const schoolRule = f => !f ? null : f.origin === "皇室貴族" ? "all" : /^(書香世家|名門望族)$/.test(f.origin || "") ? "boys" : null;
+  const mustEnroll = p => { const r = schoolRule(F(p.familyId)); return !!r && !p.deceased && (r === "all" || p.gender === "男"); };
+  function autoEnroll(p, lines) {
+    if (p.study) return false;   // 讀過書（含退學）的人不再自動入學
+    const f = F(p.familyId);
+    if (G().stats && f && G().stats(f).wealth < 2) { lines && lines.push(`${famLabel(f)}付不起束脩，${p.name}未能入學。`); return false; }
+    if (G().bump && f) G().bump(f, "wealth", -2);
+    const base = /書香|皇室貴族/.test((f && f.origin) || "") ? 15 : 5;
+    p.study = { learn: base + Math.floor(Math.random() * 8), on: true, since: Y(), auto: true };
+    recordChronicle({ year: Y(), kind: "event", eventKind: "academy", decision: `${p.name}依家規入書院讀書`, actors: { person1Id: p.id } });
+    lines && lines.push(`${p.name}滿六歲，依家規入書院。`);
+    return true;
+  }
+  // 第一次啟用這條規矩時，替 6–12 歲還沒讀過書的孩子補辦入學（每個家族只做一次）
+  function catchUp() {
+    let n = 0;
+    state.families.forEach(f => {
+      if (!schoolRule(f) || f.autoSchool) return;
+      state.persons.filter(p => p.familyId === f.id && mustEnroll(p) && (age(p) ?? -1) >= 6 && (age(p) ?? 99) <= 12).forEach(p => { if (autoEnroll(p)) n++; });
+      f.autoSchool = 1;
+    });
+    if (n) { saveState(); try { window.zongzuGame && window.zongzuGame.refresh && window.zongzuGame.refresh(); } catch (e) {} }
+  }
+  window.zongzuAcademy = { schoolRule, catchUp };
+
   function leave(id) { const p = P(id); if (p.study) p.study.on = false; saveState(); render(); say(`${p.name}離開書院。`); }
   function tutor(id) {
     const p = P(id);
@@ -40,6 +67,7 @@
   // ---------- 過一年：學識增長與考試 ----------
   function yearly() {
     const lines = [], newDeg = [];
+    state.persons.filter(p => mustEnroll(p) && age(p) === 6).forEach(p => autoEnroll(p, lines));
     state.persons.filter(enrolled).forEach(p => {
       const f = F(p.familyId);
       if ((age(p) ?? 0) > 24) { p.study.on = false; lines.push(`${p.name}年過二十四，離開書院。`); return; }
@@ -82,7 +110,7 @@
       <section class="a-hero">
         <div class="g-kicker">書院・星曆 ${Y()} 年</div>
         <h1 class="g-h1">${left === 0 ? "今年大比之年" : `距下次科舉還有 ${left} 年`}</h1>
-        <p class="g-dek">子女六歲起可入學，每年束脩財帛 1，學識逐年增長。童試每年舉行；鄉試、會試三年一次，下次在星曆 ${ny} 年。考取功名，家族家聲隨之上升。</p>
+        <p class="g-dek">子女六歲起可入學，每年束脩財帛 1，學識逐年增長。皇室貴族子女、書香世家與名門望族的男子滿六歲自動入學；書香、名門的男子未入學家聲 −1，女子入學家聲 +1。童試每年舉行；鄉試、會試三年一次，下次在星曆 ${ny} 年。考取功名，家族家聲隨之上升。</p>
       </section>
       <div class="a-pick"><label>家族<select id="aFam">${fams.map(x => `<option value="${x.id}"${f && x.id === f.id ? " selected" : ""}>${esc(famLabel(x))}${cnt(x) ? `（在學 ${cnt(x)}）` : ""}</option>`).join("")}</select></label>
         <span class="a-scope"><button data-a-scope="fam" class="${scope === "fam" ? "on" : ""}">只看此家</button><button data-a-scope="all" class="${scope === "all" ? "on" : ""}">天下各家在學</button></span></div>
@@ -101,8 +129,8 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(render, 0);
-    document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "academy") render(); });
+    setTimeout(() => { catchUp(); render(); }, 0);
+    document.addEventListener("zongzu:tab", e => { catchUp(); if (e.detail.tab === "academy") render(); });
     const v = document.getElementById("academyView");
     v.addEventListener("change", e => { if (e.target.id === "aFam") { famId = Number(e.target.value); scope = "fam"; render(); } });
     v.addEventListener("click", e => {
