@@ -11,27 +11,27 @@
    大周名位卷宗 — 紙感美學樣式 (沿用 dazhouonly 設計語言)
    ============================================================ */
 :root{
-  --dz-ink:#1a1410;
-  --dz-paper:#ede3cc;
-  --dz-paper-deep:#ddd0b2;
-  --dz-paper-light:#f6efd9;
-  --dz-paper-shadow:#b8a583;
-  --dz-vermilion:#8b2a1f;
-  --dz-vermilion-soft:rgba(139,42,31,.08);
-  --dz-gold:#8a6e3f;
-  --dz-gold-dim:#6b5530;
-  --dz-rule:rgba(107,85,48,.35);
-  --dz-rule-solid:#6b5530;
-  --dz-muted:#6a5940;
-  --dz-green:#3f5f45;
-  --dz-blue:#344f6a;
-  --dz-gray:#7a6e62;
+  /* 與宗族之書其他頁面一致：墨＋朱＋紙色 */
+  --dz-ink:#2A241D;
+  --dz-paper:#F4EFE6;
+  --dz-paper-deep:#EAE2D4;
+  --dz-paper-light:#FBF8F2;
+  --dz-paper-shadow:#D6CCBB;
+  --dz-vermilion:#A8321E;
+  --dz-vermilion-soft:rgba(168,50,30,.07);
+  --dz-gold:#8F8270;
+  --dz-gold-dim:#5E5244;
+  --dz-rule:#D6CCBB;
+  --dz-rule-solid:#2A241D;
+  --dz-muted:#6E6455;
+  --dz-green:#3D6B45;
+  --dz-blue:#2F4A6B;
+  --dz-gray:#8F8270;
 }
 
 body.dazhou-body {
   font-family:"Noto Serif TC",serif;
   background:var(--dz-paper);
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.75' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 0 0.04 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
   color:var(--dz-ink);
   line-height:1.7;
   min-height:100vh;
@@ -44,7 +44,7 @@ body.dazhou-body {
   border-bottom:2px solid var(--dz-rule-solid);
   padding:2.4rem 2rem 1.8rem;
   text-align:center;
-  background:linear-gradient(180deg,var(--dz-paper-deep) 0%,var(--dz-paper) 100%);
+  background:var(--dz-paper);
   position:relative;
 }
 .dz-header-ornament{
@@ -119,7 +119,7 @@ body.dazhou-body {
 /* ── Toolbar ── */
 .dz-toolbar{
   position:sticky;top:0;z-index:30;
-  background:rgba(237,227,204,.96);backdrop-filter:blur(8px);
+  background:rgba(244,239,230,.97);
   padding:.9rem 0;
   border-bottom:1px solid var(--dz-rule);
   margin-bottom:1rem;
@@ -149,7 +149,7 @@ body.dazhou-body {
 }
 .dz-btn:hover{background:var(--dz-paper-deep)}
 .dz-btn-primary{background:var(--dz-vermilion);color:var(--dz-paper-light);border-color:var(--dz-vermilion)}
-.dz-btn-primary:hover{background:#722217}
+.dz-btn-primary:hover{background:#8A2818}
 .dz-btn-gold{background:var(--dz-gold);color:var(--dz-paper-light);border-color:var(--dz-gold-dim)}
 .dz-btn-gold:hover{background:var(--dz-gold-dim)}
 .dz-btn-danger{color:var(--dz-vermilion);border-color:var(--dz-vermilion)}
@@ -226,7 +226,7 @@ body.dazhou-body {
   transition:border-color .15s;
 }
 .dz-position-card:hover{border-color:var(--dz-gold-dim)}
-.dz-position-card.open{border-color:var(--dz-vermilion);background:#f9f3df}
+.dz-position-card.open{border-color:var(--dz-vermilion);background:var(--dz-paper-light)}
 
 .dz-position-summary{
   display:grid;
