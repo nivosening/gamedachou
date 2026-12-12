@@ -521,6 +521,10 @@ function movePositionInOrder(posId, dir) {
 
 // ---------- 跳轉回 tome ----------
 function jumpToPerson(personId) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: "zongzu-jump", id: Number(personId) }, "*");
+    return;
+  }
   localStorage.setItem("dazhou_jumpToPerson", String(personId));
   window.location = "index.html";
 }
@@ -852,3 +856,8 @@ if (typeof document !== "undefined") {
   });
 }
 
+
+// 其他頁（主畫面、議親室）存檔後，重新讀取最新存檔再畫面
+window.zongzuOnExternalSave = function () {
+  try { loadState(); renderDazhouAll(); } catch (e) { console.warn(e); }
+};

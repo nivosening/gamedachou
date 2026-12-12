@@ -1340,67 +1340,219 @@ const DEFAULT_POSITIONS = [
   },
   {
     "category": "學院",
-    "system": "國子監",
-    "position": "祭酒／司業",
-    "rank": "最高官學",
-    "quota": 2,
-    "note": "最高官學主官與副職。"
+    "system": "皇家書院",
+    "position": "山長",
+    "rank": "正四品",
+    "quota": 1,
+    "note": "崇文書院主官，總理皇子、皇女、宗室、高門子弟及王妃候選人之教育。",
+    "sortKey": 1
   },
   {
     "category": "學院",
     "system": "皇家書院",
-    "position": "山長",
-    "rank": "書院主官",
+    "position": "監院",
+    "rank": "從四品",
     "quota": 1,
-    "note": "皇子、皇女、宗室、高門子弟教育核心。"
+    "note": "山長副手，掌院務、學規與紀律。",
+    "sortKey": 2
   },
   {
     "category": "學院",
-    "system": "皇家書院女院",
-    "position": "女院教習",
-    "rank": "教習",
+    "system": "皇家書院",
+    "position": "講席",
+    "rank": "正五品",
     "quota": 0,
-    "note": "女子分院教習。"
+    "note": "經史主講，多由翰林、國子監博士兼任。",
+    "sortKey": 3
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院",
+    "position": "教習",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "分科授課之教習。",
+    "sortKey": 4
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院",
+    "position": "騎射教習",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "教授騎術、射藝，多由禁軍或將門子弟兼任。",
+    "sortKey": 5
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院",
+    "position": "典籍",
+    "rank": "從八品",
+    "quota": 1,
+    "note": "掌書院藏書、課冊與學籍。",
+    "sortKey": 6
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／明政堂",
+    "position": "掌堂",
+    "rank": "從五品",
+    "quota": 1,
+    "note": "政務子院主官，講授律令、典章與政務實習。",
+    "sortKey": 7
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／明政堂",
+    "position": "政務教習",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "教授律令、錢糧、刑名等政務課程。",
+    "sortKey": 8
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／修禮堂",
+    "position": "掌堂",
+    "rank": "從五品",
+    "quota": 1,
+    "note": "禮制子院主官，講授朝儀、宗室婚配禮制。",
+    "sortKey": 9
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／修禮堂",
+    "position": "禮制教習",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "教授朝儀、冊封、宗室婚配禮制。",
+    "sortKey": 10
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／蘭臺女院",
+    "position": "掌院",
+    "rank": "從五品",
+    "quota": 1,
+    "note": "女子分院主官，受皇后節制，皇女、宗室女、世家女在此就學。",
+    "sortKey": 11
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／蘭臺女院",
+    "position": "女院教習",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "女子分院教習。",
+    "sortKey": 12
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／觀政齋",
+    "position": "掌齋",
+    "rank": "從五品",
+    "quota": 1,
+    "note": "帶領學生旁聽朝政、整理議事紀錄。",
+    "sortKey": 13
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／外藩館",
+    "position": "館正",
+    "rank": "從五品",
+    "quota": 1,
+    "note": "掌外族子弟教化、質子管理與外藩貴女學禮，與鴻臚寺、外藩女禮司協辦。",
+    "sortKey": 14
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／外藩館",
+    "position": "外藩禮制教習",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "教授外藩貴女、和親禮制與大周儀節。",
+    "sortKey": 15
+  },
+  {
+    "category": "學院",
+    "system": "皇家書院／外藩館",
+    "position": "通譯教習",
+    "rank": "從七品",
+    "quota": 0,
+    "note": "教授漢文與番語通譯。",
+    "sortKey": 16
+  },
+  {
+    "category": "學院",
+    "system": "國子監／太學",
+    "position": "博士",
+    "rank": "正六品",
+    "quota": 0,
+    "note": "國子監、太學分經講授。祭酒、司業列於朝官。",
+    "sortKey": 17
+  },
+  {
+    "category": "學院",
+    "system": "國子監／太學",
+    "position": "助教",
+    "rank": "從七品",
+    "quota": 0,
+    "note": "協助博士授課、批閱課業。",
+    "sortKey": 18
+  },
+  {
+    "category": "學院",
+    "system": "國子監／太學",
+    "position": "學正／學錄",
+    "rank": "正九品",
+    "quota": 0,
+    "note": "掌學規、考勤與學籍。",
+    "sortKey": 19
+  },
+  {
+    "category": "學院",
+    "system": "女史院",
+    "position": "院正",
+    "rank": "正五品",
+    "quota": 1,
+    "note": "女史院主官，培養女官候選，與女史臺銜接。",
+    "sortKey": 20
   },
   {
     "category": "學院",
     "system": "女史院",
     "position": "禮制課教習",
-    "rank": "教習",
+    "rank": "正七品",
     "quota": 0,
-    "note": "女官、禮制與宗室婚配課程。"
+    "note": "女官、禮制與宗室婚配課程。",
+    "sortKey": 21
   },
   {
     "category": "學院",
-    "system": "女學士院",
+    "system": "女史院",
     "position": "女學課程教習",
-    "rank": "教習",
+    "rank": "正七品",
     "quota": 0,
-    "note": "女學、修史、典章與制度研究。"
+    "note": "女學、修史、典章與制度研究，對接女學士院。",
+    "sortKey": 22
   },
   {
     "category": "學院",
     "system": "女醫學",
     "position": "女醫教習",
-    "rank": "教習",
+    "rank": "正七品",
     "quota": 0,
-    "note": "女醫、婦科、產科、驗傷訓練。"
+    "note": "女醫、婦科、產科、驗傷訓練，對接女醫署。",
+    "sortKey": 23
   },
   {
     "category": "學院",
     "system": "女武學",
     "position": "女武教習",
-    "rank": "教習",
+    "rank": "正七品",
     "quota": 0,
-    "note": "女護衛、女武官訓練。"
-  },
-  {
-    "category": "學院",
-    "system": "外藩禮制學",
-    "position": "外藩禮制教習",
-    "rank": "教習",
-    "quota": 0,
-    "note": "外藩貴女、和親禮制教育。"
+    "note": "女護衛、女武官訓練，對接女武官署。",
+    "sortKey": 24
   },
   {
     "category": "學院",
@@ -1408,7 +1560,8 @@ const DEFAULT_POSITIONS = [
     "position": "男學教習",
     "rank": "家學教習",
     "quota": 0,
-    "note": "慕容家男學。"
+    "note": "慕容家男學。",
+    "sortKey": 25
   },
   {
     "category": "學院",
@@ -1416,7 +1569,8 @@ const DEFAULT_POSITIONS = [
     "position": "女學教習",
     "rank": "家學教習",
     "quota": 0,
-    "note": "慕容家女子教育。"
+    "note": "慕容家女子教育。",
+    "sortKey": 26
   },
   {
     "category": "學院",
@@ -1424,7 +1578,8 @@ const DEFAULT_POSITIONS = [
     "position": "禮法教習",
     "rank": "家學教習",
     "quota": 0,
-    "note": "禮法、女官預備。"
+    "note": "禮法、女官預備。",
+    "sortKey": 27
   },
   {
     "category": "學院",
@@ -1432,7 +1587,8 @@ const DEFAULT_POSITIONS = [
     "position": "帳冊財務教習",
     "rank": "家學教習",
     "quota": 0,
-    "note": "帳冊財務。"
+    "note": "帳冊財務。",
+    "sortKey": 28
   },
   {
     "category": "學院",
@@ -1440,6 +1596,61 @@ const DEFAULT_POSITIONS = [
     "position": "武學教習",
     "rank": "家學教習",
     "quota": 0,
-    "note": "武學、護衛。"
+    "note": "武學、護衛。",
+    "sortKey": 29
+  },
+  {
+    "category": "學院",
+    "system": "河東書院",
+    "position": "教諭",
+    "rank": "正八品",
+    "quota": 0,
+    "note": "河東陸氏書院教諭。",
+    "sortKey": 30
+  },
+  {
+    "category": "學院",
+    "system": "地方官學",
+    "position": "府學教授",
+    "rank": "正七品",
+    "quota": 0,
+    "note": "府學主官。",
+    "sortKey": 31
+  },
+  {
+    "category": "學院",
+    "system": "地方官學",
+    "position": "州學學正",
+    "rank": "從八品",
+    "quota": 0,
+    "note": "州學主官。",
+    "sortKey": 32
+  },
+  {
+    "category": "學院",
+    "system": "地方官學",
+    "position": "縣學教諭",
+    "rank": "正八品",
+    "quota": 0,
+    "note": "縣學主官。",
+    "sortKey": 33
+  },
+  {
+    "category": "學院",
+    "system": "地方官學",
+    "position": "訓導",
+    "rank": "從八品",
+    "quota": 0,
+    "note": "府州縣學副職，協助教授、學正、教諭。",
+    "sortKey": 34
+  },
+  {
+    "category": "學院",
+    "system": "私塾／家塾",
+    "position": "塾師",
+    "rank": "不入品",
+    "quota": 0,
+    "note": "平民、寒門子弟啟蒙與童試準備。",
+    "sortKey": 35
   }
 ];

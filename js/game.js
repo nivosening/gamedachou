@@ -1,0 +1,588 @@
+// game.js
+// 說書人模式：家族數值、目標、娶妻納妾、選秀晉位、歲末年報。
+// 數值存在 family.stats（隨存檔匯出），筆墨存在 localStorage。
+
+(function () {
+  const GKEY = "zongzu_game_meta";
+  const STAND = ["上品世家", "中品仕宦", "尋常人家", "寒微之家"];
+  const HAREM_W = [20, 15, 12, 9, 6, 4, 3, 2, 1, 0]; // 皇后 → 官女子
+  const GOAL_PRES = [40, 60, 80, 95], GOAL_POP = [10, 20, 40, 60];
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const P = id => state.persons.find(p => p.id === Number(id)) || null;
+  const F = id => state.families.find(f => f.id === Number(id)) || null;
+  const Y = () => state.gameYear;
+  const age = p => p.birthYear == null ? null : Y() - p.birthYear;
+  const rnd = n => Math.floor(Math.random() * n);
+  const famLabel = f => {
+    if (!f) return "未歸宗族";
+    try { const n = getFamilyDisplayName(f); if (n) return n; } catch (e) {}
+    return f.name + "氏";
+  };
+  const standIdx = f => { const i = STAND.indexOf(f && f.standing); return i < 0 ? 2 : i; };
+
+  // ---------- 說書人筆墨 ----------
+  function meta() { try { return JSON.parse(localStorage.getItem(GKEY) || "{}"); } catch (e) { return {}; } }
+  function setMeta(m) { try { localStorage.setItem(GKEY, JSON.stringify(m)); } catch (e) {} }
+  function ink() { const m = meta(); if (m.year !== Y()) { m.year = Y(); m.ink = 3; m.selected = false; setMeta(m); } return m.ink; }
+  function spendInk() { return true; } // 已取消筆墨限制
+  function spendInkOld() {
+    const m = meta(); ink();
+    const mm = meta();
+    if (mm.ink <= 0) { toast("今年的筆墨已用盡，請「過一年」。"); return false; }
+    mm.ink -= 1; setMeta(mm); renderInk(); return true;
+  }
+  function renderInk() {
+    const el = document.getElementById("gameInk"); if (!el) return;
+    const n = ink();
+    el.innerHTML = "";
+  }
+  function toast(msg) { try { advisorSay(msg); } catch (e) {} }
+
+  // ---------- 容貌（首次查看時依人物固定生成，存入存檔） ----------
+  function looksOf(p) {
+    if (p.looks == null) { let v = 35 + (p.id * 37 + 11) % 46; if (/公主|郡主|翁主/.test(p.name + (p.role || ""))) v += 5; p.looks = Math.max(10, Math.min(100, v)); }
+    return p.looks;
+  }
+  const looksWord = v => v >= 90 ? "傾國傾城" : v >= 80 ? "姿容出眾" : v >= 65 ? "清秀端麗" : v >= 50 ? "容貌端正" : v >= 35 ? "相貌平平" : "其貌不揚";
+
+  // ---------- 婚姻與後宮查詢 ----------
+  const livingSpouses = p => (p.spouseRelations || []).filter(r => !r.endYear && r.matchStage !== "已離異" && r.type !== "訂婚" && P(r.id) && !P(r.id).deceased);
+  const hasWife = p => livingSpouses(p).some(r => ["婚配", "繼室"].includes(r.type));
+  const married = p => livingSpouses(p).length > 0 || (p.spouseIds || []).some(id => P(id) && !P(id).deceased);
+  const betrothed = p => (p.spouseRelations || []).some(r => !r.endYear && (r.type === "訂婚" || r.matchStage === "婚期籌備"));
+  const kin = (a, b) => a.id === b.id || (a.parentIds || []).includes(b.id) || (b.parentIds || []).includes(a.id) || (a.parentIds || []).some(x => (b.parentIds || []).includes(x));
+  function haremPositions() { return (state.positions || []).filter(x => x.category === "後宮").sort((a, b) => (a.sortKey ?? a.id) - (b.sortKey ?? b.id)); }
+  function activeAppts(p) { return (p.appointments || []).filter(a => !a.endYear); } // 與名位卷宗一致：無卸任年才算現任
+  function consortRank(p) {
+    const hp = haremPositions(); let best = 99;
+    activeAppts(p).forEach(a => { const i = hp.findIndex(x => x.id === a.positionId); if (i >= 0 && i < best) best = i; });
+    return best;
+  }
+  function holders(pos) { return state.persons.filter(p => !p.deceased && activeAppts(p).some(a => a.positionId === pos.id)); }
+  function emperor() {
+    const pos = (state.positions || []).find(x => x.position === "皇帝");
+    return pos ? holders(pos)[0] || null : null;
+  }
+  const imperialClan = f => f && f.origin === "皇室貴族" && f.name === "周";
+
+  // ---------- 家族數值 ----------
+  function stats(f) {
+    if (!f.stats) {
+      const si = standIdx(f);
+      const o = f.origin || "";
+      f.stats = {
+        prestige: [70, 50, 35, 20][si] + (o === "皇室貴族" ? 15 : 0),
+        wealth: /商賈|海商/.test(o) ? 80 : o === "皇室貴族" ? 90 : /名門/.test(o) ? 60 : /書香|將門/.test(o) ? 45 : 30,
+        done: []
+      };
+      // 開局時已經達成的目標直接記為完成，不在第一年一次結算
+      for (let i = 0; i < 8; i++) {
+        const ok = goals(f).filter(g => g.ok).map(g => g.key);
+        if (!ok.length) break;
+        f.stats.done.push(...ok);
+      }
+    }
+    return f.stats;
+  }
+  const members = f => state.persons.filter(p => p.familyId === f.id);
+  const pop = f => members(f).filter(p => !p.deceased).length;
+  function favor(f) { return members(f).reduce((s, p) => { const r = consortRank(p); return s + (r < HAREM_W.length ? HAREM_W[r] : 0); }, 0); }
+  function power(f) { const s = stats(f); return Math.round(pres(f) + s.wealth / 2 + favor(f) * 2 + pop(f)); }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function bump(f, k, d) { if (!f || !d) return; const s = stats(f); s[k] = clamp(Math.round(s[k] + d), 0, k === "wealth" ? 999 : 100); }
+  const liveFams = () => state.families.filter(f => members(f).length);
+
+  // ---------- 家聲修正（依家風即時計算，加在基礎家聲上） ----------
+  const MARRIED = ["婚配", "繼室", "平妻", "妾", "入贅"];
+  const foreignOf = f => (f && f.foreign && f.foreign !== "無") ? f.foreign : "";
+  const isRoyal = f => !!f && f.origin === "皇室貴族";
+  const wed = (a, b) => [[a, b], [b, a]].some(([x, y]) => (x.spouseRelations || []).some(r => r.id === y.id && MARRIED.includes(r.type)));
+  function presInfo(f) {
+    const s = stats(f), base = s.prestige, ms = members(f).filter(p => !p.deceased), emp = emperor(), items = [];
+    // 私生子：父母俱在冊、但兩人並無婚姻名分
+    const bastards = ms.filter(p => { const ps = (p.parentIds || []).map(P).filter(Boolean); const d = ps.find(x => x.gender === "男"), m = ps.find(x => x.gender === "女"); return d && m && !wed(d, m); });
+    if (bastards.length) items.push({ label: "私生子女", detail: bastards.map(p => p.name).join("、"), n: bastards.length, d: -bastards.length });
+    // 妾室超過五名：每多一名 −1（皇帝除外）
+    const concs = [];
+    ms.filter(p => p.gender === "男" && !(emp && emp.id === p.id)).forEach(p => {
+      const n = (p.spouseRelations || []).filter(r => r.type === "妾" && !r.endYear && (P(r.id) && !P(r.id).deceased)).length;
+      if (n > 5) concs.push({ name: p.name, n, over: n - 5 });
+    });
+    const co = concs.reduce((a, c) => a + c.over, 0);
+    if (co) items.push({ label: "妾室逾五", detail: concs.map(c => `${c.name}納妾 ${c.n} 名`).join("、"), n: co, d: -co });
+    // 七十歲以上長者：每人 +1
+    const elders = ms.filter(p => p.birthYear != null && Y() - p.birthYear >= 70);
+    if (elders.length) items.push({ label: "高壽長者", detail: elders.map(p => `${p.name}（${Y() - p.birthYear}歲）`).join("、"), n: elders.length, d: elders.length });
+    // 與異族通婚：雙方家族各 −5（每位通婚族人算一次；皇室貴族和親、皇帝不計）
+    const mixed = [];
+    ms.forEach(p => (p.spouseRelations || []).forEach(r => {
+      if (!MARRIED.includes(r.type) || r.endYear) return;
+      const sp = P(r.id); if (!sp || sp.deceased) return;
+      const sf = F(sp.familyId); if (!sf || sf.id === f.id) return;
+      if (foreignOf(f) === foreignOf(sf)) return;
+      if (isRoyal(f) || isRoyal(sf) || (emp && (emp.id === p.id || emp.id === sp.id))) return;
+      const m = mixed.find(x => x.id === p.id);
+      if (m) m.with.push(sp.name); else mixed.push({ id: p.id, name: p.name, with: [sp.name], fo: foreignOf(sf) || foreignOf(f) });
+    }));
+    if (mixed.length) items.push({ label: "與異族通婚", detail: mixed.map(m => `${m.name}與${m.with.join("、")}`).join("；"), n: mixed.length, d: -5 * mixed.length });
+    const mod = items.reduce((a, i) => a + i.d, 0);
+    return { base, items, mod, total: clamp(base + mod, 0, 100) };
+  }
+  const pres = f => presInfo(f).total;
+  function presHtml(f) {
+    const I = presInfo(f);
+    return `<div class="g-pres"><div class="g-pres-r"><span>基礎家聲</span><span class="hint">歷年事件累積</span><b>${I.base}</b></div>
+      ${I.items.map(i => `<div class="g-pres-r"><span>${i.label}${i.n > 1 ? ` × ${i.n}` : ""}</span><span class="hint">${esc(i.detail)}</span><b class="${i.d < 0 ? "neg" : "pos"}">${i.d > 0 ? "+" : ""}${i.d}</b></div>`).join("")}
+      <div class="g-pres-r g-pres-t"><span>目前家聲</span><span class="hint">${I.base + I.mod !== I.total ? "上限 100、下限 0" : ""}</span><b>${I.total}</b></div>
+      <p class="hint">家風修正每年即時計算：私生子女每人 −1；男子妾室超過五名，每多一名 −1（皇帝除外）；七十歲以上長者每人 +1；族人與異族通婚，雙方家族各 −5，每位通婚族人算一次（皇室貴族和親、皇帝除外）。</p></div>`;
+  }
+  function openPres(f) { if (!f) return; gameBox(`<div class="g-box-k">家聲怎麼算</div><h3>${esc(famLabel(f))}</h3>${presHtml(f)}`); }
+
+  // ---------- 目標 ----------
+  function headOf(f) {
+    const ms = members(f);
+    return ms.find(p => (p.role || "").indexOf("家主") === 0 && !p.deceased) || ms.filter(p => !p.deceased).sort((a, b) => (a.birthYear ?? 9999) - (b.birthYear ?? 9999))[0] || null;
+  }
+  function heir(f) {
+    const h = headOf(f); if (!h) return null;
+    return (h.childIds || []).map(P).filter(c => c && !c.deceased && c.gender === "男" && c.familyId === f.id)
+      .sort((a, b) => ((a.role || "").includes("嫡") ? 0 : 1) - ((b.role || "").includes("嫡") ? 0 : 1) || (a.birthYear ?? 9999) - (b.birthYear ?? 9999))[0] || null;
+  }
+  function goals(f) {
+    const s = stats(f), out = [];
+    const tp = GOAL_PRES.find(t => !s.done.includes("p" + t));
+    if (tp) out.push({ key: "p" + tp, text: `家聲達到 ${tp}`, prog: `目前 ${pres(f)}`, ok: pres(f) >= tp, reward: { wealth: 10 } });
+    if (!imperialClan(f)) {
+      const best = Math.min(...members(f).map(consortRank), 99);
+      if (!s.done.includes("palace")) out.push({ key: "palace", text: "族中女子入宮為妃嬪", prog: best < 99 ? "已達成" : "尚無人入宮", ok: best < 99, reward: { prestige: 5 } });
+      else if (!s.done.includes("palace2")) out.push({ key: "palace2", text: "族女晉至妃位以上", prog: best < 99 ? `最高為${haremPositions()[best].position}` : "宮中已無族女", ok: best <= 3, reward: { prestige: 8 } });
+    }
+    const hr = heir(f);
+    if (hr && !s.done.includes("heir")) {
+      const w = livingSpouses(hr).map(r => P(r.id)).find(x => x && ["婚配", "繼室"].includes(livingSpouses(hr).find(r => r.id === x.id).type));
+      out.push({ key: "heir", text: `為嗣子${hr.name}娶得門當戶對的正妻`, prog: w ? `已娶${w.name}` : "尚未娶妻", ok: !!w && standIdx(F(w.familyId)) <= standIdx(f), reward: { prestige: 4 } });
+    }
+    const tn = GOAL_POP.find(t => !s.done.includes("n" + t));
+    if (tn) out.push({ key: "n" + tn, text: `人丁達到 ${tn} 人`, prog: `目前 ${pop(f)} 人`, ok: pop(f) >= tn, reward: { wealth: 8 } });
+    return out.slice(0, 4);
+  }
+  function settleGoals(log) {
+    liveFams().forEach(f => goals(f).forEach(g => {
+      if (!g.ok) return;
+      stats(f).done.push(g.key);
+      Object.entries(g.reward).forEach(([k, v]) => bump(f, k, v));
+      log.push(`${famLabel(f)}達成「${g.text}」，${g.reward.prestige ? "家聲 +" + g.reward.prestige : "財帛 +" + g.reward.wealth}。`);
+      recordChronicle({ year: Y(), kind: "event", eventKind: "goal", decision: `${famLabel(f)}達成：${g.text}`, actors: {} });
+    }));
+  }
+
+  // ---------- 婚配動作 ----------
+  function pushRel(a, b, type) {
+    a.spouseIds = a.spouseIds || []; b.spouseIds = b.spouseIds || [];
+    a.spouseRelations = a.spouseRelations || []; b.spouseRelations = b.spouseRelations || [];
+    if (!a.spouseIds.includes(b.id)) a.spouseIds.push(b.id);
+    if (!b.spouseIds.includes(a.id)) b.spouseIds.push(a.id);
+    const ra = a.spouseRelations.find(r => r.id === b.id && !r.endYear), rb = b.spouseRelations.find(r => r.id === a.id && !r.endYear);
+    if (ra) Object.assign(ra, { type, marryYear: Y(), matchStage: "已婚" }); else a.spouseRelations.push({ id: b.id, type, marryYear: Y(), matchStage: "已婚" });
+    if (rb) Object.assign(rb, { type, marryYear: Y(), matchStage: "已婚" }); else b.spouseRelations.push({ id: a.id, type, marryYear: Y(), matchStage: "已婚" });
+  }
+  function brideCands(man, kind) {
+    return state.persons.filter(w => w.gender === "女" && !w.deceased && w.id !== man.id && !married(w) && !betrothed(w)
+      && w.familyId !== man.familyId && !kin(man, w) && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= (kind === "妾" ? 32 : 30) && consortRank(w) === 99)
+      .map(w => {
+        const mf = F(man.familyId), wf = F(w.familyId);
+        const d = standIdx(wf) - standIdx(mf);
+        const fit = 70 - Math.abs(d) * 14 - Math.max(0, Math.abs((age(w) ?? 20) - (age(man) ?? 20)) - 4) * 3 + ((w.role || "").includes("嫡") ? 5 : 0) + Math.round((looksOf(w) - 50) / 8);
+        return { w, fit: clamp(fit, 5, 95), d };
+      })
+      .sort((a, b) => kind === "妾" ? (b.d - a.d) || (b.fit - a.fit) : b.fit - a.fit).slice(0, 12);
+  }
+  function wedEffects(man, w, kind) {
+    const mf = F(man.familyId), wf = F(w.familyId);
+    const si = standIdx(mf), wi = standIdx(wf);
+    if (kind === "妾") return { cost: 4, mine: wi < si ? -2 : 0, hers: wi <= 1 ? -3 : (si < wi ? 2 : 0) };
+    if (kind === "平妻") return { cost: 8, mine: (si - wi) * 2, hers: si < wi ? 2 : 0 };
+    return { cost: [20, 12, 6, 3][wi], mine: (si - wi) * 3, hers: si < wi ? 3 : 1 };
+  }
+  function openWed(manId, kind) {
+    const man = P(manId), mf = F(man.familyId);
+    const list = brideCands(man, kind);
+    const title = kind === "妾" ? `${man.name}納妾` : `為${man.name}娶妻`;
+    gameBox(`<div class="g-box-k">${kind === "妾" ? "納妾" : "娶妻"}</div><h3>${esc(title)}</h3>
+      <p class="hint">${esc(famLabel(mf))}現有財帛 ${stats(mf).wealth}。${kind === "妾" ? "納妾聘禮較輕，但高門之女為妾，娘家會失顏面。" : "聘禮依女方門第而定；娶得高門之女，夫家家聲上升。"}</p>
+      <div class="g-list">${list.length ? list.map(x => { const e = wedEffects(man, x.w, kind);
+        return `<button data-wed="${x.w.id}" data-kind="${kind}" data-man="${man.id}"><span class="g-l1"><b>${esc(x.w.name)}</b>　${age(x.w)}歲・${esc(famLabel(F(x.w.familyId)))}${F(x.w.familyId) && F(x.w.familyId).standing ? "・" + esc(F(x.w.familyId).standing) : ""}</span>
+        <span class="g-l2">${esc((x.w.notes || "").slice(0, 34))}</span>
+        <span class="g-l3">容貌 ${looksOf(x.w)}・合適度 ${x.fit}　聘禮 −${e.cost}${e.mine ? `　本家家聲 ${e.mine > 0 ? "+" : ""}${e.mine}` : ""}${e.hers ? `　女方家聲 ${e.hers > 0 ? "+" : ""}${e.hers}` : ""}</span></button>`; }).join("") : `<p class="hint">一時找不到適合的人選。</p>`}</div>`);
+  }
+  function doWed(manId, wId, kind) {
+    const man = P(manId), w = P(wId), mf = F(man.familyId), wf = F(w.familyId);
+    const e = wedEffects(man, w, kind);
+    if (stats(mf).wealth < e.cost) return toast(`${famLabel(mf)}財帛不足，拿不出這份聘禮。`);
+    if (!spendInk()) return;
+    const type = kind === "妾" ? "妾" : kind === "平妻" ? "平妻" : ((man.spouseRelations || []).some(r => r.type === "婚配" && P(r.id) && P(r.id).deceased) ? "繼室" : "婚配");
+    pushRel(man, w, type);
+    if (man.residence) w.residence = man.residence;
+    bump(mf, "wealth", -e.cost); bump(mf, "prestige", e.mine); bump(wf, "prestige", e.hers);
+    normalizeRelations();
+    recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `${kind === "妾" ? "納妾" : "成婚"}：${man.name} × ${w.name}（${type === "婚配" ? "正配" : type}）`, actors: { person1Id: man.id, person2Id: w.id } });
+    saveState(); closeGame(); refresh();
+    toast(`${w.name}${kind === "妾" ? "入" + man.name + "府中為妾" : "嫁與" + man.name + "為" + (type === "繼室" ? "繼室" : type === "平妻" ? "平妻" : "正妻")}。`);
+  }
+
+  // ---------- 出嫁 ----------
+  function groomCands(w) {
+    return state.persons.filter(m => m.gender === "男" && !m.deceased && (age(m) ?? 0) >= 18 && (age(m) ?? 99) <= 55
+      && m.familyId !== w.familyId && !kin(m, w) && !betrothed(m) && !(emperor() && m.id === emperor().id))
+      .map(m => {
+        const d = standIdx(F(w.familyId)) - standIdx(F(m.familyId));
+        const fit = 70 - Math.abs(d) * 14 - Math.max(0, Math.abs((age(w) ?? 20) - (age(m) ?? 20)) - 6) * 3 + (hasWife(m) ? -10 : 5);
+        return { m, fit: clamp(fit, 5, 95), wife: hasWife(m) };
+      }).sort((a, b) => b.fit - a.fit).slice(0, 12);
+  }
+  function openMarry(wId) {
+    const w = P(wId), wf = F(w.familyId), list = groomCands(w);
+    gameBox(`<div class="g-box-k">出嫁</div><h3>為${esc(w.name)}擇婿</h3>
+      <p class="hint">${esc(famLabel(wf))}・${age(w)}歲。對方若已有正室，只能嫁為平妻或妾室。聘禮由男方家族支出。</p>
+      <div class="g-list">${list.length ? list.map(x => `<div class="g-row"><span class="g-l1"><b>${esc(x.m.name)}</b>　${age(x.m)}歲・${esc(famLabel(F(x.m.familyId)))}${F(x.m.familyId) && F(x.m.familyId).standing ? "・" + esc(F(x.m.familyId).standing) : ""}${x.wife ? "・已有正室" : "・未娶正室"}</span>
+        <span class="g-l2">${esc((x.m.notes || "").slice(0, 34))}</span>
+        <span class="g-l3">合適度 ${x.fit}</span>
+        <span class="g-kinds">${x.wife ? "" : `<button data-wed="${w.id}" data-man="${x.m.id}" data-kind="婚配">嫁為正配</button>`}<button data-wed="${w.id}" data-man="${x.m.id}" data-kind="平妻">平妻</button><button data-wed="${w.id}" data-man="${x.m.id}" data-kind="妾">妾室</button></span></div>`).join("") : `<p class="hint">一時找不到適合的人選。</p>`}</div>`);
+  }
+
+  // ---------- 定親（十二歲起）、成婚、退親 ----------
+  // 定親只是兩家約定；雙方都滿十八歲後才能成婚。
+  const canBetroth = p => !p.deceased && (age(p) ?? 0) >= 12 && !married(p) && !betrothed(p) && consortRank(p) === 99;
+  function betrothCands(p) {
+    const minor = (age(p) ?? 0) < 18;
+    return state.persons.filter(o => o.gender && p.gender && o.gender !== p.gender && canBetroth(o) && o.familyId !== p.familyId && !kin(o, p)
+      && !(emperor() && o.id === emperor().id)
+      && Math.abs((age(o) ?? 0) - (age(p) ?? 0)) <= (minor || (age(o) ?? 0) < 18 ? 4 : 10))
+      .map(o => { const d = standIdx(F(o.familyId)) - standIdx(F(p.familyId)); return { o, fit: clamp(72 - Math.abs(d) * 14 - Math.abs((age(o) ?? 0) - (age(p) ?? 0)) * 2 + Math.round((looksOf(o) - 50) / 8), 5, 95) }; })
+      .sort((a, b) => b.fit - a.fit).slice(0, 12);
+  }
+  function openBetroth(id) {
+    const p = P(id), list = betrothCands(p);
+    gameBox(`<div class="g-box-k">定親</div><h3>為${esc(p.name)}定親</h3>
+      <p class="hint">${age(p)}歲・${esc(famLabel(F(p.familyId)))}。定親後兩家結為姻親，雙方都滿十八歲才能擇吉成婚；未成年者只與年齡相近（相差四歲內）的人定親。</p>
+      <div class="g-list">${list.length ? list.map(x => `<button data-bet="${p.id}" data-with="${x.o.id}"><span class="g-l1"><b>${esc(x.o.name)}</b>　${age(x.o)}歲・${esc(famLabel(F(x.o.familyId)))}${F(x.o.familyId) && F(x.o.familyId).standing ? "・" + esc(F(x.o.familyId).standing) : ""}</span><span class="g-l2">${esc((x.o.notes || "").slice(0, 34))}</span><span class="g-l3">合適度 ${x.fit}</span></button>`).join("") : `<p class="hint">一時找不到適合的人家。</p>`}</div>`);
+  }
+  function doBetroth(aId, bId) {
+    const a = P(aId), b = P(bId), fa = F(a.familyId), fb = F(b.familyId);
+    [[a, b], [b, a]].forEach(([x, y]) => { x.spouseRelations = x.spouseRelations || []; x.spouseRelations.push({ id: y.id, type: "訂婚", marryYear: null, matchStage: "婚期籌備", betrothalYear: Y() }); });
+    const d = standIdx(fa) - standIdx(fb);
+    bump(fa, "prestige", d > 0 ? 2 : 1); bump(fb, "prestige", d < 0 ? 2 : 1);
+    recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `定親：${a.name} × ${b.name}`, actors: { person1Id: a.id, person2Id: b.id } });
+    saveState(); closeGame(); refresh(); toast(`${famLabel(fa)}與${famLabel(fb)}定下親事：${a.name}與${b.name}。`);
+  }
+  const fiance = p => { const r = (p.spouseRelations || []).find(r => !r.endYear && (r.type === "訂婚" || r.matchStage === "婚期籌備")); return r ? P(r.id) : null; };
+  function canWed(p) { const o = fiance(p); return o && !p.deceased && !o.deceased && (age(p) ?? 0) >= 18 && (age(o) ?? 0) >= 18; }
+  function doWedding(id) {
+    const p = P(id), o = fiance(p); if (!canWed(p)) return;
+    const man = p.gender === "男" ? p : o, w = man === p ? o : p;
+    pushRel(man, w, hasWife(man) ? "平妻" : "婚配"); normalizeRelations();
+    bump(F(man.familyId), "wealth", -Math.min(stats(F(man.familyId)).wealth, [20, 12, 6, 3][standIdx(F(w.familyId))]));
+    recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `成婚：${man.name} × ${w.name}`, actors: { person1Id: man.id, person2Id: w.id } });
+    saveState(); refresh(); toast(`${man.name}與${w.name}擇吉成婚。`);
+  }
+  function cancelBetroth(id) {
+    const p = P(id), o = fiance(p); if (!o) return;
+    [[p, o], [o, p]].forEach(([x, y]) => (x.spouseRelations || []).forEach(r => { if (r.id === y.id && !r.endYear) { r.endYear = Y(); r.matchStage = "已退親"; } }));
+    bump(F(p.familyId), "prestige", -2); bump(F(o.familyId), "prestige", -2);
+    recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `退親：${p.name} × ${o.name}`, actors: { person1Id: p.id, person2Id: o.id } });
+    saveState(); refresh(); toast(`${p.name}與${o.name}的親事作罷，兩家家聲各 −2。`);
+  }
+
+  // ---------- 選秀與晉位 ----------
+  function palaceCands() {
+    const emp = emperor();
+    return state.persons.filter(w => w.gender === "女" && !w.deceased && !married(w) && !betrothed(w) && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 26
+      && consortRank(w) === 99 && !imperialClan(F(w.familyId)) && !(emp && kin(emp, w)))
+      .sort((a, b) => standIdx(F(a.familyId)) - standIdx(F(b.familyId)) || (age(a) ?? 0) - (age(b) ?? 0));
+  }
+  function entryRank(w) {
+    const si = standIdx(F(w.familyId)), hp = haremPositions();
+    let want = si === 0 ? (Math.random() < .5 ? 4 : 5) : si === 1 ? (Math.random() < .5 ? 5 : 7) : (Math.random() < .5 ? 7 : 8);
+    if (looksOf(w) >= 85) want = Math.max(3, want - 1);
+    for (let i = want; i < hp.length; i++) { const q = Number(hp[i].quota) || 0; if (!q || holders(hp[i]).length < q) return i; }
+    return hp.length - 1;
+  }
+  function appoint(p, idx) {
+    const pos = haremPositions()[idx]; if (!pos) return;
+    const used = holders(pos).flatMap(h => activeAppts(h).filter(a => a.positionId === pos.id).map(a => a.slotIndex));
+    let slot = 0; while (used.includes(slot)) slot++;
+    activeAppts(p).forEach(a => { if (haremPositions().some(h => h.id === a.positionId)) a.endYear = Y(); });
+    p.appointments = p.appointments || [];
+    p.appointments.push({ positionId: pos.id, slotIndex: slot, startYear: Y(), endYear: null, note: "" });
+  }
+  function openSelection() {
+    const emp = emperor();
+    if (!emp) return toast("宮中目前沒有在位的皇帝，無法選秀。（可在名位卷宗任命皇帝）");
+    const list = palaceCands();
+    gameBox(`<div class="g-box-k">宮中選秀</div><h3>選秀</h3>
+      <p class="hint">${esc(emp.name)}在位。勾選要留牌子的秀女（最多五位），位分依門第而定。入宮的家族恩寵上升，家聲 +3。</p>
+      <div class="g-list g-check">${list.map(w => `<label><input type="checkbox" value="${w.id}"><span class="g-l1"><b>${esc(w.name)}</b>　${age(w)}歲・${esc(famLabel(F(w.familyId)))}${F(w.familyId) && F(w.familyId).standing ? "・" + esc(F(w.familyId).standing) : ""}</span><span class="g-l2">容貌 ${looksOf(w)}（${looksWord(looksOf(w))}）・${esc((w.notes || "").slice(0, 28))}</span></label>`).join("") || `<p class="hint">各家暫無適齡待選的女子。</p>`}</div>
+      ${list.length ? `<button class="g-primary" id="gSelOk">留牌子</button>` : ""}`);
+    const ok = document.getElementById("gSelOk");
+    if (ok) ok.onclick = () => {
+      const ids = [...document.querySelectorAll("#gameBox .g-check input:checked")].map(i => Number(i.value)).slice(0, 5);
+      if (!ids.length) return toast("請至少勾選一位。");
+      if (!spendInk()) return;
+      const lines = [];
+      ids.forEach(id => {
+        const w = P(id), idx = entryRank(w);
+        pushRel(emp, w, "妾"); appoint(w, idx);
+        w.residence = "皇宮"; w.occupation = "妃嬪";
+        bump(F(w.familyId), "prestige", 3);
+        lines.push(`${w.name}（${famLabel(F(w.familyId))}）封${haremPositions()[idx].position}`);
+      });
+      const m = meta(); m.selected = true; setMeta(m);
+      normalizeRelations();
+      recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: "宮中選秀：" + lines.join("、"), actors: {} });
+      saveState(); closeGame(); refresh(); toast("選秀已畢：" + lines.join("、") + "。");
+    };
+  }
+  function promoteTarget(p) {
+    const r = consortRank(p), hp = haremPositions();
+    if (r >= 99 || r === 0) return -1;
+    for (let i = r - 1; i >= 1; i--) { const q = Number(hp[i].quota) || 0; if (!q || holders(hp[i]).length < q) return i; }
+    return -1;
+  }
+  function promoteChance(p) {
+    const f = F(p.familyId);
+    return Math.min(.9, 0.3 + ((f && pres(f)) || 40) / 250 + (p.childIds || []).length * 0.05 + (looksOf(p) - 50) / 200);
+  }
+  function openPromote(id) {
+    const p = P(id), r = consortRank(p), hp = haremPositions();
+    if (r >= 99 || r === 0) return;
+    const to = promoteTarget(p), done = p.promoteYear === Y();
+    gameBox(`<div class="g-box-k">求晉位</div><h3>${esc(p.name)}</h3>
+      <p class="hint">現為${esc(hp[r].position)}・${esc(famLabel(F(p.familyId)))}・膝下子女 ${(p.childIds || []).length}・容貌 ${looksOf(p)}（${looksWord(looksOf(p))}）</p>
+      ${done ? `<p>今年已經求過晉位，明年再議。</p>` : to < 0 ? `<p>${esc(hp[r - 1].position)}以上的位子都已滿，暫無可晉之位。</p>` :
+        `<p>若晉位成功，將晉為<b>${esc(hp[to].position)}</b>，母家家聲 +2。成算約 <b>${Math.round(promoteChance(p) * 100)}%</b>；若未成，宮中會有閒話，母家家聲 −1。一年只能求一次。</p>
+         <div class="g-kinds"><button data-g-pro-go="${p.id}">上奏求晉</button><button data-close-game>暫且作罷</button></div>`}`);
+  }
+  function promote(id) {
+    const p = P(id), hp = haremPositions(), to = promoteTarget(p);
+    if (to < 0 || p.promoteYear === Y()) return;
+    p.promoteYear = Y();
+    const f = F(p.familyId);
+    const chance = promoteChance(p);
+    if (Math.random() < chance) {
+      appoint(p, to); bump(f, "prestige", 2);
+      recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: `${p.name}晉為${hp[to].position}`, actors: { person1Id: p.id } });
+      closeGame(); toast(`聖心大悅，${p.name}晉為${hp[to].position}。`);
+    } else {
+      bump(f, "prestige", -1);
+      recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: `${p.name}求晉位未果`, actors: { person1Id: p.id } });
+      closeGame(); toast(`${p.name}求晉位未果，宮中多了些閒話。`);
+    }
+    saveState(); refresh();
+  }
+
+  // ---------- 過一年 ----------
+  function income(f) {
+    const o = f.origin || "";
+    return (/商賈|海商/.test(o) ? 7 : o === "皇室貴族" ? 6 : /名門/.test(o) ? 4 : /書香|將門|地方豪強/.test(o) ? 3 : 1) - Math.floor(pop(f) / 12);
+  }
+  function fixBabies(fromId, log) {
+    state.persons.filter(p => p.id >= fromId && p.birthYear === Y()).forEach(b => {
+      const dad = (b.parentIds || []).map(P).find(x => x && x.gender === "男");
+      const mom = (b.parentIds || []).map(P).find(x => x && x.gender === "女");
+      const fam = dad && dad.familyId ? F(dad.familyId) : F(b.familyId);
+      if (fam) b.familyId = fam.id;
+      if (fam && window.zongzuNaming) b.name = window.zongzuNaming.makeName(fam.id, b.gender, dad, mom);
+      if (dad && mom) {
+        const rel = (dad.spouseRelations || []).find(r => r.id === mom.id);
+        b.role = rel && ["婚配", "繼室"].includes(rel.type) ? "嫡支子女" : "庶出子女";
+        if (dad.residence) b.residence = dad.residence;
+        if (consortRank(mom) < 99) { b.occupation = "皇族"; bump(F(mom.familyId), "prestige", 2); }
+      }
+      if (!b.notes && mom) b.notes = `${mom.name}所出。`;
+      (state.chronicle || []).forEach(c => { if (c.kind === "birth" && c.personId === b.id) c.name = b.name; });
+      bump(fam, "prestige", 1);
+      log.push(`${mom ? mom.name : ""}誕下${b.gender === "男" ? "一子" : "一女"}「${b.name}」${fam ? "，入" + famLabel(fam) + "族譜" : ""}。`);
+    });
+  }
+  const origAdvance = window.advanceYear;
+  window.advanceYear = function () {
+    const before = {}; liveFams().forEach(f => before[f.id] = power(f));
+    const firstNew = state.nextPersonId;
+    const r = origAdvance.apply(this, arguments);
+    const log = [];
+    fixBabies(firstNew, log);
+    state.persons.filter(p => p.deceased && p.deathYear === Y()).forEach(p => {
+      const f = F(p.familyId);
+      log.push(`${p.name}${p.deathYear && p.birthYear != null ? `（享年 ${p.deathYear - p.birthYear}）` : ""}辭世。`);
+      if (f && headOf(f) == null) bump(f, "prestige", -5);
+      if (consortRank(p) < 99) activeAppts(p).forEach(a => a.endYear = Y());
+    });
+    liveFams().forEach(f => { bump(f, "wealth", income(f)); bump(f, "prestige", Math.floor(favor(f) / 10)); });
+    settleGoals(log);
+    const moves = liveFams().map(f => ({ f, d: power(f) - (before[f.id] ?? power(f)) })).filter(x => x.d).sort((a, b) => b.d - a.d);
+    const m = meta(); m.year = Y(); m.ink = 3; m.selected = false; m.last = before; setMeta(m);
+    saveState(); refresh();
+    gameBox(`<div class="g-box-k">歲末年報</div><h3>星曆 ${Y()} 年</h3>
+      <div class="g-report">${log.length ? log.map(l => `<p>${esc(l)}</p>`).join("") : "<p>這一年天下平靜。</p>"}</div>
+      ${moves.length ? `<div class="g-moves"><div><span class="hint">聲勢上升</span>${moves.slice(0, 3).filter(x => x.d > 0).map(x => `<p>${esc(famLabel(x.f))} <b>+${x.d}</b></p>`).join("") || "<p class='hint'>無</p>"}</div><div><span class="hint">聲勢下滑</span>${moves.slice(-3).reverse().filter(x => x.d < 0).map(x => `<p>${esc(famLabel(x.f))} <b class="neg">${x.d}</b></p>`).join("") || "<p class='hint'>無</p>"}</div></div>` : ""}
+      ${Y() % 3 === 0 ? `<p class="g-note">今年是選秀之年。</p>` : ""}
+      <button class="g-primary" data-close-game>看天下局勢</button>`);
+    return r;
+  };
+
+  // ---------- 天下畫面 ----------
+  function hooks() {
+    const H = [], m = meta();
+    if (Y() % 3 === 0 && !m.selected) H.push({ k: "選秀", text: `今年是選秀之年，各家待選的女子共有 ${palaceCands().length} 人。`, btn: "主持選秀", act: "sel" });
+    const top = liveFams().sort((a, b) => power(b) - power(a));
+    top.slice(0, 14).forEach(f => {
+      const hr = heir(f);
+      if (hr && !hasWife(hr) && (age(hr) ?? 0) >= 16 && (age(hr) ?? 0) <= 32 && H.length < 7) H.push({ k: "娶妻", text: `${famLabel(f)}嗣子${hr.name}已${age(hr)}歲，尚未娶妻。`, btn: "為他娶妻", act: "wed", id: hr.id });
+    });
+    const ready = state.persons.filter(p => p.gender === "男" && canWed(p)).slice(0, 2);
+    ready.forEach(p => H.push({ k: "婚事", text: `${p.name}與${fiance(p).name}早已定親，如今二人都已成年，可以擇吉成婚。`, btn: "擇吉成婚", act: "wedding", id: p.id }));
+    const consorts = state.persons.filter(p => !p.deceased && consortRank(p) >= 2 && consortRank(p) < 9).sort((a, b) => (b.childIds || []).length - (a.childIds || []).length);
+    consorts.slice(0, 2).forEach(p => H.push({ k: "後宮", text: `${p.name}（${haremPositions()[consortRank(p)].position}）${(p.childIds || []).length ? "膝下有" + p.childIds.length + "名皇嗣" : "正得聖眷"}，${famLabel(F(p.familyId))}盼她再進一步。`, btn: "求晉位", act: "pro", id: p.id }));
+    if (Y() % 3 === 2) { const n = state.persons.filter(p => !p.deceased && p.degree === "秀才").length; H.push({ k: "科舉", text: `今年是大比之年，天下秀才 ${n} 人。鄉試、會試將在年底揭榜。`, btn: "到書院看看", act: "academy" }); }
+    top.filter(f => stats(f).wealth < 15).slice(0, 2).forEach(f => H.push({ k: "家計", text: `${famLabel(f)}財帛只剩 ${stats(f).wealth}，家道漸衰。與商賈之家聯姻或可轉圜。`, btn: "看族譜", act: "fam", id: f.id }));
+    const girls = state.persons.filter(w => w.gender === "女" && !w.deceased && !married(w) && !betrothed(w) && (age(w) ?? 0) >= 20 && (age(w) ?? 0) <= 26 && consortRank(w) === 99 && standIdx(F(w.familyId)) <= 1);
+    girls.slice(0, 2).forEach(w => H.push({ k: "議親", text: `${famLabel(F(w.familyId))}的${w.name}已${age(w)}歲，仍待字閨中。`, btn: "送入議親室", act: "match", id: w.id }));
+    return H;
+  }
+  let showAllHooks = false, showAllRank = false;
+  function renderGame() {
+    const box = document.getElementById("gameView"); if (!box) return;
+    renderInk();
+    const fams = liveFams().map(f => ({ f, pw: power(f) })).sort((a, b) => b.pw - a.pw);
+    if (!fams.length) {
+      box.innerHTML = `<section class="g-hero"><div class="g-kicker">宗族之書</div><h1 class="g-h1">這個瀏覽器裡還沒有存檔</h1>
+        <p class="g-dek">存檔是存在各自的瀏覽器裡的。換了瀏覽器、裝置，或直接從資料夾打開，都要先讀取一次存檔。</p>
+        <button class="g-go" id="gEmptyImport">讀取存檔（選擇 JSON 檔）</button>
+        <p class="hint" style="margin-top:14px">也可以從「更多 › ＋ 新增」自己建立家族與人物。</p></section>`;
+      document.getElementById("gEmptyImport").onclick = () => document.getElementById("importFile").click();
+      return;
+    }
+    const last = meta().last || {};
+    const cur = (window.zongzuFocusFamily && window.zongzuFocusFamily()) || (fams[0] && fams[0].f);
+    const H = hooks();
+    const shown = showAllHooks ? H : H.slice(0, 3);
+    const head = Y() % 3 === 0 && !meta().selected ? "選秀之年" : H[0] ? H[0].k + "之事" : "太平年景";
+    const rk = cur ? fams.findIndex(x => x.f.id === cur.id) + 1 : 0;
+    box.innerHTML = `
+    <section class="g-hero">
+      <div class="g-kicker">星曆 ${Y()} 年・說書人看點</div>
+      <h1 class="g-h1">${head}</h1>
+      <p class="g-dek">天下 ${fams.length} 家，各有盤算。你的每一個決定，都會改變某一家的命運。</p>
+    </section>
+    <section class="g-stories">
+      <h2 class="g-sh"><span>壹</span>今年看點<em>${H.length} 件</em></h2>
+      ${(() => {
+        const ORDER = ["選秀", "後宮", "婚事", "娶妻", "議親", "科舉", "家計"], NAME = { 選秀: "選秀", 後宮: "後宮之事", 婚事: "婚事", 娶妻: "各家娶妻", 議親: "待嫁閨秀", 科舉: "科舉", 家計: "家計" };
+        const ks = [...new Set(H.map(h => h.k))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
+        return ks.map(k => `<div class="g-grp"><div class="g-gk">${NAME[k] || k}</div>${H.filter(h => h.k === k).map(h => `<div class="g-hk"><p>${esc(h.text)}</p><button data-hook="${h.act}" data-id="${h.id || ""}">${h.btn} ›</button></div>`).join("")}</div>`).join("");
+      })() || `<p class="hint">今年暫無大事。到族譜點人物，可以為他娶妻、納妾，或送女入宮。</p>`}
+    </section>
+    ${cur ? `<section class="g-home">
+      <h2 class="g-sh"><span>貳</span>你正在看的家族<em>聲勢第 ${rk} 名</em></h2>
+      <div class="g-famhead"><h2>${esc(famLabel(cur))}</h2><button class="g-link" data-hook="fam" data-id="${cur.id}">看族譜</button></div>
+      <div class="g-stats">
+        <div><span>家聲</span><b><button class="g-presbtn" data-g-pres="${cur.id}">${pres(cur)}</button></b><small>點數字看計算</small></div>
+        <div><span>財帛</span><b>${stats(cur).wealth}</b></div>
+        <div><span>恩寵</span><b>${favor(cur)}</b></div>
+        <div><span>人丁</span><b>${pop(cur)}</b></div>
+      </div>
+      <div class="g-goals">${goals(cur).map(g => `<div class="g-goal${g.ok ? " ok" : ""}"><span>${esc(g.text)}</span><span class="hint">${esc(g.prog)}${g.ok ? "・年末結算" : ""}</span></div>`).join("") || `<p class="hint">目標都已達成。</p>`}</div>
+    </section>` : ""}
+    <section class="g-chron">
+      <h2 class="g-sh"><span>參</span>天下大事記<em>最近八件</em></h2>
+      ${(state.chronicle || []).slice().sort((a, b) => b.year - a.year).slice(0, 8).map(c => `<div class="g-cr"><span>${c.year}</span><p>${esc(c.kind === "birth" ? ((P(c.personId) || {}).name || c.name) + " 出生" : c.kind === "death" ? ((P(c.personId) || {}).name || c.name) + " 辭世" : (c.decision || ""))}</p></div>`).join("") || `<p class="hint">尚無紀錄。</p>`}
+    </section>
+    <section class="g-rank">
+      <h2 class="g-sh"><span>肆</span>聲勢榜<em>${fams.length} 家</em></h2>
+      ${(showAllRank ? fams : fams.slice(0, 8)).map((x, i) => { const d = last[x.f.id] != null ? x.pw - last[x.f.id] : 0;
+        return `<button class="g-tr${cur && x.f.id === cur.id ? " cur" : ""}" data-fam="${x.f.id}"><span class="g-ri">${i + 1}</span><span class="g-rn">${esc(famLabel(x.f))}</span><span class="g-rv">${x.pw}${d ? `<em class="${d < 0 ? "neg" : ""}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</em>` : ""}</span></button>`; }).join("")}
+      ${fams.length > 8 ? `<button class="g-more" id="gMoreRank">${showAllRank ? "收起" : `看全部 ${fams.length} 家`}</button>` : ""}
+    </section>`;
+    const mh = document.getElementById("gMoreHooks"); if (mh) mh.onclick = () => { showAllHooks = !showAllHooks; renderGame(); };
+    const mr = document.getElementById("gMoreRank"); if (mr) mr.onclick = () => { showAllRank = !showAllRank; renderGame(); };
+  }
+
+  // 名帖上的遊戲動作
+  function renderQuickGame(id) {
+    const el = document.getElementById("gameQuick"); const p = P(id); if (!el || !p) return;
+    const acts = [];
+    if (!p.deceased && p.gender === "男" && (age(p) ?? 0) >= 18) {
+      if (!hasWife(p)) acts.push(`<button data-g="wed" data-id="${p.id}">娶妻</button>`);
+      else acts.push(`<button data-g="concub" data-id="${p.id}">納妾</button>`);
+    }
+    if (!p.deceased && p.gender === "女" && !married(p) && !betrothed(p) && (age(p) ?? 0) >= 18 && consortRank(p) === 99) acts.push(`<button data-g="marry" data-id="${p.id}">出嫁</button>`);
+    if (canBetroth(p)) acts.push(`<button data-g="betroth" data-id="${p.id}">定親</button>`);
+    if (fiance(p)) { if (canWed(p)) acts.push(`<button data-g="wedding" data-id="${p.id}">擇吉成婚<span>與${esc(fiance(p).name)}</span></button>`); acts.push(`<button data-g="unbet" data-id="${p.id}" class="g-sub">退親<span>與${esc(fiance(p).name)}</span></button>`); }
+    const emp = emperor();
+    if (!p.deceased && p.gender === "女" && !married(p) && !betrothed(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 26 && consortRank(p) === 99 && emp && !imperialClan(F(p.familyId))) acts.push(`<button data-g="palace" data-id="${p.id}">送入宮中</button>`);
+    const r = consortRank(p);
+    if (!p.deceased && r < 99 && r > 0) acts.push(`<button data-g="pro" data-id="${p.id}">求晉位<span>現為${esc(haremPositions()[r].position)}</span></button>`);
+    el.innerHTML = acts.length ? `<div class="g-qacts"><div class="hint">說書人落筆</div>${acts.join("")}</div>` : "";
+  }
+
+  // ---------- 視窗 ----------
+  function gameBox(html) { document.getElementById("gameBox").innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; document.getElementById("gameSheet").classList.add("on"); }
+  function closeGame() { document.getElementById("gameSheet").classList.remove("on"); }
+  function refresh() { if (window.zongzuRedraw) window.zongzuRedraw(); renderGame(); }
+
+  window.zongzuGame = { presInfo, pres, presHtml, openPres, foreignOf, emperor, consortRank, haremPositions, bump, stats, spendInk, looksOf, looksWord, favor, headOf, power, refresh: () => refresh() };
+  document.addEventListener("zongzu:quick", e => renderQuickGame(e.detail.id));
+  document.addEventListener("DOMContentLoaded", () => {
+    // 在 tree.js 與 init.js 之後執行
+    setTimeout(() => {
+      renderGame();
+      const ws = window.renderPersonDetail;
+      window.renderPersonDetail = function () { const r = ws.apply(this, arguments); try { renderGame(); } catch (err) {} return r; };
+    }, 0);
+    document.getElementById("gameView").addEventListener("click", e => {
+      const gp = e.target.closest("[data-g-pres]"); if (gp) return openPres(F(gp.dataset.gPres));
+      const h = e.target.closest("[data-hook]");
+      if (h) {
+        const id = Number(h.dataset.id), a = h.dataset.hook;
+        if (a === "sel") openSelection();
+        if (a === "wed") { window.zongzuSelect && window.zongzuSelect(id); openWed(id, "婚配"); }
+        if (a === "pro") { openPromote(id); }
+        if (a === "wedding") { doWedding(id); }
+        if (a === "academy") { window.zongzuShowTab("academy"); }
+        if (a === "fam") { const hd = headOf(F(id)); if (hd) window.zongzuCenter(hd.id); }
+        if (a === "match") { localStorage.setItem("match_preselectA", String(id)); window.zongzuShowTab("match"); }
+        return;
+      }
+      const fr = e.target.closest("[data-fam]");
+      if (fr) { const hd = headOf(F(Number(fr.dataset.fam))); if (hd) { window.zongzuCenter(hd.id); window.zongzuShowTab("game"); window.scrollTo({ top: 0, behavior: "smooth" }); } }
+    });
+    document.getElementById("shQuick").addEventListener("click", e => {
+      const b = e.target.closest("[data-g]"); if (!b) return;
+      const id = Number(b.dataset.id);
+      if (b.dataset.g === "wed") openWed(id, "婚配");
+      if (b.dataset.g === "concub") openWed(id, "妾");
+      if (b.dataset.g === "marry") openMarry(id);
+      if (b.dataset.g === "betroth") openBetroth(id);
+      if (b.dataset.g === "wedding") doWedding(id);
+      if (b.dataset.g === "unbet") cancelBetroth(id);
+      if (b.dataset.g === "pro") openPromote(id);
+      if (b.dataset.g === "palace") {
+        const emp = emperor(), w = P(id);
+        if (!spendInk()) return;
+        const idx = entryRank(w);
+        pushRel(emp, w, "妾"); appoint(w, idx); w.residence = "皇宮"; w.occupation = "妃嬪";
+        bump(F(w.familyId), "prestige", 3); normalizeRelations();
+        recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: `${w.name}入宮，封${haremPositions()[idx].position}`, actors: { person1Id: w.id } });
+        saveState(); refresh(); toast(`${w.name}入宮，封${haremPositions()[idx].position}。`);
+      }
+    });
+    document.getElementById("gameSheet").addEventListener("click", e => {
+      if (e.target.id === "gameSheet" || e.target.closest("[data-close-game]")) return closeGame();
+      const bt = e.target.closest("[data-bet]"); if (bt) return doBetroth(Number(bt.dataset.bet), Number(bt.dataset.with));
+      const pg = e.target.closest("[data-g-pro-go]"); if (pg) return promote(Number(pg.dataset.gProGo));
+      const w = e.target.closest("[data-wed]");
+      if (w) doWed(Number(w.dataset.man), Number(w.dataset.wed), w.dataset.kind);
+    });
+  });
+})();

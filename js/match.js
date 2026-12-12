@@ -3984,5 +3984,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // 從族譜「送入議親室」帶入的當事人
+  const pre = localStorage.getItem("match_preselectA");
+  if (pre) {
+    localStorage.removeItem("match_preselectA");
+    if (findPerson(Number(pre))) { matchState.aId = Number(pre); matchState.bId = null; }
+  }
+
   renderAll();
 });
+
+// 其他頁（主畫面、名位卷宗）存檔後，重新讀取最新存檔再畫面
+window.zongzuOnExternalSave = function () { try { loadState(); renderAll(); } catch (e) { console.warn(e); } };

@@ -97,6 +97,7 @@ function loadStateFromData(data) {
   );
 
   // v3+:年史紀錄
+  state.namePool = (data.namePool && typeof data.namePool === "object") ? data.namePool : null;
   state.chronicle = Array.isArray(data.chronicle) ? data.chronicle : [];
 
   // v6+:議親案卷紀錄與合適度資料的持久化

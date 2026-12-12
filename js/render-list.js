@@ -5,6 +5,9 @@
 
 // getFamilyDisplayName 已搬到 utils.js,所有頁面共用。
 
+// 同筆畫時依筆順排序（瀏覽器支援時），否則依一般中文排序
+const strokeCollator = (() => { try { return new Intl.Collator("zh-Hant-TW-u-co-stroke"); } catch (e) { return new Intl.Collator("zh-Hant"); } })();
+
 function getStroke(ch) {
   return STROKE_TABLE[ch] ?? 99;
 }
@@ -74,7 +77,7 @@ function renderFamilies() {
     const sa = getStroke(a.name[0]);
     const sb = getStroke(b.name[0]);
     if (sa !== sb) return sa - sb;
-    return a.name.localeCompare(b.name, "zh-Hant");
+    return strokeCollator.compare(a.name, b.name);
   });
 
   // ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝

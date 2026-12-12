@@ -2,9 +2,38 @@
 // localStorage 存取
 
 // ---------- 儲存與載入 ----------
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+// 隱藏欄位 lifespan（享年）一律跟著生年與卒年走，避免手動改卒年後兩者不一致
+function syncLifespans() {
+  (state.persons || []).forEach(p => {
+    if (p.birthYear != null && p.deathYear != null) p.lifespan = p.deathYear - p.birthYear;
+    else if ("lifespan" in p && p.deathYear == null) delete p.lifespan;
+  });
 }
+
+function saveState() {
+  syncLifespans();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  notifyOtherPages();
+}
+
+// 主畫面與議親室、名位卷宗（內嵌頁）共用同一份存檔。任何一頁存檔後通知其他頁重新讀取，
+// 避免某頁拿著舊資料再存一次，把別頁剛存的內容蓋掉。
+function notifyOtherPages() {
+  const msg = { type: "zongzu-saved", at: Date.now() };
+  try { if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); } catch (e) {}
+  try { document.querySelectorAll("iframe").forEach(f => { try { f.contentWindow && f.contentWindow.postMessage(msg, "*"); } catch (e) {} }); } catch (e) {}
+}
+(function listenForOtherPages() {
+  let busy = false;
+  const reload = () => {
+    if (busy || typeof window.zongzuOnExternalSave !== "function") return;
+    busy = true;
+    try { window.zongzuOnExternalSave(); } catch (e) { console.warn(e); }
+    busy = false;
+  };
+  window.addEventListener("message", e => { if (e.data && e.data.type === "zongzu-saved") reload(); });
+  window.addEventListener("storage", e => { if (e.key === STORAGE_KEY) reload(); });
+})();
 
 // 取得預設的職銜骨架(每個職銜配上 id)
 function buildDefaultPositions() {
@@ -15,8 +44,49 @@ function buildDefaultPositions() {
     position: p.position,
     rank: p.rank,
     quota: p.quota,
-    note: p.note || ""
+    note: p.note || "",
+    ...(p.sortKey != null ? { sortKey: p.sortKey } : {})
   }));
+}
+
+// 學院職位重整（依《學校教育制度》六層學制）：舊職銜併入新職銜、任職紀錄跟著轉，只做一次。
+const SCHOOL_REORG = 2;
+const SCHOOL_MOVES = [
+  [["學院", "國子監", "祭酒／司業"], ["朝官", "國子監", "祭酒／司業"]],
+  [["學院", "皇家書院女院", "女院教習"], ["學院", "皇家書院／蘭臺女院", "女院教習"]],
+  [["學院", "女學士院", "女學課程教習"], ["學院", "女史院", "女學課程教習"]],
+  [["學院", "外藩禮制學", "外藩禮制教習"], ["學院", "皇家書院／外藩館", "外藩禮制教習"]],
+  [["學院", "慕容家學／衡蘭堂", "財務教習"], ["學院", "慕容家學／衡蘭堂", "帳冊財務教習"]]
+];
+function migrateSchoolPositions() {
+  const school = state.positions.filter(p => p.category === "學院");
+  if (school.some(p => p.reorg === SCHOOL_REORG)) return;
+  const key = a => a.join("|");
+  const find = a => state.positions.find(p => key([p.category || "", p.system || "", p.position || ""]) === key(a));
+  let nextId = Math.max(0, ...state.positions.map(p => Number(p.id) || 0)) + 1;
+  const defs = buildDefaultPositions();
+  const ensure = a => {
+    let t = find(a);
+    if (!t) { const d = defs.find(x => key([x.category, x.system, x.position]) === key(a)); t = { ...(d || { category: a[0], system: a[1], position: a[2], rank: "", quota: 0, note: "" }), id: nextId++ }; state.positions.push(t); }
+    return t;
+  };
+  SCHOOL_MOVES.forEach(([from, to]) => {
+    const olds = state.positions.filter(p => key([p.category || "", p.system || "", p.position || ""]) === key(from));
+    if (!olds.length) return;
+    const target = ensure(to);
+    olds.forEach(old => {
+      if (old === target) return;
+      (state.persons || []).forEach(per => (per.appointments || []).forEach(a => { if (a.positionId === old.id) a.positionId = target.id; }));
+      state.positions = state.positions.filter(p => p !== old);
+    });
+  });
+  // 預設學院職銜：品級、定員、說明、排序更新為新制
+  defs.filter(d => d.category === "學院").forEach(d => {
+    const t = ensure([d.category, d.system, d.position]);
+    Object.assign(t, { rank: d.rank, quota: d.quota, note: d.note, sortKey: d.sortKey });
+  });
+  let k = 1000;
+  state.positions.filter(p => p.category === "學院").forEach(p => { p.reorg = SCHOOL_REORG; if (p.sortKey == null) p.sortKey = k++; });
 }
 
 // 依最新 DEFAULT_POSITIONS 自動補齊舊存檔缺少的職銜。
@@ -57,6 +127,8 @@ function syncDefaultPositions() {
     quota: Number(p.quota) || 0
   }));
 
+  migrateSchoolPositions();
+
   let nextId = state.positions.length
     ? Math.max(...state.positions.map(p => Number(p.id) || 0)) + 1
     : 1;
@@ -71,6 +143,7 @@ function syncDefaultPositions() {
 
     if (!existing) {
       const added = { ...defaultPos, id: nextId++ };
+      if (added.category === "學院") added.reorg = SCHOOL_REORG;
       state.positions.push(added);
       byKey.set(key, added);
       return;
@@ -145,6 +218,7 @@ function loadState() {
       if (!Array.isArray(f.allies)) f.allies = [];
       // headId 留 undefined 也行, 不強制設定
     });
+    state.namePool = (data.namePool && typeof data.namePool === "object") ? data.namePool : null;
     state.chronicle = Array.isArray(data.chronicle) ? data.chronicle : [];
 
     // v6+:議親案卷紀錄與合適度資料的持久化
