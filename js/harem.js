@@ -1,6 +1,6 @@
 // harem.js
 // 後宮（翻牌子）：選一位主君，每天決定同房對象；受孕、懷胎、生子寫回族譜。
-// 只列入滿十八歲的妻妾。進度存在 localStorage（zongzu_harem），新生兒寫入存檔。
+// 只列入滿十八歲的妻妾。進度（好感、日期、懷孕、紀錄）存在主存檔，隨匯出一起帶走。
 
 (function () {
   const HKEY = "zongzu_harem";
@@ -38,12 +38,14 @@
 
   // ---------- 進度 ----------
   function M() {
-    let m; try { m = JSON.parse(localStorage.getItem(HKEY) || "null"); } catch (e) {}
+    // 進度存在主存檔（state.harem），會跟著「匯出存檔」一起帶走；舊版放在 localStorage 的進度第一次讀取時搬進來
+    let m = state.harem || null;
+    if (!m) { try { m = JSON.parse(localStorage.getItem(HKEY) || "null"); } catch (e) {} if (m) { state.harem = m; try { saveState(); localStorage.removeItem(HKEY); } catch (e) {} } }
     m = m || { lord: null, year: Y(), day: 0, fav: {}, cnt: {}, preg: {}, rest: {}, last: {}, log: [] };
     if (m.year !== Y()) { m.year = Y(); m.day = 0; m.cnt = {}; }
     return m;
   }
-  function setM(m) { try { localStorage.setItem(HKEY, JSON.stringify(m)); } catch (e) {} }
+  function setM(m) { state.harem = m; try { saveState(); } catch (e) {} }
   const abs = m => m.year * 360 + m.day;
   const dateOf = a => `星曆 ${Math.floor(a / 360)} 年・${MONTHS[Math.floor((a % 360) / 30)]}${DAYN[a % 30]}`;
 

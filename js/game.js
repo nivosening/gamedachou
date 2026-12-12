@@ -22,8 +22,13 @@
   const standIdx = f => { const i = STAND.indexOf(f && f.standing); return i < 0 ? 2 : i; };
 
   // ---------- 說書人筆墨 ----------
-  function meta() { try { return JSON.parse(localStorage.getItem(GKEY) || "{}"); } catch (e) { return {}; } }
-  function setMeta(m) { try { localStorage.setItem(GKEY, JSON.stringify(m)); } catch (e) {} }
+  function meta() {
+    if (state.gameMeta) return state.gameMeta;
+    let m = null; try { m = JSON.parse(localStorage.getItem(GKEY) || "null"); } catch (e) {}
+    if (m) { state.gameMeta = m; try { localStorage.removeItem(GKEY); } catch (e) {} }
+    return m || {};
+  }
+  function setMeta(m) { state.gameMeta = m; try { saveState(); } catch (e) {} }
   function ink() { const m = meta(); if (m.year !== Y()) { m.year = Y(); m.ink = 3; m.selected = false; setMeta(m); } return m.ink; }
   function spendInk() { return true; } // 已取消筆墨限制
   function spendInkOld() {

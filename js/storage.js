@@ -219,6 +219,8 @@ function loadState() {
       // headId 留 undefined 也行, 不強制設定
     });
     state.namePool = (data.namePool && typeof data.namePool === "object") ? data.namePool : null;
+  state.harem = (data.harem && typeof data.harem === "object") ? data.harem : null;
+  state.gameMeta = (data.gameMeta && typeof data.gameMeta === "object") ? data.gameMeta : null;
     state.chronicle = Array.isArray(data.chronicle) ? data.chronicle : [];
 
     // v6+:議親案卷紀錄與合適度資料的持久化

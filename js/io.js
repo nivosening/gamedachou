@@ -98,6 +98,8 @@ function loadStateFromData(data) {
 
   // v3+:年史紀錄
   state.namePool = (data.namePool && typeof data.namePool === "object") ? data.namePool : null;
+  state.harem = (data.harem && typeof data.harem === "object") ? data.harem : null;
+  state.gameMeta = (data.gameMeta && typeof data.gameMeta === "object") ? data.gameMeta : null;
   state.chronicle = Array.isArray(data.chronicle) ? data.chronicle : [];
 
   // v6+:議親案卷紀錄與合適度資料的持久化
@@ -147,6 +149,9 @@ function resetGame() {
   state.chronicle = [];           // v3+
   state.matchChapters = [];       // v6+:議親案卷
   state.pairScores = {};          // v6+:合適度資料
+  state.harem = null;
+  state.gameMeta = null;
+  try { localStorage.removeItem("zongzu_harem"); localStorage.removeItem("zongzu_game_meta"); } catch (e) {}
 
   saveState();
   updateYearViews();
