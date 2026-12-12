@@ -420,6 +420,22 @@ a.dz-slot-name:hover{border-bottom-color:var(--dz-vermilion)}
   .dz-slot-actions{flex-direction:row}
   .dz-form-grid{grid-template-columns:1fr}
 }
+
+/* 手機：分類改成固定在頂端的橫向標籤列，捲到哪都能切換 */
+@media (max-width:768px){
+  .dz-sidebar{ position:sticky; top:0; z-index:30; padding:.4rem .5rem; background:var(--dz-paper); border-bottom:1px solid var(--dz-rule-solid); overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .dz-sidebar::-webkit-scrollbar{ display:none; }
+  .dz-side-title, .dz-side-note{ display:none; }
+  #dazhouNav{ display:flex; gap:.3rem; white-space:nowrap; }
+  .dz-nav-btn{ display:inline-block; width:auto; flex:none; margin:0; padding:.45rem .8rem; border-left:0; border-bottom:2px solid transparent; font-size:.95rem; }
+  .dz-nav-btn.active{ border-left:0; border-bottom-color:var(--dz-vermilion); }
+  /* 搜尋列不再黏在頂端，讓分類列固定 */
+  .dz-toolbar{ position:static; padding:.6rem 0; }
+}
+/* 手機：輸入框 16px（避免 iPhone 自動放大）、點擊不延遲、彈窗內可順暢捲動 */
+button, select, summary, label, a { touch-action: manipulation; }
+.dz-dialog-content, .modal-inner, .modal-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 960px) { input, select, textarea { font-size: 16px !important; } }
 </style>
 </head>
 <body class="dazhou-body">

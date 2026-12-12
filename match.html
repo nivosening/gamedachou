@@ -468,6 +468,7 @@
     }
 
     /* 備註 */
+    #intentLooksSel { width: 100%; padding: 8px; border: 1px solid #c9b88a; border-radius: 10px; background: #fffdf8; font: inherit; margin-bottom: 4px; }
     #intentNote {
       width: 100%;
       padding: 8px 10px;
@@ -911,7 +912,12 @@
       font-size: 13px;
       line-height: 1.7;
     }
-  </style>
+  
+/* 手機：輸入框 16px（避免 iPhone 自動放大）、點擊不延遲、彈窗內可順暢捲動 */
+button, select, summary, label, a { touch-action: manipulation; }
+.dz-dialog-content, .modal-inner, .modal-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 960px) { input, select, textarea { font-size: 16px !important; } }
+</style>
 </head>
 <body>
   <main class="match-page">
