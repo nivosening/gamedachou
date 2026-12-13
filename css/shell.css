@@ -578,3 +578,20 @@ body:has(.sh-sheet.on), body:has(.sh-psheet.on) { overflow: hidden; }
 .adv-res-h span { letter-spacing: 0; font-size: 12px; }
 #advisorLog .adv-new { animation: advNew 1.6s ease-out; }
 @keyframes advNew { from { background: rgba(168, 50, 30, .12); } to { background: transparent; } }
+/* 快速添子女／快速取名 */
+.qa-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 14px; }
+.qa-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qa-l { min-width: 6.5em; font-size: 13px; color: var(--k3); letter-spacing: .1em; }
+.qa-row select, .qa-row > input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 10px; border: 1px solid var(--ln); background: var(--soft); color: var(--k); }
+.qa-seg { display: flex; }
+.qa-seg button { border: 1px solid var(--k); background: none; padding: 9px 18px; font-size: 15px; }
+.qa-seg button + button { border-left: 0; }
+.qa-seg button.on { background: var(--k); color: var(--p); }
+.qa-name { display: flex; gap: 8px; flex: 1; min-width: 0; }
+.qa-name input { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; padding: 8px 10px; border: 1px solid var(--k); background: var(--soft); color: var(--k); }
+.qa-name button { border: 1px solid var(--k); background: none; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+.qa-alts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.qa-alts:empty { display: none; }
+.qa-alts button { background: none; border: 0; border-bottom: 1px solid var(--ln); padding: 4px 0; font-size: 16px; color: var(--k2); }
+.qa-alts button.on { color: var(--r); border-bottom-color: var(--r); font-weight: 700; }
+.qa-alts .hint { flex-basis: 100%; margin: 0; }
