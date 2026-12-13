@@ -595,3 +595,5 @@ body:has(.sh-sheet.on), body:has(.sh-psheet.on) { overflow: hidden; }
 .qa-alts button { background: none; border: 0; border-bottom: 1px solid var(--ln); padding: 4px 0; font-size: 16px; color: var(--k2); }
 .qa-alts button.on { color: var(--r); border-bottom-color: var(--r); font-weight: 700; }
 .qa-alts .hint { flex-basis: 100%; margin: 0; }
+.qa-row.qa-stack { flex-direction: column; align-items: stretch; gap: 6px; }
+.qa-row.qa-stack input, .qa-row.qa-stack select { width: 100%; flex: none; font-size: 16px; padding: 9px 10px; }
