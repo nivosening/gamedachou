@@ -597,3 +597,20 @@ body:has(.sh-sheet.on), body:has(.sh-psheet.on) { overflow: hidden; }
 .qa-alts .hint { flex-basis: 100%; margin: 0; }
 .qa-row.qa-stack { flex-direction: column; align-items: stretch; gap: 6px; }
 .qa-row.qa-stack input, .qa-row.qa-stack select { width: 100%; flex: none; font-size: 16px; padding: 9px 10px; }
+.cp-row { flex-wrap: wrap; }
+.cp-row .h-btn span { display: block; font-size: 12px; color: var(--k3); font-weight: 400; }
+.cp-row .h-btn[disabled] { opacity: .45; }
+/* 太醫院 */
+.hp-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--k); margin: 4px 0 10px; }
+.hp-tabs button { background: none; border: 0; padding: 10px 0; font-size: 16px; color: var(--k3); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.hp-tabs button.on { color: var(--k); font-weight: 700; border-bottom-color: var(--r); }
+.hp-filter { margin: 6px 0 10px; }
+.hp-row { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid var(--ln); }
+.hp-row > div { display: flex; flex-direction: column; }
+.hp-row small { font-size: 12px; color: var(--k3); }
+.hp-row p { margin: 0; font-size: 14px; color: var(--k2); }
+.hp-st { color: var(--r); font-weight: 700; }
+.hp-bed span { font-size: 13px; color: var(--k3); }
+.hp-bed i { font-style: normal; font-size: 12px; color: var(--k3); margin-left: 8px; }
+.hp-bed i.hp-hit { color: var(--r); }
+.hp-row .g-pn { align-self: flex-start; text-align: left; font-size: 16px; }
