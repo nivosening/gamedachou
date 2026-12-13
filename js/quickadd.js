@@ -41,7 +41,7 @@
   let qa = null;
   function open(parentId) {
     const parent = P(parentId); if (!parent || !N()) return;
-    const mate = defaultMate(parent);
+    const mate = defaultMate(parent); sp = null;
     qa = { parent, mateId: mate ? mate.id : "", gender: "男", age: "0" };
     qa.list = gen(); qa.name = qa.list[0];
     draw();
@@ -87,6 +87,86 @@
   }
   function box(html) { document.getElementById("gameBox").innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; document.getElementById("gameSheet").classList.add("on"); }
 
+  // ---------- 快速新增配偶 ----------
+  // 直接新建一位配偶：家族從現有家族挑，名字依姓氏快速取好，可換、可改，確定就結親並寫入族譜。
+  const STANDS = ["上品世家", "中品仕宦", "尋常人家", "寒微之家"];
+  const standIdx = f => { const i = STANDS.indexOf(f && f.standing); return i < 0 ? 2 : i; };
+  let sp = null;
+  function spouseNames(famId, gender, n) {
+    const fam = F(famId), sur = fam ? fam.name : "", pool = N().poolOf(gender), taken = new Set(state.persons.map(p => p.name)), out = new Set();
+    const pick = L => L[Math.floor(Math.random() * L.length)];
+    for (let i = 0; i < 200 && out.size < n; i++) {
+      const g = Math.random() < .35 ? pick(pool) : pick(pool) + pick(pool);
+      if (g.length === 2 && g[0] === g[1]) continue;
+      if (!taken.has(sur + g)) out.add(sur + g);
+    }
+    return [...out];
+  }
+  function typesFor(p) { return p.gender === "女" ? ["婚配", "入贅"] : ["婚配", "繼室", "平妻", "妾"]; }
+  function openSpouse(pid) {
+    const p = P(pid); if (!p || !N()) return;
+    const g = p.gender === "女" ? "男" : "女";
+    const hasWife = mates(p).some(x => !x.w.deceased && WIFE.includes(x.r.type));
+    const near = state.families.filter(f => f.id !== p.familyId && Math.abs(standIdx(f) - standIdx(F(p.familyId))) <= 1);
+    const fam = near[Math.floor(Math.random() * near.length)] || state.families.find(f => f.id !== p.familyId) || state.families[0];
+    const a = age(p);
+    sp = { p, gender: g, famId: fam ? fam.id : null, type: p.gender !== "男" ? "婚配" : hasWife ? "妾" : mates(p).some(x => x.w.deceased && WIFE.includes(x.r.type)) ? "繼室" : "婚配", age: a == null ? "" : String(Math.max(14, g === "女" ? a - 2 : a + 2)), year: String(Y()) };
+    sp.list = spouseNames(sp.famId, g, 5); sp.name = sp.list[0];
+    drawSpouse();
+  }
+  function drawSpouse() {
+    const { p } = sp;
+    const opts = state.families.slice().sort((x, y) => (x.id === p.familyId) - (y.id === p.familyId) || standIdx(x) - standIdx(y))
+      .map(f => `<option value="${f.id}"${f.id === sp.famId ? " selected" : ""}>${esc(famLabel(f))}・${esc(f.standing || "尋常人家")}${f.id === p.familyId ? "（同族）" : ""}</option>`).join("");
+    box(`<div class="h-k">快速新增配偶</div><h3>${esc(p.name)}</h3>
+      <div class="qa-form">
+        <label class="qa-row qa-stack"><span class="qa-l">出身家族</span><select id="spFam">${opts}</select></label>
+        <div class="qa-row"><span class="qa-l">名分</span>
+          <div class="qa-seg">${typesFor(p).map(t => `<button type="button" data-sp-t="${t}" class="${sp.type === t ? "on" : ""}">${p.gender === "女" ? (t === "婚配" ? "出嫁" : "招贅") : t === "婚配" ? "正室" : t}</button>`).join("")}</div></div>
+        <label class="qa-row"><span class="qa-l">姓名</span>
+          <span class="qa-name"><input id="spName" type="text" value="${esc(sp.name)}" autocomplete="off"><button type="button" data-sp-re>換一批</button></span></label>
+        <div class="qa-alts">${sp.list.map(n => `<button type="button" data-sp-pick="${esc(n)}" class="${n === sp.name ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
+        <label class="qa-row"><span class="qa-l">年齡或出生年</span><input id="spAge" type="text" inputmode="numeric" value="${esc(sp.age)}"></label>
+        <label class="qa-row"><span class="qa-l">成婚年份</span><input id="spYear" type="text" inputmode="numeric" value="${esc(sp.year)}"></label>
+        <p class="hint" id="spLine">${esc(spouseLine())}名字可點選替換或直接修改。</p>
+      </div>
+      <div class="h-opts"><button data-sp-ok>確定結親</button><button data-sp-x class="g-sub">取消</button></div>`);
+  }
+  // 說明一句話：女子新增配偶時是「她嫁給誰」，男子是「誰嫁給他、什麼名分」
+  function spouseLine() {
+    const { p } = sp, fam = famLabel(F(sp.famId)), nm = sp.name || "新人";
+    if (p.gender === "女") return sp.type === "入贅" ? `${fam}的${nm}入贅，為${p.name}之夫。` : `${p.name}嫁與${fam}的${nm}為正室。`;
+    const role = { 婚配: "正室", 繼室: "繼室", 平妻: "平妻", 妾: "妾" }[sp.type] || sp.type;
+    return `${fam}的${nm}${sp.type === "妾" ? "入門" : "嫁入"}，為${p.name}之${role}。`;
+  }
+  function refreshSpLine() { const el = document.getElementById("spLine"); if (el && sp) el.textContent = spouseLine() + "名字可點選替換或直接修改。"; }
+  function keepSpInputs() { sp.age = document.getElementById("spAge").value; sp.year = document.getElementById("spYear").value; sp.name = document.getElementById("spName").value; }
+  function commitSpouse() {
+    keepSpInputs();
+    const { p } = sp, name = (sp.name || "").trim();
+    if (!name) { advisorSay("請先取個名字。"); return; }
+    let ageIn = (sp.age || "").trim(); const n = Number(ageIn);
+    if (ageIn !== "" && !Number.isNaN(n) && n >= 0 && n < 150) ageIn = String(Y() - Math.round(n));
+    const my = Number(sp.year); const marryYear = Number.isNaN(my) || !sp.year.trim() ? Y() : Math.round(my);
+    const keep = state.childModeParentId; state.childModeParentId = null;
+    const w = addPerson({ name, ageOrBirthInput: ageIn, gender: sp.gender, role: "內眷（內郎）", familyId: sp.famId, occupation: "", residence: p.residence || "", notes: "" });
+    state.childModeParentId = keep;
+    if (!w) return;
+    [[p, w], [w, p]].forEach(([x, y]) => {
+      x.spouseIds = x.spouseIds || []; if (!x.spouseIds.includes(y.id)) x.spouseIds.push(y.id);
+      x.spouseRelations = x.spouseRelations || []; x.spouseRelations.push({ id: y.id, type: sp.type, marryYear, matchStage: "已婚" });
+    });
+    try { normalizeRelations(); } catch (e) {}
+    const man = p.gender === "女" ? w : p, wo = man === p ? w : p;
+    const verb = sp.type === "妾" ? "納妾" : sp.type === "平妻" ? "娶平妻" : sp.type === "入贅" ? "入贅" : sp.type === "繼室" ? "續娶" : "成婚";
+    try { (state.chronicle = state.chronicle || []).push({ year: marryYear, kind: "event", eventKind: "marriage", decision: `${verb}：${man.name} × ${wo.name}`, actors: { person1Id: man.id, person2Id: wo.id } }); } catch (e) {}
+    state.selectedPersonId = p.id; state.selectedFamilyId = p.familyId || null;
+    saveState();
+    try { renderFamilies(); renderFamilyDetail(); renderPersonDetail(); } catch (e) {}
+    advisorSay(`${verb}：${man.name} × ${wo.name}（${famLabel(F(w.familyId))}）。`);
+    sp = null; document.getElementById("gameSheet").classList.remove("on");
+  }
+
   // ---------- 表單的快速取名 ----------
   function formName() {
     const fs = document.getElementById("personFamily"), gs = document.getElementById("personGender"), nm = document.getElementById("personName");
@@ -106,6 +186,13 @@
   document.addEventListener("DOMContentLoaded", () => {
     const sheet = document.getElementById("gameSheet");
     sheet.addEventListener("click", e => {
+      if (sp) {
+        const t = e.target.closest("[data-sp-t]"); if (t) { keepSpInputs(); sp.type = t.dataset.spT; return drawSpouse(); }
+        if (e.target.closest("[data-sp-re]")) { keepSpInputs(); sp.list = spouseNames(sp.famId, sp.gender, 5); sp.name = sp.list[0]; return drawSpouse(); }
+        const pk = e.target.closest("[data-sp-pick]"); if (pk) { sp.name = pk.dataset.spPick; document.getElementById("spName").value = sp.name; refreshSpLine(); sheet.querySelectorAll("[data-sp-pick]").forEach(b => b.classList.toggle("on", b === pk)); return; }
+        if (e.target.closest("[data-sp-ok]")) return commitSpouse();
+        if (e.target.closest("[data-sp-x]")) { sp = null; sheet.classList.remove("on"); return; }
+      }
       if (!qa) return;
       const g = e.target.closest("[data-qa-g]"); if (g) { qa.gender = g.dataset.qaG; qa.list = gen(); qa.name = qa.list[0]; return draw(); }
       if (e.target.closest("[data-qa-re]")) { qa.age = document.getElementById("qaAge").value; qa.list = gen(); qa.name = qa.list[0]; return draw(); }
@@ -115,8 +202,10 @@
       if (e.target.closest("[data-qa-x]")) { qa = null; sheet.classList.remove("on"); }
     });
     sheet.addEventListener("change", e => {
+      if (sp && e.target.id === "spFam") { keepSpInputs(); const old = F(sp.famId); sp.famId = Number(e.target.value); if (!old || (sp.name || "").indexOf(old.name) === 0) { sp.list = spouseNames(sp.famId, sp.gender, 5); sp.name = sp.list[0]; } drawSpouse(); }
       if (qa && e.target.id === "qaMate") { qa.mateId = e.target.value; qa.age = document.getElementById("qaAge").value; qa.list = gen(); qa.name = qa.list[0]; draw(); }
     });
+    sheet.addEventListener("input", e => { if (sp && e.target.id === "spName") { sp.name = e.target.value; refreshSpLine(); } });
     sheet.addEventListener("input", e => { if (qa && e.target.id === "qaName") qa.name = e.target.value; if (qa && e.target.id === "qaAge") qa.age = e.target.value; });
 
     const btn = document.getElementById("personQuickName"); if (btn) btn.addEventListener("click", formName);
@@ -124,8 +213,11 @@
     if (alts) alts.addEventListener("click", e => { const b = e.target.closest("[data-qa-fill]"); if (!b) return; document.getElementById("personName").value = b.dataset.qaFill; alts.querySelectorAll("[data-qa-fill]").forEach(x => x.classList.toggle("on", x === b)); });
     const form = document.getElementById("personForm"); if (form) form.addEventListener("reset", () => { if (alts) alts.innerHTML = ""; });
     // 族譜、名帖上的「快速添子女」
-    document.addEventListener("click", e => { const b = e.target.closest("[data-quick-child]"); if (b) { e.preventDefault(); e.stopPropagation(); open(Number(b.dataset.quickChild)); } }, true);
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-quick-child]"); if (b) { e.preventDefault(); e.stopPropagation(); sp = null; return open(Number(b.dataset.quickChild)); }
+      const s2 = e.target.closest("[data-quick-spouse]"); if (s2) { e.preventDefault(); e.stopPropagation(); qa = null; return openSpouse(Number(s2.dataset.quickSpouse)); }
+    }, true);
   });
 
-  window.zongzuQuickAdd = { open, formName };
+  window.zongzuQuickAdd = { open, openSpouse, formName };
 })();

@@ -594,6 +594,8 @@
     if (fiance(p)) { if (canWed(p)) acts.push(`<button data-g="wedding" data-id="${p.id}">擇吉成婚<span>與${esc(fiance(p).name)}</span></button>`); acts.push(`<button data-g="unbet" data-id="${p.id}" class="g-sub">退親<span>與${esc(fiance(p).name)}</span></button>`); }
     const emp = emperor();
     if (!p.deceased && p.gender === "女" && !married(p) && !betrothed(p) && (age(p) ?? 0) >= 16 && (age(p) ?? 99) <= 26 && consortRank(p) === 99 && emp && !imperialClan(F(p.familyId))) acts.push(`<button data-g="palace" data-id="${p.id}">送入宮中</button>`);
+    // 快速新增配偶：直接新建一位配偶，不必從現有人選挑
+    if (!p.deceased && (age(p) ?? 0) >= 14 && !(p.gender === "女" && livingSpouses(p).length)) acts.push(`<button data-quick-spouse="${p.id}">快速新增配偶<span>新建人物、自動取名</span></button>`);
     // 快速添子女：有配偶（含已故）、年滿十四
     if ((p.spouseRelations || []).some(r => r.type !== "訂婚" && r.matchStage !== "已離異" && r.matchStage !== "婚期籌備") && (age(p) ?? 0) >= 14) acts.push(`<button data-quick-child="${p.id}">快速添子女<span>自動取名，確定或修改即可</span></button>`);
     // 已婚女子都可以請太醫看可受孕日期（不必在後宮名單裡）

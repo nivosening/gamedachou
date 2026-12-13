@@ -106,7 +106,7 @@
     const fam = famOf(f);
     box.innerHTML = `
       <div class="t-head"><span class="sh-h">族譜・${esc(famLabel(fam))}</span>
-        <span class="t-tools"><button data-quick-child="${f.id}">快速添子女</button><button data-act="add-child">為${esc(f.name)}新增子女</button><button data-act="add-spouse">新增配偶</button></span></div>
+        <span class="t-tools"><button data-quick-child="${f.id}">快速添子女</button><button data-act="add-child">為${esc(f.name)}新增子女</button><button data-quick-spouse="${f.id}">快速新增配偶</button><button data-act="add-spouse">新增配偶</button></span></div>
       <div class="t-row"><div class="t-lab">上一代</div><div class="t-cards">${parents.map(p => card(p)).join("") || `<span class="hint">父母未載入族譜　<button class="t-link" data-act="add-parent">新增父母</button></span>`}</div></div>
       <div class="t-row"><div class="t-lab">本人</div><div class="t-self">
         <button class="t-focus${f.id === state.selectedPersonId ? " sel" : ""}" data-pid="${f.id}"><span class="t">${esc(titleOf(f) || f.role || "")}</span><span class="n">${esc(f.name)}</span><span class="t">${esc(subLine(f))}${maritalShort(f) ? "・" + esc(maritalShort(f)) : "・未婚"}</span></button>
