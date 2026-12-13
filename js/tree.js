@@ -103,6 +103,12 @@
       const label = m ? (f.gender === "女" ? `與${esc(m.name)}所生` : `${esc(m.name)} 所出`) : "另一方未載";
       groups += `<div class="t-grp"><div class="t-gl">${label}・${ks.length}</div>${ks.map(k => card(k)).join("")}</div>`;
     });
+    // 孫輩：每位子女的子女（女兒嫁出去所生的也列，依父母分組）
+    const gkGroups = kids.map(k => {
+      const ids = new Set(k.childIds || []); state.persons.forEach(p => { if ((p.parentIds || []).includes(k.id)) ids.add(p.id); });
+      return { k, list: [...ids].map(P).filter(Boolean).sort((a, b) => (a.birthYear ?? 0) - (b.birthYear ?? 0)) };
+    }).filter(g => g.list.length);
+    const gks = gkGroups.flatMap(g => g.list);
     const fam = famOf(f);
     box.innerHTML = `
       <div class="t-head"><span class="sh-h">族譜・${esc(famLabel(fam))}</span>
@@ -113,7 +119,8 @@
         <div class="t-sp"><div class="t-gl">配偶 ${sps.length} 人</div><div class="t-cards">${sps.map(r => card(P(r.id), (f.gender === "女" && P(r.id).gender === "男" ? "夫君・" : "") + (r.endYear || r.matchStage === "已離異" ? "已離異" : (rn[r.type] || r.type || "配偶")))).join("") || `<span class="hint">未婚</span>`}</div></div>
       </div></div>
       <div class="t-row"><div class="t-lab">子女<br>${kids.length} 人</div><div class="t-groups">${groups || `<span class="hint">尚無子女</span>`}</div></div>
-      ${clanSection(f, new Set([f.id, ...parents.map(p => p.id), ...sps.map(r => r.id), ...kids.map(k => k.id)]))}
+      ${gks.length ? `<div class="t-row"><div class="t-lab">孫輩<br>${gks.length} 人</div><div class="t-groups">${gkGroups.map(g => `<div class="t-grp"><div class="t-gl">${esc(g.k.name)}${g.k.gender === "女" ? "所出" : "之子女"}・${g.list.length}</div>${g.list.map(c => card(c)).join("")}</div>`).join("")}</div></div>` : ""}
+      ${clanSection(f, new Set([f.id, ...parents.map(p => p.id), ...sps.map(r => r.id), ...kids.map(k => k.id), ...gks.map(k => k.id)]))}
       <p class="hint t-tip">點人物看名帖、編輯資料；名帖上方可「以此人為中心」換一棵樹。</p>`;
   }
   // 同族中不在這棵樹上的人：依「本族最上一代祖先」分支列出
@@ -126,16 +133,18 @@
     const rootOf = p => { let cur = p, guard = 0; while (guard++ < 20) { const up = (cur.parentIds || []).find(inFam); if (!up) return cur; cur = P(up); } return cur; };
     const groups = new Map();
     // 依「族內最近的父或母」分組；沒有族內父母的人自成一支（旁系）
+    // 每個人歸到「族內最近的父或母」名下，標題才不會把孫輩、曾孫輩都算成某人的子女
     rest.forEach(p => {
       const up = (p.parentIds || []).map(P).filter(q => q && q.familyId === f.familyId);
-      const par = up.find(q => q.gender === "男") || up[0];
-      const r = par && !rest.includes(par) ? par : (par ? rootOf(p) : p);
+      const r = up.find(q => q.gender === "男") || up[0] || p;
       const k = r.id; if (!groups.has(k)) groups.set(k, { root: r, list: [] }); groups.get(k).list.push(p);
     });
     // 只有自己一人、又沒有族內父母子女的，併入「其他族人」
     const loose = [], branches = [];
     groups.forEach(g => { if (g.list.length === 1 && g.root.id === g.list[0].id && !(g.list[0].childIds || []).some(inFam)) loose.push(g.list[0]); else branches.push(g); });
-    branches.sort((x, y) => (x.root.birthYear ?? 9999) - (y.root.birthYear ?? 9999));
+    // 依輩分（離族內始祖幾代）再依年齡排，同一代的支系排在一起
+    const depth = p => { let d = 0, cur = p; while (d < 20) { const up = (cur.parentIds || []).find(inFam); if (!up) break; cur = P(up); d++; } return d; };
+    branches.sort((x, y) => depth(x.root) - depth(y.root) || (x.root.birthYear ?? 9999) - (y.root.birthYear ?? 9999));
     const byAge = L => L.slice().sort((x, y) => (x.birthYear ?? 9999) - (y.birthYear ?? 9999));
     const fam = famOf(f);
     return `<section class="t-clan"><h3>全族 ${ms.length} 人</h3><div class="hint">以下是${esc(famLabel(fam))}中不在上面這棵樹裡的族人，依支系列出。</div>
