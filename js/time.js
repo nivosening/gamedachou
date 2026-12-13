@@ -194,10 +194,10 @@ function reportYearEnd(deaths, births) {
 // ---------- 年齡 / 出生年輸入處理 ----------
 
 function processAgeOrBirthInput(input) {
-  if (!input) return null;
-  const v = (input || "").trim();
+  if (input == null || input === "") return null;
+  const v = String(input).trim(); if (v === "") return null;
   const num = Number(v);
-  if (Number.isNaN(num) || num <= 0) return null;
+  if (Number.isNaN(num) || num < 0) return null;   // 0 歲＝今年出生
   if (num < 150) {
     const age = Math.round(num);
     return state.gameYear - age;

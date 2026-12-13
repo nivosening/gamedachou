@@ -17,17 +17,22 @@
   function genOf(p, sur) { return p && sur && (p.name || "").indexOf(sur) === 0 && p.name.length >= sur.length + 2 ? p.name[sur.length] : ""; }
 
   // 依父親的輩字往下推一輩；沒有字輩時，沿用兄姊共用的輩字
-  function nextGen(fam, dad, mom) {
+  function nextGen(fam, dad, mom, gender) {
     const sur = fam ? fam.name : "", poem = (fam && fam.genPoem || "").replace(/\s/g, "");
     const parent = dad && dad.familyId === (fam && fam.id) ? dad : (mom && mom.familyId === (fam && fam.id) ? mom : dad);
     if (poem && parent) {
       const g = genOf(parent, sur), i = g ? poem.indexOf(g) : -1;
       if (i >= 0 && i + 1 < poem.length) return poem[i + 1];
     }
+    // 兄姊共用的輩字；兄姊沒有時，看同一祖父母底下的堂兄姊。同性別的優先（例如皇孫用「承」、皇孫女用「昭」）
+    const base = dad && (!fam || dad.familyId === fam.id) ? dad : (mom && fam && mom.familyId === fam.id ? mom : (dad || mom));
     const sibs = ((dad || mom || {}).childIds || []).map(P).filter(Boolean);
-    const cnt = {}; sibs.forEach(c => { const g = genOf(c, sur); if (g) cnt[g] = (cnt[g] || 0) + 1; });
-    const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-    if (best && (cnt[best] >= 2 || (poem && poem.includes(best)))) return best;
+    const grand = base ? (base.parentIds || []).map(P).filter(Boolean) : [];
+    const cousins = [...new Set(grand.flatMap(g => g.childIds || []))].map(P).filter(u => u && base && u.id !== base.id).flatMap(u => (u.childIds || []).map(P)).filter(c => c && (!fam || c.familyId === fam.id));
+    const tally = (list, needSex) => { const cnt = {}; list.forEach(c => { if (needSex && gender && c.gender !== gender) return; const g = genOf(c, sur); if (g) cnt[g] = (cnt[g] || 0) + 1; }); const best = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; return best ? [best, cnt[best]] : null; };
+    for (const [list, sex, min] of [[sibs, true, 1], [sibs, false, 2], [cousins, true, 1], [cousins, false, 2]]) {
+      const t = tally(list, sex); if (t && (t[1] >= min || (poem && poem.includes(t[0])))) return t[0];
+    }
     if (poem && !parent) return poem[0];
     return "";
   }
@@ -36,7 +41,7 @@
   function makeName(famId, gender, dad, mom) {
     const fam = F(famId), sur = fam ? fam.name : "";
     const ALL = allPool(), pool = gender === "男" || gender === "女" ? poolOf(gender) : ALL;
-    const gen = nextGen(fam, dad, mom);
+    const gen = nextGen(fam, dad, mom, gender);
     const taken = new Set(state.persons.filter(p => fam && p.familyId === fam.id).map(p => p.name));
     for (let i = 0; i < 80; i++) {
       const given = gen ? gen + pick(pool) : (Math.random() < .5 ? pick(pool) : pick(pool) + pick(pool));
