@@ -37,8 +37,22 @@
     const mine = (h.spouseRelations || []).find(x => x.id === p.id);
     return "已嫁・" + (RELN[(mine || r).type] || "配偶");
   }
+  // 沒有在世配偶時，分清楚是未婚、喪偶、和離，還是本人已故（不再一律寫「未婚」）
+  const wedRels = p => rels(p).filter(r => r.type !== "訂婚" && r.matchStage !== "婚期籌備" && P(r.id));
+  function noLiveSpouse(p) {
+    const all = wedRels(p), kept = all.filter(r => !r.endYear && r.matchStage !== "已離異");
+    if (p.deceased && kept.length) return p.gender === "女" ? "已嫁" : kept.length > 1 ? `妻妾 ${kept.length}` : "已婚";
+    if (kept.length) return p.gender === "女" ? "孀居" : "喪偶";
+    if (all.length) return "和離";
+    return betrothed(p) ? "已訂親" : "未婚";
+  }
   function maritalLong(p) {
-    const L = liveRels(p); if (!L.length) return "未婚";
+    const L = liveRels(p);
+    if (!L.length || p.deceased) {
+      const k = wedRels(p).filter(r => !r.endYear && r.matchStage !== "已離異");
+      if (!k.length) return noLiveSpouse(p);
+      return k.map(r => { const s2 = P(r.id); return p.gender === "女" ? `嫁${s2.name}` : `${RELN[r.type] || "配偶"} ${s2.name}`; }).join("；") + (p.deceased ? "" : (p.gender === "女" ? "（已守寡）" : "（皆已故）"));
+    }
     if (p.gender === "男") {
       const by = {}; L.forEach(r => { const k = RELN[r.type] || "配偶"; (by[k] = by[k] || []).push(P(r.id).name); });
       return Object.entries(by).map(([k, v]) => v.length > 2 ? `${k} ${v.length} 人` : `${k} ${v.join("、")}`).join("；");
@@ -115,7 +129,7 @@
         <span class="t-tools"><button data-quick-child="${f.id}">快速添子女</button><button data-act="add-child">為${esc(f.name)}新增子女</button><button data-quick-spouse="${f.id}">快速新增配偶</button><button data-act="add-spouse">新增配偶</button></span></div>
       <div class="t-row"><div class="t-lab">上一代</div><div class="t-cards">${parents.map(p => card(p)).join("") || `<span class="hint">父母未載入族譜　<button class="t-link" data-act="add-parent">新增父母</button></span>`}</div></div>
       <div class="t-row"><div class="t-lab">本人</div><div class="t-self">
-        <button class="t-focus${f.id === state.selectedPersonId ? " sel" : ""}" data-pid="${f.id}"><span class="t">${esc(titleOf(f) || f.role || "")}</span><span class="n">${esc(f.name)}</span><span class="t">${esc(subLine(f))}${maritalShort(f) ? "・" + esc(maritalShort(f)) : "・未婚"}</span></button>
+        <button class="t-focus${f.id === state.selectedPersonId ? " sel" : ""}" data-pid="${f.id}"><span class="t">${esc(titleOf(f) || f.role || "")}</span><span class="n">${esc(f.name)}</span><span class="t">${esc(subLine(f))}${maritalShort(f) ? "・" + esc(maritalShort(f)) : "・" + esc(noLiveSpouse(f))}</span></button>
         <div class="t-sp"><div class="t-gl">配偶 ${sps.length} 人</div><div class="t-cards">${sps.map(r => card(P(r.id), (f.gender === "女" && P(r.id).gender === "男" ? "夫君・" : "") + (r.endYear || r.matchStage === "已離異" ? "已離異" : (rn[r.type] || r.type || "配偶")))).join("") || `<span class="hint">未婚</span>`}</div></div>
       </div></div>
       <div class="t-row"><div class="t-lab">子女<br>${kids.length} 人</div><div class="t-groups">${groups || `<span class="hint">尚無子女</span>`}</div></div>
