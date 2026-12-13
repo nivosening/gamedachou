@@ -202,6 +202,7 @@ body.sh-framemode .sh-body { max-width: none; }
 .h-opts { display: flex; flex-direction: column; border-top: 1px solid var(--k); margin-top: 8px; }
 .h-opts button { background: none; border: 0; border-bottom: 1px solid var(--ln); padding: 13px 0; font-size: 16px; text-align: left; }
 .h-res p { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--ln); font-size: 15px; }
+.h-res p.h-night { font-size: 16px; line-height: 1.9; color: var(--k2, #4a4036); padding: 4px 0 14px; border-bottom: 1px solid var(--ln); }
 .h-res b { color: var(--r); }
 .h-name { display: flex; gap: 8px; align-items: flex-end; margin: 12px 0; }
 .h-name label { flex: 1; font-size: 12px; color: var(--k3); display: flex; flex-direction: column; gap: 4px; }
@@ -392,6 +393,8 @@ body.sh-framemode .sh-body { max-width: none; }
   .sh-traits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .tr-life .tr-edit { flex-wrap: wrap; }
+.tr-edit select { font: inherit; font-size: 16px; padding: 4px 6px; border: 1px solid var(--k); background: var(--soft); }
+#learnInput { width: 84px; }
 
 /* 長清單篩選框 */
 .sh-selfilter { display: block; width: 100%; max-width: 360px; margin: 4px 0 4px; padding: 7px 9px; font: inherit; font-size: 14px; border: 1px solid var(--k); background: var(--soft); }
@@ -539,3 +542,39 @@ body:has(.sh-sheet.on), body:has(.sh-psheet.on) { overflow: hidden; }
 .g-rankrow { display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid var(--ln); padding: 11px 0; }
 .g-rankrow .g-l2 b { color: var(--r); }
 .g-rankrow select { align-self: flex-start; font: inherit; font-size: 15px; padding: 7px 9px; border: 1px solid var(--k); background: var(--soft); margin-top: 4px; }
+
+/* ---------- 節令 ---------- */
+.fe-bar { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin: 16px 0 4px; padding: 12px 0; border-top: 1px solid var(--k); border-bottom: 1px solid var(--ln); }
+.fe-bar > div { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.fe-bar .fe-k { font-size: 12px; letter-spacing: .3em; color: var(--k3); }
+.fe-bar b { font-size: 22px; font-weight: 900; letter-spacing: .1em; }
+.fe-bar small { font-size: 13px; color: var(--k3); }
+.fe-bar button { border: 1px solid var(--k); background: none; padding: 9px 14px; font-size: 14px; }
+.fe-bar button.fe-link { border: 0; padding: 9px 0; color: var(--k2); text-decoration: underline; text-underline-offset: 4px; }
+.fe-bar.on b { color: var(--r); }
+.fe-bar.on button:not(.fe-link) { background: var(--k); color: var(--p); border-color: var(--k); }
+.fe-cast { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); }
+.fe-cast span { font-size: 15px; font-weight: 700; }
+.fe-cast i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--k3); margin-left: 6px; }
+.h-opts button.fe-go { color: var(--r); font-weight: 700; }
+.fe-threads .fe-t { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--ln); }
+.fe-threads .fe-t span { color: var(--r); font-size: 13px; }
+.fe-threads .fe-t small { grid-column: 1 / -1; color: var(--k3); font-size: 12px; }
+.h-steward { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--k3); letter-spacing: .2em; }
+.h-steward select { font: inherit; font-size: 16px; font-weight: 700; letter-spacing: 0; color: var(--k); background: var(--soft); border: 1px solid var(--ln); padding: 8px 10px; }
+.h-steward small { letter-spacing: 0; font-size: 13px; }
+.h-row + .h-row { margin-top: -14px; }
+/* 天下大事記：人名可點、出生日期與父母 */
+.g-cr > span { display: flex; flex-direction: column; gap: 2px; }
+.g-cr p span.g-crp { font-size: 13px; color: var(--k2); }
+.g-crk { font-style: normal; font-size: 11px; color: var(--r); letter-spacing: .1em; }
+.g-pn { background: none; border: 0; padding: 0; font: inherit; color: var(--k); font-weight: 700; text-decoration: underline; text-decoration-color: var(--ln); text-underline-offset: 4px; }
+.g-pn:hover { text-decoration-color: var(--r); }
+.g-crd { margin-left: 8px; font-size: 13px; color: var(--k3); }
+.g-crp { display: block; font-size: 13px; color: var(--k2); }
+.g-crp .g-pn { font-weight: 400; color: var(--k2); }
+/* 輔佐官：調取結果放在按鈕下方 */
+.adv-res-h { margin-top: 22px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.adv-res-h span { letter-spacing: 0; font-size: 12px; }
+#advisorLog .adv-new { animation: advNew 1.6s ease-out; }
+@keyframes advNew { from { background: rgba(168, 50, 30, .12); } to { background: transparent; } }
