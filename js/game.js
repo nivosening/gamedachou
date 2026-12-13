@@ -500,7 +500,23 @@
   // ---------- 天下大事記 ----------
   // 同一年依記錄先後倒排（最新的在最上面）；出生寫出父母與日期，人名可點開名帖修改。
   const CR_KIND = { marriage: "婚事", appoint: "名位", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
+  // 婚事紀錄跟著名帖走：改了結婚年份，大事記的年份一起改（舊年份的婚事自然退出「最近十件」）；
+  // 婚姻關係被刪掉或改回訂婚，這筆成婚紀錄就拿掉。只處理成婚類，定親、退親等紀錄不動。
+  function syncMarriages() {
+    const ch = state.chronicle || []; let changed = false;
+    for (let i = ch.length - 1; i >= 0; i--) {
+      const c = ch[i];
+      if (c.kind !== "event" || c.eventKind !== "marriage" || !/^(成婚|納妾|娶平妻|入贅|續娶)/.test(c.decision || "")) continue;
+      const a = P(c.actors && c.actors.person1Id), b = P(c.actors && c.actors.person2Id); if (!a || !b) continue;
+      const r = (a.spouseRelations || []).find(x => x.id === b.id) || (b.spouseRelations || []).find(x => x.id === a.id);
+      if (!r || r.type === "訂婚") { ch.splice(i, 1); changed = true; continue; }
+      const y = r.marryYear != null ? Number(r.marryYear) : (r.year != null ? Number(r.year) : null);
+      if (y != null && !Number.isNaN(y) && y !== c.year) { c.year = y; changed = true; }
+    }
+    if (changed) { try { saveState(); } catch (e) {} }
+  }
   function chronHtml() {
+    syncMarriages();
     const all = (state.chronicle || []).map((c, i) => ({ c, i })).sort((a, b) => b.c.year - a.c.year || b.i - a.i);
     const list = showAllChron ? all.slice(0, 120) : all.slice(0, 10);
     const pb = (id, fb) => { const p = P(id); return p ? `<button class="g-pn" data-cr-p="${p.id}">${esc(p.name)}</button>` : esc(fb || "不詳"); };
