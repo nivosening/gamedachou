@@ -200,8 +200,8 @@
           ? `<div class="tr-edit"><select id="degInput">${["", "秀才", "舉人", "進士", "狀元"].map(d => `<option value="${d}"${(p.degree || "") === d ? " selected" : ""}>${d || "無"}</option>`).join("")}</select><button data-deg="save">存</button><button data-deg="cancel">取消</button></div>`
           : `<b>${esc(p.degree || "—")}</b><small>${p.degreeYear ? p.degreeYear + " 年　" : ""}<button class="tr-btn" data-deg="edit">調整</button></small>`}</div>
         <div class="tr-life"><span>預期壽命</span>${editLife === p.id
-          ? `<div class="tr-edit"><input id="lifeInput" type="number" min="${Math.max(0, ageOf(p) ?? 0)}" max="130" placeholder="享年" value="${p.deathYear != null && p.birthYear != null ? p.deathYear - p.birthYear : ""}" inputmode="numeric"><button data-life="save">存</button><button data-life="clear">不設定</button><button data-life="cancel">取消</button></div><small>輸入享年（歲）</small>`
-          : `<b>${p.deathYear != null && p.birthYear != null ? (p.deathYear - p.birthYear) + " 歲" : "—"}</b><small>${p.deceased ? (p.deathYear ? "卒於 " + p.deathYear + " 年" : "已故") : p.deathYear ? "預計卒於 " + p.deathYear + " 年" : "未設定"}${p.deceased ? "" : `　<button class="tr-btn" data-life="edit">調整</button>`}</small>`}</div>`;
+          ? `<div class="tr-edit"><input id="lifeInput" type="number" min="0" max="130" placeholder="享年" value="${p.deathYear != null && p.birthYear != null ? p.deathYear - p.birthYear : ""}" inputmode="numeric"><button data-life="save">存</button><button data-life="clear">不設定</button><button data-life="cancel">取消</button></div><small>輸入享年（歲）。小於現在年齡＝早已過世，會標為已故。</small>`
+          : `<b>${p.deathYear != null && p.birthYear != null ? (p.deathYear - p.birthYear) + " 歲" : "—"}</b><small>${p.deceased ? (p.deathYear ? "卒於 " + p.deathYear + " 年" : "已故") : p.deathYear ? "預計卒於 " + p.deathYear + " 年" : "未設定"}　<button class="tr-btn" data-life="edit">調整</button></small>`}</div>`;
     }
     document.dispatchEvent(new CustomEvent("zongzu:quick", { detail: { id: p.id } }));
   }
@@ -470,10 +470,18 @@
       if (k === "save") {
         if (p.birthYear == null) { toast("此人沒有出生年份，無法用享年換算。"); return; }
         const v = Math.round(Number(document.getElementById("lifeInput").value)), a = ageOf(p) ?? 0;
-        if (Number.isNaN(v) || v < a || v > 130) return toast(`請輸入 ${a} 到 130 之間的享年。`);
-        p.deathYear = p.birthYear + v;
-        if (p.deathYear <= state.gameYear) { p.deceased = true; }
-        saveState(); toast(`${p.name}的預期壽命設為 ${v} 歲（預計卒於星曆 ${p.deathYear} 年）。`);
+        // 享年可小於現在年齡：代表此人早已過世（年少夭折、早逝），會標為已故並記進大事記
+        if (Number.isNaN(v) || v < 0 || v > 130) return toast("請輸入 0 到 130 之間的享年。");
+        const wasDead = !!p.deceased;
+        p.deathYear = p.birthYear + v; p.lifespan = v;
+        if (p.deathYear <= state.gameYear) {
+          p.deceased = true;
+          if (!wasDead) { try { (state.chronicle = state.chronicle || []).push({ year: p.deathYear, kind: "death", personId: p.id, name: p.name }); } catch (err) {} }
+          saveState(); toast(`${p.name}享年 ${v} 歲，卒於星曆 ${p.deathYear} 年${v < a ? `（${a - v} 年前已過世）` : ""}。`);
+        } else {
+          p.deceased = false;
+          saveState(); toast(`${p.name}的預期壽命設為 ${v} 歲（預計卒於星曆 ${p.deathYear} 年）${wasDead ? "，已改回在世" : ""}。`);
+        }
         try { renderPersonDetail(); } catch (err) {}
       }
       if (k === "clear") { p.deathYear = null; saveState(); toast(`已清除${p.name}的預期壽命。`); try { renderPersonDetail(); } catch (err) {} }
