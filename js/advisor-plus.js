@@ -18,7 +18,21 @@
     div.innerHTML = list.map(p => `<button type="button" data-adv-pid="${p.id}"><b>${esc(p.name)}</b><span>${esc(line(p))}</span></button>`).join("");
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
+    try { window.advisorReveal && window.advisorReveal(); } catch (e) {}
   }
+
+  window.advisorSayPeople = sayPeople;
+  // 在輔佐官頁按下調取時，把結果區捲進畫面（其他頁借用輔佐官說話時不動）
+  window.advisorReveal = () => {
+    const log = document.getElementById("advisorLog"), pane = log && log.closest(".sh-pane");
+    if (!log || !pane || getComputedStyle(pane).display === "none" || pane.offsetParent === null) return;
+    const r = log.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > window.innerHeight - 80) log.scrollIntoView({ block: "end", behavior: "smooth" });
+    // 結果區內捲到這次回覆的開頭（名單很長時，先看到「共有幾位」那一句）
+    const starts = log.querySelectorAll(".adv-start"), st = starts[starts.length - 1];
+    if (st) log.scrollTop += st.getBoundingClientRect().top - log.getBoundingClientRect().top - 4;
+    [...log.children].slice([...log.children].indexOf(st)).forEach(el => { el.classList.remove("adv-new"); void el.offsetWidth; el.classList.add("adv-new"); });
+  };
 
   // 找人：完全同名優先，否則名字包含
   function findPerson(name) {

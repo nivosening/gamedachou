@@ -128,6 +128,23 @@ const INTENT_KIND_OPTIONS = [
 
 function pairKey(x, y) { return [x, y].sort((a,b) => a - b).join("__"); }
 
+// 節令緣分 → 議親加分（festival.js 有同一張表，兩邊要一起改）
+// 兩人在節日裡結下的緣分越深，議親時合適度越高；進展會寫進「本案進展紀錄」。
+const FEST_STAGE = { glimpse: ["一面之緣", 4], met: ["節日相識", 6], buried: ["心事深埋", 5], longing: ["舊情難忘", 6], denied: ["親事曾被拒", 3], caught: ["私會被撞破", 8], token: ["互贈信物", 10], tryst: ["私下相會", 12], betrothed: ["節日定情", 12] };
+function festThread(aId, bId) { const ts = (state.festival && state.festival.threads) || []; return ts.find(t => (t.a === aId && t.b === bId) || (t.a === bId && t.b === aId)) || null; }
+function festBonus(t) { return t && FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][1] : 0; }
+function festChain(t) { return (t.hist || []).map(h => `${h[0]}年${h[1]}`).join(" → "); }
+function syncFestToPair(pd, aId, bId) {
+  const t = festThread(aId, bId); if (!t || !pd || !FEST_STAGE[t.stage]) return false;
+  const want = festBonus(t), have = pd.festApplied || 0; if (want === have) return false;
+  const d = want - have;
+  pd.score = Math.max(0, Math.min(100, (pd.score || 0) + d)); pd.festApplied = want;
+  (pd.history = pd.history || []).push({ stage: "節令", eventId: "festival", eventTitle: FEST_STAGE[t.stage][0], choiceLabel: festChain(t), delta: d,
+    consequence: d > 0 ? "兩人在節日裡結下的緣分，讓這門親事多了幾分把握。" : "節日裡生出的波折，讓這門親事添了變數。", year: state.gameYear });
+  return true;
+}
+
+
 // =============== 工具 ===============
 function _$(id) { return document.getElementById(id); }
 function getMA() { return findPerson(matchState.aId); }
@@ -1095,6 +1112,11 @@ function suggestMatchesFor(target) {
         score += 2;
       }
 
+      // 節令緣分：排序時加分，並寫明緣由
+      const ft = festThread(target.id, c.id);
+      let festPts = 0;
+      if (ft && FEST_STAGE[ft.stage]) { festPts = Math.ceil(festBonus(ft) / 3); score += festPts; reasons.push(`節日緣分：${FEST_STAGE[ft.stage][0]}`); }
+
       // 死者不行(理論上池子已過濾)
       if (c.deceased) { concerns.push("已逝"); score -= 99; }
 
@@ -1111,7 +1133,7 @@ function suggestMatchesFor(target) {
       intentResult.reasons.forEach(r => reasons.push(r));
       intentResult.concerns.forEach(co => concerns.push(co));
 
-      return { person: c, reasons, concerns, score };
+      return { person: c, reasons, concerns, score, festPts };
     })
     .filter(item => item.score > -10)
     .sort((a, b) => b.score - a.score)
@@ -1574,10 +1596,12 @@ function renderPairScoreBox(a, b) {
     return;
   }
   const pd = getPairData(a.id, b.id);
+  const ftc = festThread(a.id, b.id);
   if (!pd) {
-    box.innerHTML = `<div class="pair-score-empty">尚未開始議親推進，合適度暫未紀錄。</div>`;
+    box.innerHTML = `<div class="pair-score-empty">尚未開始議親推進，合適度暫未紀錄。${ftc && FEST_STAGE[ftc.stage] ? `<br>兩人有節日緣分（${festChain(ftc)}），開始議親時合適度 +${festBonus(ftc)}。` : ""}</div>`;
     return;
   }
+  if (syncFestToPair(pd, a.id, b.id)) { try { saveState(); } catch (e) {} }
   const score = pd.score;
   let barColor = "#a3491e";
   if (score >= 70) barColor = "#5b7a3a";
@@ -3869,7 +3893,7 @@ function ensurePairData(aId, bId) {
     if (a) {
       const all2 = suggestMatchesFor(a);
       const found = all2.find(x => x.person.id === bId);
-      if (found) base = Math.max(10, Math.min(80, 40 + found.score));
+      if (found) base = Math.max(10, Math.min(80, 40 + found.score - (found.festPts || 0)));
     }
     // 扣除過往的 penalty(若有)
     const carryPenalty = (all[key] && all[key].penalty) || 0;
@@ -3889,6 +3913,7 @@ function ensurePairData(aId, bId) {
   }
   // 防呆:舊存檔可能沒有 flags 欄位,補上空陣列
   if (!all[key].flags) all[key].flags = [];
+  syncFestToPair(all[key], aId, bId);
   return all[key];
 }
 

@@ -36,14 +36,10 @@ function advisorSearchName(name) {
   const list = findPersonsByName(k);
   if (!list.length) { advisorSay(`未找到名為「${k}」之人。`); return; }
 
-  let msg = `名為「${k}」的人物共有 ${list.length} 位：`;
-  msg += list.map(p => {
-    const age = getAge(p);
-    const famName = p.familyId ? (state.families.find(f => f.id === p.familyId)?.name || "未知家族") : "未歸宗族";
-    let deceasedText = p.deceased ? "【已逝】" : "";
-    return `${p.name}${deceasedText}（${famName}，${age != null ? age + '歲' : '年齡未記'}）`;
-  }).join("、") + "。";
-  advisorSay(msg);
+  const famOfName = p => p.familyId ? (state.families.find(f => f.id === p.familyId)?.name || "未知家族") : "未歸宗族";
+  const line = p => `${p.deceased ? "【已逝】" : ""}${famOfName(p)}・${getAge(p) != null ? getAge(p) + "歲" : "年齡未記"}`;
+  if (window.advisorSayPeople) window.advisorSayPeople(`名為「${k}」的人物共有 ${list.length} 位，點名字可打開名帖：`, list, line);
+  else advisorSay(`名為「${k}」的人物共有 ${list.length} 位：` + list.map(p => `${p.name}（${line(p)}）`).join("、") + "。");
 
   state.selectedPersonId = list[0].id;
   state.selectedFamilyId = list[0].familyId || null;
@@ -183,13 +179,11 @@ function advisorSearchAge(minAge, maxAge) {
     return;
   }
 
-  let msg = `年齡介於 ${a} 至 ${b} 歲的族人有 ${hits.length} 位：`;
-  msg += hits.map(p => {
-    const age = getAge(p);
-    let deceasedText = p.deceased ? "【已逝】" : "";
-    return `${p.name}${deceasedText}（${age}歲）`;
-  }).join("、") + "。";
-  advisorSay(msg);
+  const famOfName = p => p.familyId ? (state.families.find(f => f.id === p.familyId)?.name || "未知家族") + "氏" : "未歸宗族";
+  const line = p => `${p.deceased ? "【已逝】" : ""}${getAge(p)}歲・${p.gender || ""}・${famOfName(p)}`;
+  hits.sort((x, y) => (getAge(x) - getAge(y)) || (x.name || "").localeCompare(y.name || ""));
+  if (window.advisorSayPeople) window.advisorSayPeople(`年齡介於 ${a} 至 ${b} 歲的族人有 ${hits.length} 位，點名字可打開名帖：`, hits, line);
+  else advisorSay(`年齡介於 ${a} 至 ${b} 歲的族人有 ${hits.length} 位：` + hits.map(p => `${p.name}（${line(p)}）`).join("、") + "。");
 
   state.selectedPersonId = hits[0].id;
   state.selectedFamilyId = hits[0].familyId || null;
@@ -590,7 +584,7 @@ function formatChronicleEntry(e) {
   if (e.kind === "event") {
     const kindName = {
       marriage: "聯姻", birth: "誕生", conflict: "內鬥",
-      alliance: "結盟", disaster: "災異", inheritance: "繼承"
+      alliance: "結盟", disaster: "災異", inheritance: "繼承", festival: "節令", goal: "目標", game: "說書", academy: "書院"
     }[e.eventKind] || e.eventKind;
     return `事件(${kindName}) — 家主決斷:「${e.decision}」`;
   }

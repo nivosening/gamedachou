@@ -9,8 +9,10 @@ function advisorSay(msg) {
   const log = $("advisorLog");
   const p = document.createElement("p");
   p.textContent = "【輔佐官】" + msg;
+  p.className = "adv-start";
   log.appendChild(p);
   log.scrollTop = log.scrollHeight;
+  try { window.advisorReveal && window.advisorReveal(); } catch (e) {}
 }
 function userSay(msg) {
   const log = $("advisorLog");

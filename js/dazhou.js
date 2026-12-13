@@ -99,13 +99,31 @@ function appointPerson(personId, positionId, slotIndex = null, note = "") {
   );
   if (exists) return true;
 
+  // 天下大事記：記下冊封、晉升、改任（同一類別裡原本的職位，含今年剛卸下的）
+  const Yr = state.gameYear || INITIAL_YEAR;
+  const prev = p.appointments.filter(a => a.positionId !== positionId && (!a.endYear || a.endYear === Yr))
+    .map(a => state.positions.find(x => x.id === a.positionId)).filter(x => x && x.category === pos.category)[0] || null;
+
   p.appointments.push({
     positionId,
     slotIndex,
-    startYear: state.gameYear || INITIAL_YEAR,
+    startYear: Yr,
     endYear: null,
     note: note || ""
   });
+
+  try {
+    const label = q => (q.system && q.system !== q.position && q.system !== q.category ? q.system : "") + q.position + (q === pos && note ? `（${note}）` : "");
+    let text;
+    if (pos.category === "後宮") {
+      const order = q => q.sortKey ?? q.id;
+      text = !prev ? `${p.name}冊封為${label(pos)}` : order(pos) < order(prev) ? `${p.name}由${label(prev)}晉為${label(pos)}` : `${p.name}由${label(prev)}降為${label(pos)}`;
+    } else {
+      text = prev ? `${p.name}由${label(prev)}改任${label(pos)}` : `${p.name}出任${label(pos)}`;
+    }
+    if (!state.chronicle) state.chronicle = [];
+    state.chronicle.push({ year: Yr, kind: "event", eventKind: "appoint", decision: text, actors: { person1Id: p.id } });
+  } catch (e) {}
 
   saveState();
   return true;

@@ -309,9 +309,10 @@
   }
 
   // ---------- 選秀與晉位 ----------
+  // 十六歲起可選秀、送入宮中；十六、十七歲冊封者列入「年幼妃嬪」學習禮儀，滿十八歲才開放同房。
   function palaceCands() {
     const emp = emperor();
-    return state.persons.filter(w => w.gender === "女" && !w.deceased && !married(w) && !betrothed(w) && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 26
+    return state.persons.filter(w => w.gender === "女" && !w.deceased && !married(w) && !betrothed(w) && (age(w) ?? 0) >= 16 && (age(w) ?? 99) <= 26
       && consortRank(w) === 99 && !imperialClan(F(w.familyId)) && !(emp && kin(emp, w)))
       .sort((a, b) => standIdx(F(a.familyId)) - standIdx(F(b.familyId)) || (age(a) ?? 0) - (age(b) ?? 0));
   }
@@ -364,7 +365,7 @@
     const list = palaceCands();
     gameBox(`<div class="g-box-k">宮中選秀</div><h3>選秀</h3>
       <p class="hint">${esc(emp.name)}在位。勾選要留牌子的秀女（最多五位），位分依門第而定。入宮的家族恩寵上升，家聲 +3。</p>
-      <div class="g-list g-check">${list.map(w => `<label><input type="checkbox" value="${w.id}"><span class="g-l1"><b>${esc(w.name)}</b>　${age(w)}歲・${esc(famLabel(F(w.familyId)))}${F(w.familyId) && F(w.familyId).standing ? "・" + esc(F(w.familyId).standing) : ""}</span><span class="g-l2">容貌 ${looksOf(w)}（${looksWord(looksOf(w))}）・${esc((w.notes || "").slice(0, 28))}</span></label>`).join("") || `<p class="hint">各家暫無適齡待選的女子。</p>`}</div>
+      <div class="g-list g-check">${list.map(w => `<label><input type="checkbox" value="${w.id}"><span class="g-l1"><b>${esc(w.name)}</b>　${age(w)}歲${(age(w) ?? 18) < 18 ? "（入宮後先習禮儀）" : ""}・${esc(famLabel(F(w.familyId)))}${F(w.familyId) && F(w.familyId).standing ? "・" + esc(F(w.familyId).standing) : ""}</span><span class="g-l2">容貌 ${looksOf(w)}（${looksWord(looksOf(w))}）・${esc((w.notes || "").slice(0, 28))}</span></label>`).join("") || `<p class="hint">各家暫無適齡待選的女子。</p>`}</div>
       ${list.length ? `<button class="g-primary" id="gSelOk">留牌子</button>` : ""}`);
     const ok = document.getElementById("gSelOk");
     if (ok) ok.onclick = () => {
@@ -495,7 +496,33 @@
     girls.slice(0, 2).forEach(w => H.push({ k: "議親", text: `${famLabel(F(w.familyId))}的${w.name}已${age(w)}歲，仍待字閨中。`, btn: "送入議親室", act: "match", id: w.id }));
     return H;
   }
-  let showAllHooks = false, showAllRank = false;
+  let showAllHooks = false, showAllRank = false, showAllChron = false;
+  // ---------- 天下大事記 ----------
+  // 同一年依記錄先後倒排（最新的在最上面）；出生寫出父母與日期，人名可點開名帖修改。
+  const CR_KIND = { marriage: "婚事", appoint: "名位", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
+  function chronHtml() {
+    const all = (state.chronicle || []).map((c, i) => ({ c, i })).sort((a, b) => b.c.year - a.c.year || b.i - a.i);
+    const list = showAllChron ? all.slice(0, 120) : all.slice(0, 10);
+    const pb = (id, fb) => { const p = P(id); return p ? `<button class="g-pn" data-cr-p="${p.id}">${esc(p.name)}</button>` : esc(fb || "不詳"); };
+    const rows = list.map(({ c }) => {
+      let k = "", body = "";
+      if (c.kind === "birth") {
+        const kid = P(c.personId), ps = kid ? (kid.parentIds || []).map(P).filter(Boolean) : [];
+        const dad = ps.find(x => x.gender === "男") || P(c.fatherId), mom = ps.find(x => x.gender === "女") || P(c.motherId);
+        k = "誕生";
+        body = `${pb(c.personId, c.name)} 出生${c.date ? `<small class="g-crd">${esc(c.date)}</small>` : ""}<span class="g-crp">父 ${dad ? pb(dad.id) : "不詳"}　母 ${mom ? pb(mom.id) : "不詳"}</span>`;
+      } else if (c.kind === "death") { k = "辭世"; body = `${pb(c.personId, c.name)} 辭世`; }
+      else {
+        k = CR_KIND[c.eventKind] || "";
+        const a = c.actors || {}, ids = [a.person1Id, a.person2Id].map(P).filter(Boolean);
+        let t = esc(c.decision || "");
+        ids.forEach(p => { t = t.split(esc(p.name)).join(`<button class="g-pn" data-cr-p="${p.id}">${esc(p.name)}</button>`); });
+        body = t;
+      }
+      return `<div class="g-cr"><span>${c.year}${k ? `<i class="g-crk">${k}</i>` : ""}</span><p>${body}</p></div>`;
+    }).join("");
+    return (rows || `<p class="hint">尚無紀錄。</p>`) + (all.length > 10 ? `<button class="g-more" id="gMoreChron">${showAllChron ? "收起" : `看全部 ${all.length} 件`}</button>` : "");
+  }
   function renderGame() {
     const box = document.getElementById("gameView"); if (!box) return;
     renderInk();
@@ -540,8 +567,8 @@
       <div class="g-goals">${goals(cur).map(g => `<div class="g-goal${g.ok ? " ok" : ""}"><span>${esc(g.text)}</span><span class="hint">${esc(g.prog)}${g.ok ? "・年末結算" : ""}</span></div>`).join("") || `<p class="hint">目標都已達成。</p>`}</div>
     </section>` : ""}
     <section class="g-chron">
-      <h2 class="g-sh"><span>參</span>天下大事記<em>最近八件</em></h2>
-      ${(state.chronicle || []).slice().sort((a, b) => b.year - a.year).slice(0, 8).map(c => `<div class="g-cr"><span>${c.year}</span><p>${esc(c.kind === "birth" ? ((P(c.personId) || {}).name || c.name) + " 出生" : c.kind === "death" ? ((P(c.personId) || {}).name || c.name) + " 辭世" : (c.decision || ""))}</p></div>`).join("") || `<p class="hint">尚無紀錄。</p>`}
+      <h2 class="g-sh"><span>參</span>天下大事記<em>${showAllChron ? "全部" : "最近十件"}・點人名可開名帖</em></h2>
+      ${chronHtml()}
     </section>
     <section class="g-rank">
       <h2 class="g-sh"><span>肆</span>聲勢榜<em>${fams.length} 家</em></h2>
@@ -551,6 +578,7 @@
     </section>`;
     const mh = document.getElementById("gMoreHooks"); if (mh) mh.onclick = () => { showAllHooks = !showAllHooks; renderGame(); };
     const mr = document.getElementById("gMoreRank"); if (mr) mr.onclick = () => { showAllRank = !showAllRank; renderGame(); };
+    const mc = document.getElementById("gMoreChron"); if (mc) mc.onclick = () => { showAllChron = !showAllChron; renderGame(); };
   }
 
   // 名帖上的遊戲動作
@@ -565,7 +593,9 @@
     if (canBetroth(p)) acts.push(`<button data-g="betroth" data-id="${p.id}">定親</button>`);
     if (fiance(p)) { if (canWed(p)) acts.push(`<button data-g="wedding" data-id="${p.id}">擇吉成婚<span>與${esc(fiance(p).name)}</span></button>`); acts.push(`<button data-g="unbet" data-id="${p.id}" class="g-sub">退親<span>與${esc(fiance(p).name)}</span></button>`); }
     const emp = emperor();
-    if (!p.deceased && p.gender === "女" && !married(p) && !betrothed(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 26 && consortRank(p) === 99 && emp && !imperialClan(F(p.familyId))) acts.push(`<button data-g="palace" data-id="${p.id}">送入宮中</button>`);
+    if (!p.deceased && p.gender === "女" && !married(p) && !betrothed(p) && (age(p) ?? 0) >= 16 && (age(p) ?? 99) <= 26 && consortRank(p) === 99 && emp && !imperialClan(F(p.familyId))) acts.push(`<button data-g="palace" data-id="${p.id}">送入宮中</button>`);
+    // 已婚女子都可以請太醫看可受孕日期（不必在後宮名單裡）
+    if (!p.deceased && p.gender === "女" && livingSpouses(p).length && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫<span>看月信與可受孕日期</span></button>`);
     const r = consortRank(p);
     if (!p.deceased && r < 99 && r > 0) acts.push(`<button data-g="pro" data-id="${p.id}">求晉位<span>現為${esc(haremPositions()[r].position)}</span></button>`);
     el.innerHTML = acts.length ? `<div class="g-qacts"><div class="hint">說書人落筆</div>${acts.join("")}</div>` : "";
@@ -585,8 +615,11 @@
       const ws = window.renderPersonDetail;
       window.renderPersonDetail = function () { const r = ws.apply(this, arguments); try { renderGame(); } catch (err) {} return r; };
     }, 0);
+    // 回到「天下」時重畫，大事記才會帶上後宮、名位卷宗、節日剛發生的事
+    document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "game") { try { renderGame(); } catch (err) {} } });
     document.getElementById("gameView").addEventListener("click", e => {
       const gp = e.target.closest("[data-g-pres]"); if (gp) return openPres(F(gp.dataset.gPres));
+      const cp = e.target.closest("[data-cr-p]"); if (cp) { if (window.zongzuSelect) window.zongzuSelect(Number(cp.dataset.crP)); return; }
       const h = e.target.closest("[data-hook]");
       if (h) {
         const id = Number(h.dataset.id), a = h.dataset.hook;
@@ -608,6 +641,7 @@
       if (b.dataset.g === "wed") openWed(id, "婚配");
       if (b.dataset.g === "concub") openWed(id, "妾");
       if (b.dataset.g === "marry") openMarry(id);
+      if (b.dataset.g === "doctor") { if (window.zongzuHarem) window.zongzuHarem.doctor(id); return; }
       if (b.dataset.g === "betroth") openBetroth(id);
       if (b.dataset.g === "wedding") doWedding(id);
       if (b.dataset.g === "unbet") cancelBetroth(id);

@@ -233,14 +233,18 @@ function quickCreateFamily(data) {
 
   // ===== 生成規則 =====
   // 1. 家主為男性，年齡取區間上限；同姓族人一律隨父姓，女兒不另立子嗣。
-  // 2. 妻室為外姓，優先從現有家族（非皇室、非異族）娶入，歸屬母家；滿 18 歲才成婚，妻比夫小 0～8 歲、最多大 2 歲。
-  //    女兒滿 18 歲嫁外姓丈夫（同樣從現有家族挑），丈夫歸他自己的家族；外嫁女兒不在本族生子。
+  // 2. 妻室為外姓，優先從現有家族（非皇室、非異族）娶入，歸屬母家；滿 20 歲才成婚，妻比夫小 0～8 歲、最多大 2 歲。
+  //    女兒滿 20 歲嫁外姓丈夫（同樣從現有家族挑），丈夫歸他自己的家族；外嫁女兒不在本族生子。
   //    嫡庶看母親名分：正妻、平妻所出為嫡。
-  // 3. 子女：母親 18～40 歲間所生，每對夫妻 1～5 名；名字依性別取字，同輩共用輩字（有家族字輩時依字輩）。
+  // 3. 子女：母親 20～40 歲間所生，每對夫妻 1～5 名；名字依性別取字，同輩共用輩字（有家族字輩時依字輩）。
   // 4. 人數不夠時補入家主的兄弟姊妹（旁系宗親），他們同樣可以娶妻生子。
   // 5. 所有人年齡都在區間內（妻室除外，依丈夫年齡而定），全部在世。人數只算本族血親，娶入的妻室另計。
   const Y = state.gameYear;
   const N = window.zongzuNaming;
+  const maleRate = Math.max(0, Math.min(100, Number(data.ratio ?? 50))) / 100;
+  const rollGender = () => Math.random() < maleRate ? "男" : "女";
+  const WED_AGE = 20;   // 快速建立時，滿二十歲才安排婚姻
+  const GENS = Math.max(0, Math.min(6, Number(data.gens) || 0));   // 橫跨代數（0＝不限）
   const pool = g => (N ? N.poolOf(g) : String(GIVEN_NAME_PARTS || "").split("")).filter(Boolean);
   const pick = L => L[Math.floor(Math.random() * L.length)];
   const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -298,7 +302,7 @@ function quickCreateFamily(data) {
     return p;
   }
   function wed(h, w) {
-    const marryYear = Math.max(h.birthYear, w.birthYear) + rint(18, 20);
+    const marryYear = Math.max(h.birthYear, w.birthYear) + WED_AGE;
     h.spouseIds.push(w.id); w.spouseIds.push(h.id);
     h.spouseRelations.push({ id: w.id, type: "婚配", marryYear: Math.min(marryYear, Y), matchStage: "已婚" });
     w.spouseRelations.push({ id: h.id, type: "婚配", marryYear: Math.min(marryYear, Y), matchStage: "已婚" });
@@ -310,8 +314,8 @@ function quickCreateFamily(data) {
   const kidsOf = new Map();   // 夫妻（以妻 id）→ 已生子女數
   const couples = [];
   function giveWife(h) {
-    if ( h._age < 18 || h.spouseIds.length) return false;
-    const lo = Math.max(18, h._age - 8), hi = Math.min(h._age + 2, maxAge + 10);
+    if (h._age < WED_AGE || h.spouseIds.length) return false;
+    const lo = Math.max(WED_AGE, h._age - 8), hi = Math.min(h._age + 2, maxAge + 10);
     if (lo > hi) return false;
     const bf = brideFams.length ? pick(brideFams) : null;
     const sur = bf ? bf.name : pick(SURNAMES);
@@ -319,10 +323,10 @@ function quickCreateFamily(data) {
     wed(h, w); couples.push([h, w]); kidsOf.set(w.id, 0);
     return true;
   }
-  // 女兒出嫁：滿 18 歲嫁外姓丈夫，丈夫比她大 0～8 歲或最多小 2 歲；從現有家族（非皇室、非異族）挑，丈夫歸他自己的家族
+  // 女兒出嫁：滿 20 歲嫁外姓丈夫，丈夫比她大 0～8 歲或最多小 2 歲；從現有家族（非皇室、非異族）挑，丈夫歸他自己的家族
   function giveHusband(d) {
-    if (d._age < 18 || d.spouseIds.length) return false;
-    const lo = Math.max(18, d._age - 2), hi = d._age + 8;
+    if (d._age < WED_AGE || d.spouseIds.length) return false;
+    const lo = Math.max(WED_AGE, d._age - 2), hi = d._age + 8;
     const hf = brideFams.length ? pick(brideFams) : null;
     const sur = hf ? hf.name : pick(SURNAMES);
     let nm = null;
@@ -333,17 +337,18 @@ function quickCreateFamily(data) {
     wed(h, d);
     return true;
   }
-  function giveChild(h, w) {
+  function giveChild(h, w, opt) {
     if (full()) return false;
+    if (GENS && h._level + 1 >= GENS) return false;   // 超過指定代數就不再往下生
     const n = kidsOf.get(w.id) || 0; if (n >= 5) return false;
-    // 子女年齡：母親 18～40 歲時所生；且不小於區間下限
-    const hi = Math.min(w._age - 18, h._age - 18), lo = Math.max(minAge, w._age - 40, 0);
+    // 子女年齡：母親 20～40 歲時所生；且不小於區間下限
+    const hi = Math.min(w._age - WED_AGE, h._age - WED_AGE), lo = Math.max(minAge, w._age - 40, 0);
     if (hi < lo) return false;
     const taken = members.filter(c => c.parentIds.includes(w.id)).map(c => c._age);
     let age = null;
-    for (let k = 0; k < 20; k++) { const a = rint(lo, hi); if (!taken.some(t => Math.abs(t - a) < 1)) { age = a; break; } }
+    for (let k = 0; k < 20; k++) { const a = opt && opt.old ? Math.max(lo, hi - k) : rint(lo, hi); if (!taken.some(t => Math.abs(t - a) < 1)) { age = a; break; } }
     if (age == null) return false;
-    const g = Math.random() < .5 ? "男" : "女";
+    const g = (opt && opt.gender) || rollGender();
     const role = "旁系宗親";   // 嫡庶支系在全部生成後再定
     const c = mk({ name: clanName(g, h._level + 1), age, gender: g, role, familyId: family.id, level: h._level + 1 });
     c.parentIds.push(h.id, w.id); h.childIds.push(c.id); w.childIds.push(c.id);
@@ -351,13 +356,25 @@ function quickCreateFamily(data) {
     return true;
   }
 
+  // 指定代數時，先排出一條從家主往下的直系主幹，確保代數到位（年齡區間容不下時能排幾代算幾代）
+  let reachedGens = 1;
+  if (GENS > 1) {
+    let cur = head;
+    for (let lv = 1; lv < GENS; lv++) {
+      if (!cur.spouseIds.length && !giveWife(cur)) break;
+      const w = members.find(m => m.id === cur.spouseIds[0]);
+      if (!giveChild(cur, w, { gender: lv < GENS - 1 ? "男" : null, old: true })) break;
+      cur = members.filter(c => c.parentIds.includes(cur.id)).sort((a, b) => b._age - a._age)[0];
+      reachedGens = lv + 1;
+    }
+  }
   let guard = 0, sibTries = 0;
   while (!full() && guard++ < 2000) {
     let progressed = false;
     // 成年男丁娶妻
-    members.filter(p => p._blood && p.gender === "男" && p._age >= 18 && !p.spouseIds.length).forEach(h => { if (giveWife(h)) progressed = true; });
+    members.filter(p => p._blood && p.gender === "男" && p._age >= WED_AGE && !p.spouseIds.length).forEach(h => { if (giveWife(h)) progressed = true; });
     // 成年女兒出嫁（不另增本族人數）
-    members.filter(p => p._blood && p.gender === "女" && p._age >= 18 && !p.spouseIds.length).forEach(d => giveHusband(d));
+    members.filter(p => p._blood && p.gender === "女" && p._age >= WED_AGE && !p.spouseIds.length).forEach(d => giveHusband(d));
     // 每對夫妻輪流添一個孩子（長輩先）
     couples.slice().sort((a, b) => a[0]._level - b[0]._level).forEach(([h, w]) => { if (giveChild(h, w)) progressed = true; });
     if (!progressed) {
@@ -365,13 +382,13 @@ function quickCreateFamily(data) {
       if (sibTries++ > 40) break;
       const lo = Math.max(minAge, headAge - 15), hi = Math.max(lo, headAge - 1);
       if (lo > headAge) break;
-      const g = Math.random() < .6 ? "男" : "女";
+      const g = rollGender();
       mk({ name: clanName(g, 0), age: rint(lo, hi), gender: g, role: "旁系宗親", familyId: family.id, level: 0 });
     }
   }
 
   // 收尾：成年而未婚的族人都配上外姓配偶（配偶不計入人數）
-  members.filter(p => p._blood && p._age >= 18 && !p.spouseIds.length).forEach(p => { if (p.gender === "男") giveWife(p); else giveHusband(p); });
+  members.filter(p => p._blood && p._age >= WED_AGE && !p.spouseIds.length).forEach(p => { if (p.gender === "男") giveWife(p); else giveHusband(p); });
   // 嫡庶看母親名分：正妻、平妻所出為嫡支子女，其餘為庶出子女；家主的兄弟姊妹為旁系宗親
   const MAIN_WIFE = ["婚配", "正妻", "正室", "繼室", "平妻", "入贅"];
   members.filter(c => c._blood && c.parentIds.length).forEach(c => {
@@ -395,6 +412,7 @@ function quickCreateFamily(data) {
   renderRegions();
   renderOptionOverview();
   const outs = members.filter(p => p.familyId !== family.id), wives = outs.filter(p => p.gender === "女").length;
-  advisorSay(`已為「${surname}氏」生成 ${members.length - outs.length} 位族人，另有娶入的妻室 ${wives} 位、女兒的夫婿 ${outs.length - wives} 位。子女一律隨父姓，依輩份取名。`);
+  const gensNow = members.filter(p => p.familyId === family.id).length ? 1 + Math.max(0, ...members.filter(p => p.familyId === family.id).map(p => { let d = 0, c = p; while (c && c.parentIds.length) { const par = members.find(m => c.parentIds.includes(m.id) && m.familyId === family.id); if (!par) break; d++; c = par; } return d; })) : 1;
+  advisorSay(`已為「${surname}氏」生成 ${members.length - outs.length} 位族人（橫跨 ${gensNow} 代），另有娶入的妻室 ${wives} 位、女兒的夫婿 ${outs.length - wives} 位。子女一律隨父姓，依輩份取名。${GENS > 1 && gensNow < GENS ? `年齡區間只容得下 ${gensNow} 代（每代相隔至少二十歲），要更多代請把年齡上限調高、下限調低。` : ""}`);
 }
 

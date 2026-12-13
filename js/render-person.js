@@ -922,6 +922,15 @@ if (!sp.spouseIds.includes(p.id)) sp.spouseIds.push(p.id);
 const stage = marryYear != null ? "已婚" : "已定親";
 
 let pRel = p.spouseRelations.find(r => r.id === spId);
+// 新結的婚事寫進天下大事記（有填結婚年份才算成婚）
+if (!pRel && marryYear != null) {
+  try {
+    const man = p.gender === "女" ? sp : p, wo = man === p ? sp : p;
+    const verb = ["妾", "側室"].includes(relType) ? "納妾" : relType === "平妻" ? "娶平妻" : relType === "入贅" ? "入贅" : "成婚";
+    if (!state.chronicle) state.chronicle = [];
+    state.chronicle.push({ year: marryYear, kind: "event", eventKind: "marriage", decision: `${verb}：${man.name} × ${wo.name}`, actors: { person1Id: man.id, person2Id: wo.id } });
+  } catch (e) {}
+}
 if (!pRel) {
   pRel = { id: spId, type: relType, marryYear: marryYear, matchStage: stage };
   p.spouseRelations.push(pRel);

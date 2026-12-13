@@ -220,6 +220,7 @@ function loadState() {
     });
     state.namePool = (data.namePool && typeof data.namePool === "object") ? data.namePool : null;
   state.harem = (data.harem && typeof data.harem === "object") ? data.harem : null;
+  state.festival = (data.festival && typeof data.festival === "object") ? data.festival : null;
   state.gameMeta = (data.gameMeta && typeof data.gameMeta === "object") ? data.gameMeta : null;
     state.chronicle = Array.isArray(data.chronicle) ? data.chronicle : [];
 

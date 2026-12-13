@@ -98,7 +98,9 @@ document.addEventListener("DOMContentLoaded", () => {
       maxAge: $("quickAgeMax").value,
       origin: $("quickOrigin").value,
       regionId: $("quickRegion").value,
-      territory: $("quickTerritory").value
+      territory: $("quickTerritory").value,
+      ratio: $("quickRatio") ? $("quickRatio").value : 50,
+      gens: $("quickGens") ? $("quickGens").value : 0
     });
     $("quickFamilyForm").reset();
   });
