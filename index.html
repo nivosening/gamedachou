@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <title>宗族之書</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="css/style.css?v=20261213e" />
-  <link rel="stylesheet" href="css/shell.css?v=20261213e" />
+  <link rel="stylesheet" href="css/style.css?v=20261213i" />
+  <link rel="stylesheet" href="css/shell.css?v=20261213i" />
 </head>
 <body class="shell">
 <header class="sh-top">
@@ -70,7 +70,6 @@
     <div class="sh-world">
       <section>
         <h2 class="sh-h">輔佐官</h2>
-        <div id="advisorLog" class="log"><p>【輔佐官】家主，請吩咐。</p></div>
         <div class="sh-formrow"><input type="text" id="advisorSearchName" placeholder="輸入姓名調取人物" /><button id="advisorSearchBtn" class="btn btn-small">調取人物</button></div>
         <div class="sh-formrow"><select id="advisorLocation"></select><button id="advisorLocationBtn" class="btn btn-small">調取地點資料</button></div>
         <div class="sh-formrow"><input type="number" id="ageMin" placeholder="最小年齡" /><input type="number" id="ageMax" placeholder="最大年齡" /><button id="advisorAgeBtn" class="btn btn-small">調取年齡段</button></div>
@@ -79,6 +78,8 @@
           <textarea id="advisorCommand" rows="3" placeholder="可輸入指令：查人 某某、查地 京畿、結為連理 A B..."></textarea>
           <div class="button-row"><button type="submit" class="btn btn-primary btn-small">送出指令</button><button id="worldSummaryBtn" type="button" class="btn btn-small">天下總覽</button></div>
         </form>
+        <h3 class="sh-h adv-res-h">調取結果<span>最新的在最下面・點名字可打開名帖</span></h3>
+        <div id="advisorLog" class="log"><p>【輔佐官】家主，請吩咐。</p></div>
       </section>
       <section>
         <h2 class="sh-h">事件系統</h2>
@@ -197,8 +198,28 @@
           <label>出身（選填） <select id="quickOrigin"></select></label>
           <label>所屬區域（指定據點時必填） <select id="quickRegion"></select></label>
         </div>
-        <label>主要據點／領地（選填） <select id="quickTerritory"></select></label>
-        <p class="hint">快速建立家族會自動生成成員與年齡與壽命，但不會自動安排婚配。</p>
+        <div class="form-row">
+          <label>主要據點／領地（選填） <select id="quickTerritory"></select></label>
+          <label>特殊條件・男女比例 <select id="quickRatio">
+            <option value="50" selected>男女各半</option>
+            <option value="70">男多女少（約七比三）</option>
+            <option value="30">女多男少（約三比七）</option>
+            <option value="90">幾乎都是男丁</option>
+            <option value="10">幾乎都是女兒</option>
+          </select></label>
+        </div>
+        <div class="form-row">
+          <label>特殊條件・橫跨代數 <select id="quickGens">
+            <option value="0" selected>不指定（依年齡自然生成）</option>
+            <option value="1">一代（只有家主一輩）</option>
+            <option value="2">兩代</option>
+            <option value="3">三代</option>
+            <option value="4">四代</option>
+            <option value="5">五代</option>
+            <option value="6">六代</option>
+          </select></label>
+        </div>
+        <p class="hint">自動生成族人的姓名、年齡與壽命。家主為男性；滿二十歲的族人會配上外姓配偶，子女隨父姓、依輩份取名。男女比例只影響家主以外的族人。指定代數時，每代相隔至少二十歲，年齡區間要夠寬（例如四代約需 0～70 歲）。</p>
         <div class="card-footer"><button type="submit" class="btn btn-primary">一鍵生成</button></div>
       </form>
     </div>
@@ -267,30 +288,31 @@
 <div class="sh-sheet" id="gameSheet"><div class="sh-box" id="gameBox"></div></div>
 <div class="sh-toast" id="shToast"></div>
 
-<script src="js/constants.js?v=20261213e"></script>
-<script src="js/state.js?v=20261213e"></script>
-<script src="js/utils.js?v=20261213e"></script>
-<script src="js/relations.js?v=20261213e"></script>
-<script src="js/storage.js?v=20261213e"></script>
-<script src="js/time.js?v=20261213e"></script>
-<script src="js/options.js?v=20261213e"></script>
-<script src="js/overview.js?v=20261213e"></script>
-<script src="js/family.js?v=20261213e"></script>
-<script src="js/render-list.js?v=20261213e"></script>
-<script src="js/render-person.js?v=20261213e"></script>
-<script src="js/render-regions.js?v=20261213e"></script>
-<script src="js/io.js?v=20261213e"></script>
-<script src="js/events.js?v=20261213e"></script>
-<script src="js/advisor.js?v=20261213e"></script>
-<script src="js/dazhou.js?v=20261213e"></script>
-<script src="js/init.js?v=20261213e"></script>
-<script src="js/tree.js?v=20261213e"></script>
-<script src="js/game.js?v=20261213e"></script>
-<script src="js/harem.js?v=20261213e"></script>
-<script src="js/academy.js?v=20261213e"></script>
-<script src="js/codex.js?v=20261213e"></script>
-<script src="js/naming.js?v=20261213e"></script>
-<script src="js/advisor-plus.js?v=20261213e"></script>
+<script src="js/constants.js?v=20261213i"></script>
+<script src="js/state.js?v=20261213i"></script>
+<script src="js/utils.js?v=20261213i"></script>
+<script src="js/relations.js?v=20261213i"></script>
+<script src="js/storage.js?v=20261213i"></script>
+<script src="js/time.js?v=20261213i"></script>
+<script src="js/options.js?v=20261213i"></script>
+<script src="js/overview.js?v=20261213i"></script>
+<script src="js/family.js?v=20261213i"></script>
+<script src="js/render-list.js?v=20261213i"></script>
+<script src="js/render-person.js?v=20261213i"></script>
+<script src="js/render-regions.js?v=20261213i"></script>
+<script src="js/io.js?v=20261213i"></script>
+<script src="js/events.js?v=20261213i"></script>
+<script src="js/advisor.js?v=20261213i"></script>
+<script src="js/dazhou.js?v=20261213i"></script>
+<script src="js/init.js?v=20261213i"></script>
+<script src="js/tree.js?v=20261213i"></script>
+<script src="js/game.js?v=20261213i"></script>
+<script src="js/festival.js?v=20261213i"></script>
+<script src="js/harem.js?v=20261213i"></script>
+<script src="js/academy.js?v=20261213i"></script>
+<script src="js/codex.js?v=20261213i"></script>
+<script src="js/naming.js?v=20261213i"></script>
+<script src="js/advisor-plus.js?v=20261213i"></script>
 
 <div id="parentSelectDialog">
   <div id="parentSelectText">選擇另一位父母:</div>
