@@ -46,6 +46,8 @@
     for (let i = 0; i < 80; i++) {
       const given = gen ? gen + pick(pool) : (Math.random() < .5 ? pick(pool) : pick(pool) + pick(pool));
       if (given[0] === given[1]) continue;
+      // 沒有字輩可依時，避免跟父母用同一個輩字（免得孩子和父親像同一輩）
+      if (!gen && given.length >= 2 && [dad, mom].some(x => x && genOf(x, sur) === given[0])) continue;
       const nm = sur + given;
       if (!taken.has(nm)) return nm;
     }

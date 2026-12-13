@@ -499,7 +499,7 @@
   let showAllHooks = false, showAllRank = false, showAllChron = false;
   // ---------- 天下大事記 ----------
   // 同一年依記錄先後倒排（最新的在最上面）；出生寫出父母與日期，人名可點開名帖修改。
-  const CR_KIND = { marriage: "婚事", appoint: "名位", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
+  const CR_KIND = { marriage: "婚事", appoint: "名位", preg: "有喜", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
   // 婚事紀錄跟著名帖走：改了結婚年份，大事記的年份一起改（舊年份的婚事自然退出「最近十件」）；
   // 婚姻關係被刪掉或改回訂婚，這筆成婚紀錄就拿掉。只處理成婚類，定親、退親等紀錄不動。
   function syncMarriages() {
@@ -615,7 +615,11 @@
     // 快速添子女：有配偶（含已故）、年滿十四
     if ((p.spouseRelations || []).some(r => r.type !== "訂婚" && r.matchStage !== "已離異" && r.matchStage !== "婚期籌備") && (age(p) ?? 0) >= 14) acts.push(`<button data-quick-child="${p.id}">快速添子女<span>自動取名，確定或修改即可</span></button>`);
     // 已婚女子都可以請太醫看可受孕日期（不必在後宮名單裡）
-    if (!p.deceased && p.gender === "女" && livingSpouses(p).length && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫<span>看月信與可受孕日期</span></button>`);
+    // 請太醫・同房：只給一夫一妻的人家；丈夫有兩位以上妻妾的，同房一律走「後宮」
+    const husOne = q => { const h = livingSpouses(q).map(r => P(r.id)).find(x => x && x.gender === "男"); return h && livingSpouses(h).length === 1 ? h : null; };
+    if (!p.deceased && p.gender === "女" && husOne(p) && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫・同房<span>看可受孕日期，安排夫妻同房</span></button>`);
+    // 男子：與妻妾同房（後宮名單以外的人家也能安排；在後宮的妃妾仍照後宮翻牌子）
+    if (!p.deceased && p.gender === "男" && (age(p) ?? 0) >= 18 && livingSpouses(p).length === 1) livingSpouses(p).map(r => P(r.id)).filter(w => w && w.gender === "女" && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 50).forEach(w => acts.push(`<button data-g="doctor" data-id="${w.id}">請太醫・同房<span>與${esc(w.name)}，看她的宜孕日</span></button>`));
     const r = consortRank(p);
     if (!p.deceased && r < 99 && r > 0) acts.push(`<button data-g="pro" data-id="${p.id}">求晉位<span>現為${esc(haremPositions()[r].position)}</span></button>`);
     el.innerHTML = acts.length ? `<div class="g-qacts"><div class="hint">說書人落筆</div>${acts.join("")}</div>` : "";
