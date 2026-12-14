@@ -7,8 +7,13 @@
 (function () {
   const FEST = [
     { key: "lantern", day: 14, name: "元宵", date: "正月十五" },
+    { key: "qingming", day: 54, name: "清明", date: "二月廿五" },
+    { key: "shangsi", day: 62, name: "上巳", date: "三月初三" },
+    { key: "duanwu", day: 124, name: "端午", date: "五月初五" },
     { key: "qixi", day: 186, name: "七夕", date: "七月初七" },
     { key: "moon", day: 224, name: "中秋", date: "八月十五" },
+    { key: "chongyang", day: 248, name: "重陽", date: "九月初九" },
+    { key: "laba", day: 337, name: "臘八", date: "臘月初八" },
     { key: "eve", day: 359, name: "除夕", date: "臘月三十" }
   ];
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -500,14 +505,357 @@
     };
   }
 
+
+  // ---------- 共用：家聲、財帛 ----------
+  const bumpF = (f, k, d) => { try { if (f && G().bump) G().bump(f, k, d); } catch (e) {} };
+  const wealthF = f => { try { return f && G().stats ? G().stats(f).wealth : 0; } catch (e) { return 0; } };
+  const headF = f => { try { return f && G().headOf ? G().headOf(f) : null; } catch (e) { return null; } };
+  const kids = p => (p.childIds || []).map(P).filter(Boolean);
+
+  // ---------- 清明 ----------
+  function qmGrave() {
+    // 近十年過世的人，由在世的配偶或子女去上墳
+    const dead = shuffle(state.persons.filter(p => p.deceased && p.deathYear != null && Y() - p.deathYear <= 10 && Y() - p.deathYear >= 0));
+    for (const d of dead) {
+      const sp = (d.spouseRelations || []).map(r => P(r.id)).filter(x => avail(x) && (age(x) ?? 0) >= 16);
+      const ch = kids(d).filter(x => avail(x) && (age(x) ?? 0) >= 8);
+      const mo = sp[0] || ch[0]; if (!mo) continue;
+      const kid = sp[0] ? ch.find(c => c.id !== mo.id) : null;
+      use(mo, kid);
+      const yrs = Y() - d.deathYear, rel = sp[0] ? (d.gender === "男" ? "亡夫" : "亡妻") : (d.gender === "男" ? "亡父" : "亡母");
+      return {
+        title: "上墳", cast: [mo, d, kid].filter(Boolean),
+        body: [`清明前後，雨下個不停。${mo.name}一早換了素服，提著竹籃出了城，去給${rel}${d.name}上墳。`,
+          yrs <= 1 ? `${d.name}走了${yrs === 0 ? "還不到一年" : "一年"}，墳上的土還是新的。這是頭一個清明。` : `${d.name}走了${yrs}年。墳頭的草長了又割，割了又長，${mo.name}年年都來。`],
+        choices: [
+          { label: kid ? `帶上${kid.name}一起去` : "一個人去，坐了很久", hint: "", run() {
+            if (kid) { diary(kid, `清明隨${mo.name}給${d.name}上墳。`); diary(mo, `清明帶${kid.name}去給${d.name}上墳。`);
+              return [`${kid.name}跪在墳前磕了三個頭。${mo.name}在旁邊一樣一樣擺供品，邊擺邊說：「這是你${d.gender === "男" ? "爹" : "娘"}最愛吃的。」`, (age(kid) ?? 0) <= 10 ? `${kid.name}問，${d.gender === "男" ? "爹" : "娘"}吃得到嗎？${mo.name}說吃得到。` : `回城的路上，${kid.name}一直沒說話，快到家時才問了一句：「${d.gender === "男" ? "爹" : "娘"}走的時候，說了什麼？」`]; }
+            diary(mo, `清明一個人在${d.name}墳前坐到天黑。`);
+            return [`${mo.name}把墳頭的草拔乾淨，擺好供品，就在墳邊坐下了。`, `雨停了又下，下了又停。隨從來催了三回，天黑透了，${mo.name}才起身。`]; } },
+          { label: "在墳前說了一句沒來得及說的話", hint: "記入年史", run() {
+            diary(mo, `清明在${d.name}墳前，說了一句生前沒來得及說的話。`); chron(`清明，${mo.name}在${d.name}墳前久跪不起`, mo, d);
+            return [`${mo.name}跪下去，額頭抵著冰冷的墓碑，說了一句話。聲音很輕，連身後的丫鬟都沒聽清。`, `只看見${mo.name}起身時，臉上分不清是雨還是淚。`]; } },
+          { label: "發現墳前已經有人來過", hint: "留下一個謎", run() {
+            diary(mo, `清明去給${d.name}上墳，墳前已有一束沒見過的花，不知是誰放的。`); chron(`清明，${d.name}墳前出現一束來歷不明的花`, mo, d);
+            return [`還沒走近，${mo.name}就看見墳前擺著一束白花，花上還帶著露水。`, `${mo.name}問遍了族裡的人，誰也說不出是誰來過。那束花，後來每年清明都有。`]; } }
+        ]
+      };
+    }
+    return null;
+  }
+  function qmAncestors() {
+    // 族長率族人祭祖，挑誰讀祭文
+    const fams = shuffle(state.families.filter(f => { const h = headF(f); return h && avail(h) && living().filter(p => p.familyId === f.id).length >= 5; }));
+    for (const f of fams) {
+      const h = headF(f);
+      const young = living().filter(p => avail(p) && p.familyId === f.id && p.id !== h.id && (age(p) ?? 0) >= 10 && (age(p) ?? 99) <= 30);
+      if (young.length < 2) continue;
+      const heir = young.filter(p => p.gender === "男" && p.role === "嫡支子女").sort((a, b) => (age(b) ?? 0) - (age(a) ?? 0))[0] || young[0];
+      const smart = young.filter(p => p.id !== heir.id).sort((a, b) => ((b.study && b.study.learn) || 0) + (b.degree ? 50 : 0) - ((a.study && a.study.learn) || 0) - (a.degree ? 50 : 0))[0];
+      if (!smart) continue;
+      use(h, heir, smart);
+      return {
+        title: "祭祖", cast: [h, heir, smart],
+        body: [`清明，${famLabel(f)}開了祠堂。${h.name}領著闔族老小，按輩分站了滿滿一院子。`, `祭文要有人讀。按規矩是長房的${heir.name}，可族裡的人都知道，${smart.name}${smart.degree ? "已有" + smart.degree + "功名" : "的文章寫得最好"}。`],
+        choices: [
+          { label: `照規矩，讓${heir.name}讀`, hint: "家聲 +1", run() {
+            bumpF(f, "prestige", 1); diary(heir, `清明祭祖，照規矩讀了祭文。`); diary(smart, `清明祭祖，站在${heir.name}身後聽他讀祭文。`);
+            return [`${heir.name}讀得四平八穩，一個字也沒錯。族老們點頭，說長房有長房的樣子。`, `${smart.name}站在後排，跟著低頭行禮，看不出在想什麼。`]; } },
+          { label: `破例讓${smart.name}讀`, hint: "埋下嫌隙", run() {
+            diary(smart, `清明祭祖，破例由他讀祭文。`); diary(heir, `清明祭祖，祭文改由${smart.name}讀，自己站在一旁。`); chron(`${famLabel(f)}清明祭祖，破例由${smart.name}讀祭文`, smart, heir);
+            return [`${smart.name}讀到一半，祠堂裡靜得連香灰落下都聽得見。讀完，有個族老抹了抹眼角。`, `散了之後，有人看見${heir.name}一個人在祠堂後頭站了很久。`]; } },
+          { label: "祭到一半，供桌上的燭火滅了", hint: "不祥之兆", run() {
+            diary(h, `清明祭祖時，供桌上的燭火無風自滅。`); chron(`${famLabel(f)}清明祭祖，燭火無風自滅`, h);
+            return [`香才上到第三炷，供桌正中那對燭火忽然一齊滅了。祠堂門窗緊閉，一絲風也沒有。`, `${h.name}臉色變了一變，命人重新點上，什麼也沒說。可那一整年，族裡的人說起這件事，都壓低了聲音。`]; } }
+        ]
+      };
+    }
+    return null;
+  }
+  function qmRain() {
+    const pr = youthPair(); if (!pr) return null;
+    const [m, w] = pr; use(m, w);
+    return {
+      title: "踏青遇雨", cast: [m, w],
+      body: [`清明踏青，城外的柳樹剛抽了芽。${famOf(w)}的${w.name}跟著女眷們在河堤上走，一陣急雨落下來，眾人四散去找地方躲。`, `${w.name}跑進一座涼亭，亭裡已經站著一個人——${famOf(m)}的${m.name}，手裡拿著一把傘。`],
+      choices: [
+        { label: "他把傘借給她", hint: "結下緣分", run() {
+          setThread(m, w, "met", "清明借傘"); diary(w, `清明踏青遇雨，${m.name}把傘借給了她。`); diary(m, `清明把傘借給了${famOf(w)}的${w.name}，傘沒有還回來。`);
+          return [`${m.name}把傘遞過去，說他自己冒雨走回去也不礙事。${w.name}問他住哪裡，好讓人把傘送回去。`, `他報了家門。傘後來一直沒送回去——${w.name}說，總得有個由頭再見一面。`]; } },
+        { label: "兩人在亭裡站到雨停", hint: "一面之緣", run() {
+          setThread(m, w, "glimpse", "清明避雨"); diary(m, `清明在涼亭裡避雨，與一位姑娘站到雨停。`);
+          return [`雨下了半個時辰。兩人各站一角，誰也沒開口，只聽雨打在亭頂上。`, `雨停時，${w.name}的丫鬟找來了。她走出亭子，回頭看了一眼。${m.name}到底沒問她是哪家的姑娘。`]; } },
+        { label: "她搶先一步跑回了馬車", hint: "", run() { return [`${w.name}在亭口停了一停，看見裡頭有個陌生男子，轉身就冒雨跑回了馬車。`, `回家換衣裳時，嬤嬤唸了她半天。她只覺得那人手裡的傘，顏色很好看。`]; } }
+      ]
+    };
+  }
+
+  // ---------- 上巳 ----------
+  function ssThread() {
+    const t = liveThreads(["met", "glimpse", "buried"]).find(t => free(P(t.a)) && free(P(t.b)));
+    if (!t) return null;
+    const m = P(t.a), w = P(t.b); use(m, w);
+    return {
+      title: "曲水", cast: [m, w],
+      body: [`三月初三，城南的溪邊擺了曲水宴，各家子弟沿著溪水席地而坐，女眷們在對岸臨水祓禊。`, `${w.name}把一枝桃花放進水裡。花順著水漂過去，在${m.name}面前打了個轉，停住了。`],
+      choices: [
+        { label: "他拾起桃花，隔水還禮", hint: "互贈信物", run() {
+          setThread(m, w, "token", "上巳拾花"); diary(m, `上巳曲水宴，拾起了${w.name}放進水裡的桃花。`); diary(w, `上巳那天，她放的桃花被${m.name}拾去了。`);
+          chron(`上巳曲水，${m.name}拾起${w.name}的桃花`, m, w);
+          return [`${m.name}把花拾起來，別在衣襟上，朝對岸拱了拱手。`, `第二天，${famOf(w)}的門房收到一個匣子，裡頭是那枝已經半乾的桃花，壓在一張寫了兩句詩的花箋底下。`]; } },
+        { label: "他看著花漂走", hint: "心事深埋", run() {
+          setThread(m, w, "buried", "上巳不語"); diary(m, `上巳曲水宴，看著${w.name}的桃花漂過，沒有伸手。`);
+          return [`${m.name}的手抬了一下，又放下了。桃花在他面前轉了兩轉，被水沖走了。`, `對岸的${w.name}低下頭，把剩下的花一枝一枝都放進了水裡。`]; } },
+        { label: "花被旁人搶先拾去", hint: "橫生枝節", run() {
+          const r = pick(living().filter(p => avail(p) && p.gender === "男" && free(p) && (age(p) ?? 0) >= 15 && (age(p) ?? 99) <= 30 && p.familyId !== w.familyId && !kin(p, w) && p !== emperorP()));
+          if (!r) { setThread(m, w, "token", "上巳拾花"); return [`一陣風把花吹回了${m.name}手邊，他只好拾起來。`]; }
+          use(r); setThread(r, w, "glimpse", "上巳拾花"); diary(m, `上巳曲水宴，${w.name}的桃花被${r.name}搶先拾去。`); chron(`上巳曲水，${r.name}拾走了${w.name}的桃花`, r, w);
+          return [`${m.name}還沒伸手，坐在下首的${famOf(r)}${r.name}已經笑著把花撈了起來，高聲問：「這是哪位姑娘的花？」`, `滿座都笑了。${w.name}紅著臉別過頭去，${m.name}那盞酒，一直到散席都沒喝。`]; } }
+      ]
+    };
+  }
+  function ssPoem() {
+    const pr = youthPair(); if (!pr) return null;
+    const [m, w] = pr; use(m, w);
+    const learned = ((m.study && m.study.learn) || 0) >= 40 || !!m.degree;
+    return {
+      title: "流觴", cast: [m, w],
+      body: [`上巳的曲水宴上，酒杯順水而下，停在誰面前，誰就得作詩，作不出來罰酒三杯。`, `杯子漂到${famOf(m)}的${m.name}面前，停住了。對岸的女眷裡，${famOf(w)}的${w.name}正好抬頭看過來。`],
+      choices: [
+        { label: "讓他當場作一首", hint: learned ? "他讀過書" : "他讀書不多", run() {
+          if (learned) { setThread(m, w, "met", "上巳作詩"); diary(m, `上巳曲水宴作了一首詩，滿座叫好。`); diary(w, `上巳那天，聽見${m.name}作的詩，記住了其中一句。`);
+            return [`${m.name}略想了想，張口就是八句，寫的是水，是桃花，末一句卻落在對岸。`, `滿座叫好。${w.name}低下頭，嘴唇動了動，像是在把那一句默記下來。`]; }
+          setThread(m, w, "glimpse", "上巳出醜"); diary(m, `上巳曲水宴，當眾作詩作不出來。`);
+          return [`${m.name}憋了半天，只憋出兩句，第二句還不押韻。滿座哄堂大笑。`, `對岸有個姑娘也笑了，笑完又覺得不好意思，拿扇子遮住了臉。${m.name}記住了那把扇子。`]; } },
+        { label: "他認罰，喝了三杯", hint: "", run() {
+          diary(m, `上巳曲水宴，認罰連喝三杯。`);
+          return [`${m.name}也不推辭，端起來連喝三杯，面不改色。`, `有人起鬨說他是故意的，好多喝幾杯。他笑笑，也不辯解。`]; } },
+        { label: "他把杯子推給對岸", hint: "結下緣分", run() {
+          setThread(m, w, "met", "上巳推杯"); diary(w, `上巳曲水宴，${m.name}把酒杯推到她這邊，她作了一首詩。`); chron(`上巳曲水，${w.name}代${m.name}作詩`, m, w);
+          return [`${m.name}笑著說自己不才，伸手把杯子往對岸一撥，杯子正好停在${w.name}跟前。`, `眾人都等著看笑話。${w.name}站起來，不慌不忙念了四句。對岸靜了一瞬，${m.name}第一個鼓起掌來。`]; } }
+      ]
+    };
+  }
+  function ssWives() {
+    // 同一位夫君的兩位妻妾，一起到水邊祓禊
+    const hs = shuffle(living().filter(p => avail(p) && p.gender === "男" && spouses(p).length >= 2));
+    for (const h of hs) {
+      const ws = shuffle(spouses(h).map(r => P(r.id)).filter(w => avail(w) && (age(w) ?? 0) >= 16));
+      if (ws.length < 2) continue;
+      const [a, b] = ws; use(a, b);
+      return {
+        title: "祓禊", cast: [a, b, h],
+        body: [`上巳，${h.name}府裡的女眷到水邊祓禊，洗去一冬的晦氣。`, `${a.name}和${b.name}並肩蹲在溪邊，一人手裡一隻紙船，船上寫著各自的心願。`],
+        choices: [
+          { label: "兩隻紙船一起漂遠", hint: "兩人好感各 +2", run() {
+            favBump(a, 2); favBump(b, 2); diary(a, `上巳與${b.name}在溪邊放紙船。`); diary(b, `上巳與${a.name}在溪邊放紙船。`);
+            return [`兩隻船擠在一起，晃晃悠悠漂遠了。${b.name}笑著說：「看，連船都要做伴。」`, `${a.name}也笑了。那天她們誰也沒問對方寫了什麼。`]; } },
+          { label: `${a.name}偷看了${b.name}的心願`, hint: "埋下心結", run() {
+            diary(a, `上巳偷看了${b.name}紙船上的心願。`); diary(b, `上巳放紙船，心願被${a.name}看去了，心中不快。`); chron(`上巳，${a.name}窺見${b.name}紙船上的心願`, a, b);
+            return [`${b.name}低頭寫字時，${a.name}瞥了一眼。只看見三個字，她就明白了。`, `${a.name}什麼也沒說。可從那天起，${b.name}總覺得她看自己的眼神，有哪裡不一樣了。`]; } },
+          { label: "紙船翻了", hint: "", run() {
+            diary(b, `上巳放的紙船翻在了水裡。`);
+            return [`${b.name}的紙船才放下去就翻了，船上的字被水泡開，一團模糊。`, `${a.name}把自己的船遞過去：「別放在心上，我的給你。」${b.name}接過來，沒有放，帶回了房裡。`]; } }
+        ]
+      };
+    }
+    return null;
+  }
+
+  // ---------- 端午 ----------
+  function dwBoat() {
+    // 兩家的子弟賽龍舟
+    const fams = shuffle(state.families.filter(f => living().some(p => p.familyId === f.id && p.gender === "男" && (age(p) ?? 0) >= 16 && (age(p) ?? 99) <= 32 && avail(p) && p !== emperorP())));
+    if (fams.length < 2) return null;
+    const [fa, fb] = fams;
+    const pickRower = f => shuffle(living().filter(p => p.familyId === f.id && p.gender === "男" && (age(p) ?? 0) >= 16 && (age(p) ?? 99) <= 32 && avail(p) && p !== emperorP()))[0];
+    const ra = pickRower(fa), rb = pickRower(fb); if (!ra || !rb) return null;
+    use(ra, rb);
+    return {
+      title: "龍舟", cast: [ra, rb],
+      body: [`五月初五，江邊人山人海。今年最後一場，是${famLabel(fa)}和${famLabel(fb)}的龍舟對賽。`, `${famLabel(fa)}的船頭站著${ra.name}，${famLabel(fb)}那邊擂鼓的是${rb.name}。兩條船一路咬著，誰也甩不開誰。`],
+      choices: [
+        { label: `${famLabel(fa)}奪標`, hint: `${famLabel(fa)}家聲 +2`, run() {
+          bumpF(fa, "prestige", 2); diary(ra, `端午龍舟奪標。`); diary(rb, `端午龍舟輸給了${famLabel(fa)}。`); chron(`端午龍舟，${famLabel(fa)}勝${famLabel(fb)}`, ra, rb);
+          return [`最後十丈，${ra.name}一聲號子，船頭往前一竄，先一步搶下了標旗。`, `江岸上叫好聲震天。${rb.name}把鼓槌一扔，跳進江裡游回了岸。`]; } },
+        { label: `${famLabel(fb)}奪標`, hint: `${famLabel(fb)}家聲 +2`, run() {
+          bumpF(fb, "prestige", 2); diary(rb, `端午龍舟奪標。`); diary(ra, `端午龍舟輸給了${famLabel(fb)}。`); chron(`端午龍舟，${famLabel(fb)}勝${famLabel(fa)}`, rb, ra);
+          return [`${rb.name}的鼓點越擂越急，最後一槌落下，${famLabel(fb)}的船頭剛好碰上了標旗。`, `${ra.name}站在船頭，盯著那面旗看了很久，說：「明年再來。」`]; } },
+        { label: "兩船相撞，有人落水", hint: "橫生枝節", run() {
+          const w = shuffle(living().filter(p => avail(p) && p.gender === "女" && free(p) && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 23 && p.familyId !== ra.familyId && !kin(p, ra) && !isConsort(p) && F(p.familyId) && p.role !== "附庸"))[0];
+          diary(ra, `端午龍舟相撞，落了水。`); chron(`端午龍舟，${famLabel(fa)}與${famLabel(fb)}的船相撞`, ra, rb);
+          if (!w) return [`最後一段，兩條船撞在一起，${ra.name}一頭栽進江裡，被${rb.name}伸手撈了上來。`, `兩家的人吵了半天，誰也說不清是誰先撞的。那一年的標旗，沒有人拿走。`];
+          use(w); setThread(ra, w, "glimpse", "端午落水");
+          return [`最後一段，兩條船撞在一起，${ra.name}一頭栽進江裡。`, `他游上岸時渾身濕透，一個姑娘遞過來一條帕子——是${famOf(w)}的${w.name}。他接過帕子，才想起來要道謝，人已經被家裡的嬤嬤拉走了。`]; } }
+      ]
+    };
+  }
+  function dwSachet() {
+    // 母親給年幼的孩子掛香囊、點雄黃
+    const ms = shuffle(living().filter(p => avail(p) && p.gender === "女" && kids(p).some(k => alive(k) && (age(k) ?? 99) >= 2 && (age(k) ?? 0) <= 9)));
+    const mo = ms[0]; if (!mo) return null;
+    const k = shuffle(kids(mo).filter(k => alive(k) && (age(k) ?? 99) >= 2 && (age(k) ?? 0) <= 9))[0];
+    use(mo, k);
+    return {
+      title: "香囊", cast: [mo, k],
+      body: [`端午一早，${mo.name}把艾草插上門楣，又拿出一個連夜縫好的香囊，要給${k.name}掛上。`, `${k.name}今年${age(k)}歲，正是坐不住的時候，扭來扭去不肯好好站著。`],
+      choices: [
+        { label: "蘸雄黃在額頭寫個「王」字", hint: "", run() {
+          diary(k, `${age(k)}歲端午，額頭被${mo.name}寫了一個「王」字。`);
+          return [`${mo.name}用指頭蘸了雄黃酒，在${k.name}額頭上寫了個「王」字，說這樣五毒不侵。`, `${k.name}照了一下銅鏡，高興得滿院子跑，見人就把額頭湊過去給人看。`]; } },
+        { label: `${k.name}偷喝了雄黃酒`, hint: "", run() {
+          diary(k, `${age(k)}歲端午偷喝雄黃酒，醉倒在廊下。`); diary(mo, `端午那天，${k.name}偷喝了雄黃酒，嚇了她一跳。`);
+          return [`一轉身的工夫，${k.name}就不見了。最後在廊下找到，抱著酒壺睡得正香，小臉紅得像個蘋果。`, `${mo.name}又氣又笑，守在床邊等${he(k)}醒。這件事，族裡的人笑了好幾年。`]; } },
+        { label: "香囊裡多縫了一道平安符", hint: "", run() {
+          diary(mo, `端午給${k.name}的香囊裡，悄悄縫進了一道平安符。`);
+          return [`香囊裡除了艾葉和雄黃，${mo.name}還悄悄縫進了一道平安符，是她前些日子去廟裡求的。`, `${k.name}不知道。那個香囊${he(k)}一直戴著，戴到繩子都磨斷了。`]; } }
+      ]
+    };
+  }
+  function dwRival() {
+    // 兩位妻妾都給夫君送了香囊
+    const hs = shuffle(living().filter(p => avail(p) && p.gender === "男" && spouses(p).filter(r => { const w = P(r.id); return w && (age(w) ?? 0) >= 18; }).length >= 2));
+    for (const h of hs) {
+      const ws = shuffle(spouses(h).map(r => P(r.id)).filter(w => avail(w) && (age(w) ?? 0) >= 18));
+      if (ws.length < 2) continue;
+      const [a, b] = ws; use(h, a, b);
+      return {
+        title: "兩個香囊", cast: [h, a, b],
+        body: [`端午這天，${h.name}的案頭上擺著兩個香囊。一個是${a.name}繡的，五毒圖樣，針腳細密；一個是${b.name}送的，裡頭裝的是她親手曬的艾草。`, `兩個香囊，他只能佩一個出門。`],
+        choices: [
+          { label: `佩${a.name}的`, hint: `${a.name} +4、${b.name} −3`, run() { favBump(a, 4); favBump(b, -3); diary(a, `端午，${h.name}佩了她繡的香囊。`); diary(b, `端午，${h.name}沒有佩她送的香囊，心中不快。`);
+            return [`${h.name}佩著${a.name}的香囊出了門。${a.name}站在廊下看著，眉眼彎彎的。`, `${b.name}那個，讓人收進了櫃子裡。`]; } },
+          { label: `佩${b.name}的`, hint: `${b.name} +4、${a.name} −3`, run() { favBump(b, 4); favBump(a, -3); diary(b, `端午，${h.name}佩了她送的香囊。`); diary(a, `端午，${h.name}沒有佩她繡的香囊，心中不快。`);
+            return [`${h.name}拿起${b.name}的香囊聞了聞，說這艾草的味道好，像小時候家裡的。`, `${a.name}聽說了，把剩下的絲線都收了起來。`]; } },
+          { label: "兩個都佩上", hint: "兩人各 +1", run() { favBump(a, 1); favBump(b, 1);
+            return [`${h.name}索性兩個都掛在腰上，走起路來叮叮噹噹。`, `同僚笑他，他也不惱，只說：「家裡給的，哪個都不能落下。」`]; } }
+        ]
+      };
+    }
+    return null;
+  }
+
+  // ---------- 重陽 ----------
+  function cyClimb() {
+    const olds = shuffle(living().filter(p => avail(p) && (age(p) ?? 0) >= 60));
+    for (const o of olds) {
+      const y = shuffle(living().filter(p => avail(p) && p.familyId === o.familyId && p.id !== o.id && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 35))[0];
+      if (!y) continue;
+      const f = F(o.familyId);
+      const away = living().find(p => p.id !== o.id && (p.parentIds || []).includes(o.id) && p.familyId !== o.familyId) || living().find(p => (o.childIds || []).includes(p.id) && isConsort(p));
+      use(o, y);
+      return {
+        title: "登高", cast: [o, y],
+        body: [`九月初九，${famLabel(f)}的人照例登高。${o.name}今年${age(o)}歲，執意要一起去。`, `山路走到一半，${o.name}已經喘得厲害，${y.name}在旁邊扶著。`],
+        choices: [
+          { label: `${y.name}背著${o.name}登頂`, hint: "", run() { diary(y, `重陽背著${o.name}登上了山頂。`); diary(o, `重陽，${y.name}背著他登了頂。`);
+            return [`${y.name}一彎腰，把${o.name}背了起來。${o.name}嘴上罵著胡鬧，手卻抓得很緊。`, `到了山頂，${o.name}看了很久，說：「上回站在這裡，還是我背著我爹。」`]; } },
+          { label: `${o.name}走到半山就停了`, hint: "", run() { diary(o, `重陽登高只到了半山。`);
+            return [`${o.name}在半山的亭子裡坐下，擺擺手說，看得見就好，你們上去吧。`, `${y.name}登頂時回頭看，${o.name}還坐在亭子裡，一直望著山頂這邊。下山時，${o.name}說：「明年，我還要來。」`]; } },
+          { label: "插茱萸時，數著少了一個人", hint: away ? "思念遠方的人" : "", run() {
+            if (away) { diary(o, `重陽登高插茱萸，想起了不在身邊的${away.name}。`); diary(away, `重陽那天，${o.name}在山頂唸起了她。`); chron(`重陽，${o.name}登高思念${away.name}`, o, away);
+              return [`山頂上，一人一枝茱萸插在髮間。分到最後，${o.name}手裡還剩一枝。`, `「${away.name}那一枝，」${o.name}說，「留著吧。」那枝茱萸，${o.name}帶回去插在了窗前的瓶子裡。`]; }
+            diary(o, `重陽登高插茱萸，數了兩遍人數。`);
+            return [`山頂上，${o.name}一個一個數著插茱萸的人，數了兩遍。`, `${y.name}問數什麼，${o.name}說：「數著，以後少了誰，就知道了。」`]; } }
+        ]
+      };
+    }
+    return null;
+  }
+  function cyAway() {
+    // 入宮或出嫁的女兒，母親重陽送菊花酒
+    const ds = shuffle(living().filter(p => avail(p) && p.gender === "女" && (age(p) ?? 0) >= 16 && (isConsort(p) || married(p)) && mother(p) && avail(mother(p))));
+    const d = ds[0]; if (!d) return null;
+    const mo = mother(d); use(d, mo);
+    const palace = isConsort(d);
+    return {
+      title: "菊花酒", cast: [mo, d],
+      body: [`重陽，${mo.name}照往年的方子釀了一罈菊花酒。往年這酒，是${d.name}陪著她一起封罈的。`, palace ? `如今${d.name}在宮裡，宮門深似海，一年也見不上一面。` : `如今${d.name}嫁了人，回一趟娘家也不容易。`],
+      choices: [
+        { label: palace ? "託人把酒送進宮" : "派人把酒送過去", hint: "", run() { diary(mo, `重陽給${d.name}送去一罈菊花酒。`); diary(d, `重陽收到${mo.name}送來的菊花酒。`); if (palace) favBump(d, 2);
+          return [palace ? `酒在宮門口查驗了三道，才送到${d.name}手上。` : `酒送到時，${d.name}正在院子裡賞菊。`, `${d.name}打開罈子聞了聞，說：「還是那個味道。」說完，讓人把罈子擺在了自己床頭。`]; } },
+        { label: "寫一封信，什麼也沒提", hint: "", run() { diary(mo, `重陽寫信給${d.name}，只說家裡一切都好。`);
+          return [`${mo.name}寫了一封信，說家裡一切都好，菊花開得很旺，叫她不要掛心。`, `信裡沒提那罈酒。酒留在${mo.name}房裡，一直沒有開封。`]; } },
+        { label: palace ? "求恩典，進宮見一面" : "親自上門去看她", hint: "記入年史", run() { diary(mo, `重陽${palace ? "進宮" : "上門"}探望${d.name}。`); diary(d, `重陽，${mo.name}${palace ? "進宮" : "上門"}來看她。`); chron(`重陽，${mo.name}${palace ? "進宮" : "上門"}探望${d.name}`, mo, d); if (palace) favBump(d, 3);
+          return [palace ? `恩典求下來了，只准半個時辰。母女倆隔著一張小几坐著，話沒說幾句，眼眶先紅了。` : `${mo.name}提著酒上門，${d.name}在門口看見她，愣了一下，跑過來一把抱住。`, `臨走時，${mo.name}只叮囑了一句：「別委屈自己。」`]; } }
+      ]
+    };
+  }
+
+  // ---------- 臘八 ----------
+  function lbPorridge() {
+    const fams = shuffle(state.families.filter(f => { const h = headF(f); return h && avail(h) && wealthF(f) >= 15; }));
+    const f = fams[0]; if (!f) return null;
+    const h = headF(f); use(h);
+    return {
+      title: "施粥", cast: [h],
+      body: [`臘月初八，天寒地凍。城門口聚了不少逃荒來的人，縮在牆根下烤火。`, `${famLabel(f)}的管家來問${h.name}：今年的臘八粥，是照舊在府門口擺幾鍋，還是多施一些？`],
+      choices: [
+        { label: "開倉，連施三天", hint: "財帛 −4、家聲 +3", run() { bumpF(f, "wealth", -4); bumpF(f, "prestige", 3); diary(h, `臘八開倉施粥三天。`); chron(`臘八，${famLabel(f)}開倉施粥三日`, h);
+          return [`粥棚從府門口一直搭到城門，一天熬二十鍋，排隊的人從早到晚沒斷過。`, `第三天收棚時，有個老婦人在${famLabel(f)}門口磕了三個頭才走。`]; } },
+        { label: "照舊擺幾鍋", hint: "家聲 +1", run() { bumpF(f, "prestige", 1);
+          return [`府門口照舊擺了五口大鍋，粥熬得稠稠的，一個時辰就分完了。`, `管家來報，說後頭還有好些人沒領到。${h.name}點了點頭，沒說什麼。`]; } },
+        { label: "今年不施了", hint: "家聲 −1", run() { bumpF(f, "prestige", -1); diary(h, `臘八那年沒有施粥。`);
+          return [`${h.name}說，今年家裡用度也緊，就免了吧。`, `那天傍晚，有人看見${famLabel(f)}的小姐偷偷從角門端了兩鍋粥出去。`]; } }
+      ]
+    };
+  }
+  function lbBowls() {
+    const hs = shuffle(living().filter(p => avail(p) && p.gender === "男" && spouses(p).filter(r => { const w = P(r.id); return w && (age(w) ?? 0) >= 18; }).length >= 2));
+    for (const h of hs) {
+      const ws = shuffle(spouses(h).map(r => P(r.id)).filter(w => avail(w) && (age(w) ?? 0) >= 18));
+      if (ws.length < 2) continue;
+      const [a, b] = ws; use(h, a, b);
+      return {
+        title: "兩碗粥", cast: [h, a, b],
+        body: [`臘八一早，${a.name}和${b.name}不約而同，都親手熬了一碗臘八粥送到${h.name}跟前。`, `${a.name}那碗放了桂圓紅棗，甜得膩人；${b.name}那碗清清淡淡，只多擱了一把蓮子。`],
+        choices: [
+          { label: `喝${a.name}那碗`, hint: `${a.name} +4、${b.name} −3`, run() { favBump(a, 4); favBump(b, -3); diary(b, `臘八熬的粥，${h.name}沒有喝。`);
+            return [`${h.name}端起${a.name}那碗，一口氣喝見了底。`, `${b.name}那碗擱在桌角，慢慢涼了。傍晚丫鬟收碗時，那碗還是滿的。`]; } },
+          { label: `喝${b.name}那碗`, hint: `${b.name} +4、${a.name} −3`, run() { favBump(b, 4); favBump(a, -3); diary(a, `臘八熬的粥，${h.name}沒有喝。`);
+            return [`${h.name}說近來胃口不好，吃不得太甜，端起了${b.name}那碗。`, `${a.name}笑著說無妨，回房後把剩下的桂圓全賞了丫鬟。`]; } },
+          { label: "兩碗都喝了", hint: "兩人各 +2", run() { favBump(a, 2); favBump(b, 2);
+            return [`${h.name}左手一碗、右手一碗，全喝了。喝完撐得坐不住，在院子裡走了好幾圈。`, `${a.name}和${b.name}站在廊下看著，對看了一眼，都忍不住笑了。`]; } }
+        ]
+      };
+    }
+    return null;
+  }
+  function lbKids() {
+    const ks = shuffle(living().filter(p => avail(p) && (age(p) ?? 99) >= 4 && (age(p) ?? 0) <= 10 && F(p.familyId)));
+    if (ks.length < 2) return null;
+    const a = ks[0], b = ks.find(k => k.familyId === a.familyId && k.id !== a.id) || null; if (!b) return null;
+    use(a, b);
+    return {
+      title: "數豆子", cast: [a, b],
+      body: [`臘八前一夜，${famLabel(F(a.familyId))}的廚房裡泡著八樣豆米。${a.name}和${b.name}蹲在灶邊，被嬤嬤叫來揀豆子。`, `揀著揀著，兩個人比起了誰揀得多。`],
+      choices: [
+        { label: `${a.name}贏了`, hint: "", run() { diary(a, `${age(a)}歲臘八前夜揀豆子贏了${b.name}。`); return [`${a.name}揀了滿滿一碗，${b.name}只揀了半碗，還混了好幾顆石子。`, `${b.name}不服氣，嚷著明年還要比。`]; } },
+        { label: "兩人吃了一半", hint: "", run() { diary(a, `臘八前夜，和${b.name}偷吃了一半的紅棗。`); return [`第二天熬粥時，廚娘發現紅棗少了一大半。`, `${a.name}和${b.name}站在一起挨罵，嘴角還沾著棗皮。`]; } },
+        { label: "揀完一起睡在灶邊", hint: "", run() { return [`豆子還沒揀完，兩個孩子就靠在一起，在暖烘烘的灶邊睡著了。`, `嬤嬤一手抱一個送回房，豆子是她自己熬夜揀完的。`]; } }
+      ]
+    };
+  }
+
   const SCRIPTS = {
     lantern: [[lanternLost, lanternReunion, lanternMeet], [lanternMeet, lanternChild]],
+    qingming: [[qmGrave, qmAncestors], [qmRain, qmAncestors, qmGrave]],
+    shangsi: [[ssThread, ssPoem], [ssWives, ssPoem]],
+    duanwu: [[dwBoat, dwSachet], [dwRival, dwSachet]],
+    chongyang: [[cyClimb, cyAway], [cyAway, cyClimb]],
+    laba: [[lbPorridge, lbBowls], [lbBowls, lbKids]],
     qixi: [[qixiThread, qixiSisters], [qixiWife, qixiSisters]],
     moon: [[moonAbsent, moonPoem], [moonPalace, moonPoem]],
     eve: [[eveSeating, eveElder], [eveElder, eveSeating]]
   };
   const QUIET = {
     lantern: "這一年的燈市格外熱鬧，只是各家都閉門過節，沒有什麼故事。",
+    qingming: "清明細雨，各家都去上了墳，無事。",
+    shangsi: "上巳，溪邊的桃花開得正好，各家女眷祓禊而歸。",
+    duanwu: "端午，家家門上插了艾草，江上的龍舟賽了一整天。",
+    chongyang: "重陽，滿城的人都去登高了，天下無事。",
+    laba: "臘八，各家熬了粥，年味漸漸近了。",
     qixi: "七夕夜，各家院中都擺了瓜果，月色很好，天下無事。",
     moon: "中秋夜，天下各家各自團圓。",
     eve: "除夕夜，爆竹聲從城東響到城西。這一年，就這樣過去了。"
@@ -590,7 +938,7 @@
       <div class="h-opts"><button data-h-close>好</button></div>`);
   }
 
-  function box(html) { document.getElementById("gameBox").innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; document.getElementById("gameSheet").classList.add("on"); }
+  function box(html) { const el = document.getElementById("gameBox"); el.innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; try { window.zongzuLinkNames && window.zongzuLinkNames(el); } catch (e) {} document.getElementById("gameSheet").classList.add("on"); }
 
   document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("gameSheet").addEventListener("click", e => {

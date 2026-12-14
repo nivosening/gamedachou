@@ -496,7 +496,15 @@
     girls.slice(0, 2).forEach(w => H.push({ k: "議親", text: `${famLabel(F(w.familyId))}的${w.name}已${age(w)}歲，仍待字閨中。`, btn: "送入議親室", act: "match", id: w.id }));
     return H;
   }
-  let showAllHooks = false, showAllRank = false, showAllChron = false;
+  let showAllHooks = false, showAllRank = false, showAllChron = false, chronFilter = "all";
+  // 今年看點：句中的人名可點開名帖
+  function hookText(h) {
+    let t = esc(h.text);
+    const p0 = h.act === "fam" || h.act === "sel" || !h.id ? null : P(h.id);
+    const ps = [p0, p0 && h.act === "wedding" ? fiance(p0) : null].filter(Boolean);
+    ps.forEach(p => { t = t.split(esc(p.name)).join(`<button class="g-pn" data-cr-p="${p.id}">${esc(p.name)}</button>`); });
+    return t;
+  }
   // ---------- 天下大事記 ----------
   // 同一年依記錄先後倒排（最新的在最上面）；出生寫出父母與日期，人名可點開名帖修改。
   const CR_KIND = { marriage: "婚事", appoint: "名位", preg: "有喜", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
@@ -513,11 +521,27 @@
       const y = r.marryYear != null ? Number(r.marryYear) : (r.year != null ? Number(r.year) : null);
       if (y != null && !Number.isNaN(y) && y !== c.year) { c.year = y; changed = true; }
     }
+    // 快速新增配偶時年份留空的婚事：之後在名帖補上年份，就補記進大事記
+    const VERB = { 妾: "納妾", 側室: "納妾", 平妻: "娶平妻", 入贅: "入贅", 繼室: "續娶" };
+    state.persons.forEach(a => (a.spouseRelations || []).forEach(r => {
+      if (!r.chronPending || a.gender !== "男") return;
+      const b = P(r.id); if (!b) { delete r.chronPending; return; }
+      const y = r.marryYear != null ? Number(r.marryYear) : null; if (y == null || Number.isNaN(y)) return;
+      ch.push({ year: y, kind: "event", eventKind: "marriage", decision: `${VERB[r.type] || "成婚"}：${a.name} × ${b.name}`, actors: { person1Id: a.id, person2Id: b.id } });
+      delete r.chronPending; const rb = (b.spouseRelations || []).find(x => x.id === a.id); if (rb) delete rb.chronPending; changed = true;
+    }));
     if (changed) { try { saveState(); } catch (e) {} }
   }
   function chronHtml() {
     syncMarriages();
-    const all = (state.chronicle || []).map((c, i) => ({ c, i })).sort((a, b) => b.c.year - a.c.year || b.i - a.i);
+    const kindOf = c => c.kind === "birth" ? "birth" : c.kind === "death" ? "death" : (c.eventKind || "other");
+    const every = (state.chronicle || []).map((c, i) => ({ c, i }));
+    const cnt = {}; every.forEach(({ c }) => { const k = kindOf(c); cnt[k] = (cnt[k] || 0) + 1; });
+    const NAMES = Object.assign({ birth: "誕生", death: "辭世", other: "其他" }, CR_KIND);
+    const keys = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+    if (chronFilter !== "all" && !cnt[chronFilter]) chronFilter = "all";
+    const bar = `<div class="g-crf"><button data-cr-f="all" class="${chronFilter === "all" ? "on" : ""}">全部 ${every.length}</button>${keys.map(k => `<button data-cr-f="${k}" class="${chronFilter === k ? "on" : ""}">${esc(NAMES[k] || k)} ${cnt[k]}</button>`).join("")}</div>`;
+    const all = every.filter(({ c }) => chronFilter === "all" || kindOf(c) === chronFilter).sort((a, b) => b.c.year - a.c.year || b.i - a.i);
     const list = showAllChron ? all.slice(0, 120) : all.slice(0, 10);
     const pb = (id, fb) => { const p = P(id); return p ? `<button class="g-pn" data-cr-p="${p.id}">${esc(p.name)}</button>` : esc(fb || "不詳"); };
     const rows = list.map(({ c }) => {
@@ -537,7 +561,7 @@
       }
       return `<div class="g-cr"><span>${c.year}${k ? `<i class="g-crk">${k}</i>` : ""}</span><p>${body}</p></div>`;
     }).join("");
-    return (rows || `<p class="hint">尚無紀錄。</p>`) + (all.length > 10 ? `<button class="g-more" id="gMoreChron">${showAllChron ? "收起" : `看全部 ${all.length} 件`}</button>` : "");
+    return bar + (rows || `<p class="hint">尚無紀錄。</p>`) + (all.length > 10 ? `<button class="g-more" id="gMoreChron">${showAllChron ? "收起" : `看全部 ${all.length} 件`}</button>` : "");
   }
   function renderGame() {
     const box = document.getElementById("gameView"); if (!box) return;
@@ -568,7 +592,7 @@
       ${(() => {
         const ORDER = ["選秀", "後宮", "婚事", "娶妻", "議親", "科舉", "家計"], NAME = { 選秀: "選秀", 後宮: "後宮之事", 婚事: "婚事", 娶妻: "各家娶妻", 議親: "待嫁閨秀", 科舉: "科舉", 家計: "家計" };
         const ks = [...new Set(H.map(h => h.k))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
-        return ks.map(k => `<div class="g-grp"><div class="g-gk">${NAME[k] || k}</div>${H.filter(h => h.k === k).map(h => `<div class="g-hk"><p>${esc(h.text)}</p><button data-hook="${h.act}" data-id="${h.id || ""}">${h.btn} ›</button></div>`).join("")}</div>`).join("");
+        return ks.map(k => `<div class="g-grp"><div class="g-gk">${NAME[k] || k}</div>${H.filter(h => h.k === k).map(h => `<div class="g-hk"><p>${hookText(h)}</p><button data-hook="${h.act}" data-id="${h.id || ""}">${h.btn} ›</button></div>`).join("")}</div>`).join("");
       })() || `<p class="hint">今年暫無大事。到族譜點人物，可以為他娶妻、納妾，或送女入宮。</p>`}
     </section>
     ${cur ? `<section class="g-home">
@@ -626,7 +650,7 @@
   }
 
   // ---------- 視窗 ----------
-  function gameBox(html) { document.getElementById("gameBox").innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; document.getElementById("gameSheet").classList.add("on"); }
+  function gameBox(html) { const el = document.getElementById("gameBox"); el.innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; try { window.zongzuLinkNames && window.zongzuLinkNames(el); } catch (e) {} document.getElementById("gameSheet").classList.add("on"); }
   function closeGame() { document.getElementById("gameSheet").classList.remove("on"); }
   function refresh() { if (window.zongzuRedraw) window.zongzuRedraw(); renderGame(); }
 
@@ -643,6 +667,7 @@
     document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "game") { try { renderGame(); } catch (err) {} } });
     document.getElementById("gameView").addEventListener("click", e => {
       const gp = e.target.closest("[data-g-pres]"); if (gp) return openPres(F(gp.dataset.gPres));
+      const cf = e.target.closest("[data-cr-f]"); if (cf) { chronFilter = cf.dataset.crF; showAllChron = false; renderGame(); return; }
       const cp = e.target.closest("[data-cr-p]"); if (cp) { if (window.zongzuSelect) window.zongzuSelect(Number(cp.dataset.crP)); return; }
       const h = e.target.closest("[data-hook]");
       if (h) {
