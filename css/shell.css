@@ -614,3 +614,53 @@ body:has(.sh-sheet.on), body:has(.sh-psheet.on) { overflow: hidden; }
 .hp-bed i { font-style: normal; font-size: 12px; color: var(--k3); margin-left: 8px; }
 .hp-bed i.hp-hit { color: var(--r); }
 .hp-row .g-pn { align-self: flex-start; text-align: left; font-size: 16px; }
+/* 後宮：管事推薦、人物連結 */
+.h-rec { margin: 14px 0 18px; border-top: 1px solid var(--k); }
+.h-recrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ln); }
+.h-recrow b { display: flex; align-items: baseline; gap: 8px; font-size: 16px; }
+.h-recrow small { font-weight: 400; font-size: 12px; color: var(--k3); }
+.h-recrow p { margin: 2px 0 0; font-size: 14px; color: var(--k2); }
+.h-recrow .h-btn { white-space: nowrap; }
+.h-lordlink { margin-left: 12px; font-size: 13px; font-weight: 400; }
+.hp-del { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--k3); }
+.hp-del.on { color: var(--r); font-weight: 700; text-decoration-color: var(--r); }
+/* 天下大事記分類 */
+.g-crf { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--ln); }
+.g-crf button { background: none; border: 0; padding: 6px 0; font-size: 14px; color: var(--k3); border-bottom: 2px solid transparent; }
+.g-crf button.on { color: var(--k); font-weight: 700; border-bottom-color: var(--r); }
+.g-hk p .g-pn { font-weight: 700; }
+
+/* ===== 人名連結：只有底線，不做方框（蓋過各區塊的按鈕樣式） ===== */
+button.g-pn, .g-hk button.g-pn, .h-opts button.g-pn, .h-recrow button.g-pn, .h-yrow button.g-pn {
+  display: inline; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  padding: 0 !important; margin: 0; min-height: 0; color: inherit !important; font: inherit; letter-spacing: inherit;
+  text-decoration: underline; text-decoration-color: var(--ln); text-underline-offset: 4px; cursor: pointer; transform: none !important;
+}
+button.g-pn:hover { color: var(--r) !important; text-decoration-color: var(--r); }
+.h-nameh { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+
+/* ===== 統一的動作按鈕：比照議親室（米色紙底、墨框、右下細影，滑過反白） ===== */
+.h-btn, .h-namebtn, .g-hk button:not(.g-pn), .fe-bar button:not(.fe-link), .qa-name button, .g-more, .h-recrow .h-btn, .cp-row .h-btn, .hp-tabs + .hp-body .g-more {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 7px 14px; border: 1px solid var(--k) !important; border-radius: 3px; background: var(--p) !important; color: var(--k) !important;
+  font-family: inherit; font-size: 14px; font-weight: 400; letter-spacing: .1em; line-height: 1.4; white-space: nowrap; cursor: pointer;
+  box-shadow: 1px 1px 0 0 var(--k2); transition: all .15s ease;
+}
+.h-btn:hover, .h-namebtn:hover, .g-hk button:not(.g-pn):hover, .fe-bar button:not(.fe-link):hover, .qa-name button:hover, .g-more:hover {
+  background: var(--k) !important; color: var(--p) !important; transform: translate(1px, 1px); box-shadow: none;
+}
+.h-btn[disabled], .h-btn[disabled]:hover { opacity: .45; background: var(--p) !important; color: var(--k) !important; transform: none; box-shadow: 1px 1px 0 0 var(--k2); cursor: default; }
+.h-btn span { letter-spacing: 0; }
+.h-btn:hover span { color: var(--p) !important; }
+.h-namebtn { font-size: 12px; padding: 4px 10px; align-self: center; }
+.fe-bar.on button:not(.fe-link) { border-color: var(--r) !important; color: var(--r) !important; box-shadow: 1px 1px 0 0 var(--r); }
+.fe-bar.on button:not(.fe-link):hover { background: var(--r) !important; color: var(--p) !important; }
+#gameBox .h-namebtn, #haremView .h-namebtn { font-size: 13px !important; font-weight: 400 !important; padding: 4px 12px !important; line-height: 1.4; letter-spacing: .1em; }
+.h-lordlink { margin-left: 12px; vertical-align: middle; }
+
+#gameBox .bn-alts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+#gameBox .bn-alts button { flex: 0 0 auto; }
+#gameBox .bn-alts button { padding: 6px 12px; }
+#sceneBack { position: fixed; right: 16px; bottom: calc(var(--navh, 60px) + 16px + env(safe-area-inset-bottom)); z-index: 75; font: inherit; font-size: 15px; letter-spacing: .1em; padding: 10px 18px; background: var(--k, #2A241D); color: var(--p, #F4EFE6); border: 0; box-shadow: 1px 1px 0 rgba(0,0,0,.25); }
+#sceneBack[hidden] { display: none; }
+#gameBox p button.g-pn, #gameBox h3 button.g-pn { font: inherit; color: inherit; }
