@@ -120,14 +120,14 @@
       .map(f => `<option value="${f.id}"${f.id === sp.famId ? " selected" : ""}>${esc(famLabel(f))}・${esc(f.standing || "尋常人家")}${f.id === p.familyId ? "（同族）" : ""}</option>`).join("");
     box(`<div class="h-k">快速新增配偶</div><h3>${esc(p.name)}</h3>
       <div class="qa-form">
-        <label class="qa-row qa-stack"><span class="qa-l">出身家族</span><select id="spFam">${opts}</select></label>
+        <div class="qa-row qa-stack"><span class="qa-l">出身家族</span><select id="spFam">${opts}</select></div>
         <div class="qa-row"><span class="qa-l">名分</span>
           <div class="qa-seg">${typesFor(p).map(t => `<button type="button" data-sp-t="${t}" class="${sp.type === t ? "on" : ""}">${p.gender === "女" ? (t === "婚配" ? "出嫁" : "招贅") : t === "婚配" ? "正室" : t}</button>`).join("")}</div></div>
         <label class="qa-row"><span class="qa-l">姓名</span>
           <span class="qa-name"><input id="spName" type="text" value="${esc(sp.name)}" autocomplete="off"><button type="button" data-sp-re>換一批</button></span></label>
-        <div class="qa-alts">${sp.list.map(n => `<button type="button" data-sp-pick="${esc(n)}" class="${n === sp.name ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
+        <div class="qa-alts" id="spAlts">${altsHtml()}</div>
         <label class="qa-row"><span class="qa-l">年齡或出生年</span><input id="spAge" type="text" inputmode="numeric" value="${esc(sp.age)}"></label>
-        <label class="qa-row"><span class="qa-l">成婚年份</span><input id="spYear" type="text" inputmode="numeric" value="${esc(sp.year)}"></label>
+        <label class="qa-row"><span class="qa-l">成婚年份</span><input id="spYear" type="text" inputmode="numeric" value="${esc(sp.year)}" placeholder="可留空"></label>
         <p class="hint" id="spLine">${esc(spouseLine())}名字可點選替換或直接修改。</p>
       </div>
       <div class="h-opts"><button data-sp-ok>確定結親</button><button data-sp-x class="g-sub">取消</button></div>`);
@@ -139,6 +139,9 @@
     const role = { 婚配: "正室", 繼室: "繼室", 平妻: "平妻", 妾: "妾" }[sp.type] || sp.type;
     return `${fam}的${nm}${sp.type === "妾" ? "入門" : "嫁入"}，為${p.name}之${role}。`;
   }
+  function altsHtml() { return sp.list.map(n => `<button type="button" data-sp-pick="${esc(n)}" class="${n === sp.name ? "on" : ""}">${esc(n)}</button>`).join(""); }
+  // 換家族時只更新名字與說明，不重畫整個視窗（家族篩選框打字時才不會被清掉）
+  function refreshSpNames() { const a = document.getElementById("spAlts"), n = document.getElementById("spName"); if (a) a.innerHTML = altsHtml(); if (n) n.value = sp.name; refreshSpLine(); }
   function refreshSpLine() { const el = document.getElementById("spLine"); if (el && sp) el.textContent = spouseLine() + "名字可點選替換或直接修改。"; }
   function keepSpInputs() { sp.age = document.getElementById("spAge").value; sp.year = document.getElementById("spYear").value; sp.name = document.getElementById("spName").value; }
   function commitSpouse() {
@@ -147,19 +150,20 @@
     if (!name) { advisorSay("請先取個名字。"); return; }
     let ageIn = (sp.age || "").trim(); const n = Number(ageIn);
     if (ageIn !== "" && !Number.isNaN(n) && n >= 0 && n < 150) ageIn = String(Y() - Math.round(n));
-    const my = Number(sp.year); const marryYear = Number.isNaN(my) || !sp.year.trim() ? Y() : Math.round(my);
+    // 成婚年份可留空（不詳）；留空時不寫進大事記
+    const yv = (sp.year || "").trim(), my = Number(yv); const marryYear = yv === "" || Number.isNaN(my) ? null : Math.round(my);
     const keep = state.childModeParentId; state.childModeParentId = null;
     const w = addPerson({ name, ageOrBirthInput: ageIn, gender: sp.gender, role: "內眷（內郎）", familyId: sp.famId, occupation: "", residence: p.residence || "", notes: "" });
     state.childModeParentId = keep;
     if (!w) return;
     [[p, w], [w, p]].forEach(([x, y]) => {
       x.spouseIds = x.spouseIds || []; if (!x.spouseIds.includes(y.id)) x.spouseIds.push(y.id);
-      x.spouseRelations = x.spouseRelations || []; x.spouseRelations.push({ id: y.id, type: sp.type, marryYear, matchStage: "已婚" });
+      x.spouseRelations = x.spouseRelations || []; x.spouseRelations.push(Object.assign({ id: y.id, type: sp.type, marryYear, matchStage: "已婚" }, marryYear == null ? { chronPending: true } : {}));
     });
     try { normalizeRelations(); } catch (e) {}
     const man = p.gender === "女" ? w : p, wo = man === p ? w : p;
     const verb = sp.type === "妾" ? "納妾" : sp.type === "平妻" ? "娶平妻" : sp.type === "入贅" ? "入贅" : sp.type === "繼室" ? "續娶" : "成婚";
-    try { (state.chronicle = state.chronicle || []).push({ year: marryYear, kind: "event", eventKind: "marriage", decision: `${verb}：${man.name} × ${wo.name}`, actors: { person1Id: man.id, person2Id: wo.id } }); } catch (e) {}
+    if (marryYear != null) try { (state.chronicle = state.chronicle || []).push({ year: marryYear, kind: "event", eventKind: "marriage", decision: `${verb}：${man.name} × ${wo.name}`, actors: { person1Id: man.id, person2Id: wo.id } }); } catch (e) {}
     state.selectedPersonId = p.id; state.selectedFamilyId = p.familyId || null;
     saveState();
     try { renderFamilies(); renderFamilyDetail(); renderPersonDetail(); } catch (e) {}
@@ -202,7 +206,7 @@
       if (e.target.closest("[data-qa-x]")) { qa = null; sheet.classList.remove("on"); }
     });
     sheet.addEventListener("change", e => {
-      if (sp && e.target.id === "spFam") { keepSpInputs(); const old = F(sp.famId); sp.famId = Number(e.target.value); if (!old || (sp.name || "").indexOf(old.name) === 0) { sp.list = spouseNames(sp.famId, sp.gender, 5); sp.name = sp.list[0]; } drawSpouse(); }
+      if (sp && e.target.id === "spFam") { keepSpInputs(); const v = Number(e.target.value); if (!v || v === sp.famId) return; const old = F(sp.famId); sp.famId = v; if (!old || (sp.name || "").indexOf(old.name) === 0) { sp.list = spouseNames(sp.famId, sp.gender, 5); sp.name = sp.list[0]; } refreshSpNames(); }
       if (qa && e.target.id === "qaMate") { qa.mateId = e.target.value; qa.age = document.getElementById("qaAge").value; qa.list = gen(); qa.name = qa.list[0]; draw(); }
     });
     sheet.addEventListener("input", e => { if (sp && e.target.id === "spName") { sp.name = e.target.value; refreshSpLine(); } });

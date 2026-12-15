@@ -814,7 +814,7 @@ function renderFamilyDetail() {
       const paHtml = parents.length
         ? parents.map(pa => {
             const ag = getAge(pa);
-            const label = pa.gender === "男" ? "父" : (pa.gender === "女" ? "母" : "父/母");
+            const label = parentLabel(p, pa);
             const meta = [];
             if (ag != null) meta.push(`${ag} 歲`);
             if (pa.deceased) meta.push("已逝");
@@ -879,7 +879,7 @@ function openFamilyEditForm(familyId) {
   formBox.className = "detail-section";
   formBox.style.marginTop = "10px";
   formBox.style.padding = "10px";
-  formBox.style.border = "1px dashed #b8a989";
+  formBox.style.border = "1px dashed var(--c-b8a989, #b8a989)";
   formBox.style.borderRadius = "6px";
 
   formBox.innerHTML = `

@@ -234,7 +234,7 @@ function openTerritoryModal(regionId, oldName) {
         </select>
       </label>
       ${isEdit
-        ? `<p class="hint" style="color:#8a7656; font-size:0.85em;">改名後,所有以此據點為主據點的家族會自動連動更新。</p>`
+        ? `<p class="hint" style="color:var(--c-8a7656, #8a7656); font-size:0.85em;">改名後,所有以此據點為主據點的家族會自動連動更新。</p>`
         : ""}
     `,
     () => {
@@ -305,8 +305,8 @@ function openFamilyModal(regionId, familyId) {
         <textarea id="fld-fam-notes" rows="4">${escHtml(f ? (f.notes || "") : "")}</textarea>
       </label>
       ${isEdit
-        ? `<p class="hint" style="color:#8a7656; font-size:0.85em;">注意:改姓氏不會連動更改成員姓名,出身／門第請回首頁補。</p>`
-        : `<p class="hint" style="color:#8a7656; font-size:0.85em;">新增後,出身／門第請回首頁的「家族詳情」補。</p>`}
+        ? `<p class="hint" style="color:var(--c-8a7656, #8a7656); font-size:0.85em;">注意:改姓氏不會連動更改成員姓名,出身／門第請回首頁補。</p>`
+        : `<p class="hint" style="color:var(--c-8a7656, #8a7656); font-size:0.85em;">新增後,出身／門第請回首頁的「家族詳情」補。</p>`}
     `,
     () => {
       const name     = document.getElementById("fld-fam-name").value.trim();

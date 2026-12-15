@@ -883,6 +883,8 @@
     used.clear();
     const scenes = [];
     SCRIPTS[key].forEach(slot => { for (const fn of slot) { let sc = null; try { sc = fn(); } catch (e) { console.error(e); } if (sc) { scenes.push(sc); break; } } });
+    // 18禁劇情打開時，多演一段（adult.js）
+    if (window.ZONGZU_ADULT) { const ex = window.ZONGZU_ADULT.festScene(key, { living, spouses, P, age, avail, use, diary, favBump, chron, isConsort, shuffle }); if (ex) scenes.push(ex); }
     run = { fest, scenes, idx: 0, notes: [] };
     if (!scenes.length) return finale();
     showScene();

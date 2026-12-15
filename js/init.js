@@ -220,7 +220,7 @@ function openParentSelectDialog(child, parent, spouseList) {
     const b = document.createElement("button");
     b.innerText = sp.name;
     b.style.padding = "6px 10px";
-    b.style.border = "1px solid #444";
+    b.style.border = "1px solid var(--c-444444, #444)";
     b.style.borderRadius = "6px";
     b.onclick = () => confirmSecondParent(child.id, parent.id, sp.id);
     btns.appendChild(b);
@@ -230,7 +230,7 @@ function openParentSelectDialog(child, parent, spouseList) {
   const none = document.createElement("button");
   none.innerText = "無（不詳）";
   none.style.padding = "6px 10px";
-  none.style.border = "1px solid #444";
+  none.style.border = "1px solid var(--c-444444, #444)";
   none.style.borderRadius = "6px";
   none.onclick = () => confirmSecondParent(child.id, parent.id, null);
   btns.appendChild(none);

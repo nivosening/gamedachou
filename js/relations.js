@@ -77,3 +77,21 @@ function linkParentChild(parent, child, opts) {
   return true;
 }
 
+
+
+// 父母欄的稱呼：外遇所生的孩子會同時記名義上的父親（母親的丈夫）與生父。
+// 跟母親有婚姻的那位稱「名義父」，另一位（或人物資料 secretFather 指定的那位）稱「生父」。
+function parentLabel(child, pa) {
+  if (!pa) return "";
+  if (pa.gender === "女") return "母";
+  if (pa.gender !== "男") return "父／母";
+  const ps = (child.parentIds || []).map(id => state.persons.find(x => x.id === id)).filter(Boolean);
+  const dads = ps.filter(x => x.gender === "男");
+  if (child.secretFather === pa.id && dads.length >= 2) return "生父";
+  if (dads.length < 2) return "父";
+  const mom = ps.find(x => x.gender === "女");
+  const wedTo = x => !!mom && [[x, mom], [mom, x]].some(([a, b]) => (a.spouseRelations || []).some(r => r.id === b.id && r.type !== "訂婚" && !r.dissolved));
+  const nominal = child.secretFather ? dads.find(d => d.id !== child.secretFather) : dads.find(wedTo);
+  if (!nominal) return "父";
+  return pa.id === nominal.id ? "名義父" : "生父";
+}

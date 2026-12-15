@@ -372,6 +372,7 @@ function positionCardHtml(p) {
           <span class="dz-ps-position">${_dzEsc(p.position)}</span>
           ${p.system ? `<span class="dz-ps-system">${_dzEsc(p.system)}</span>` : ''}
           ${p.rank ? `<span class="dz-ps-rank">${_dzEsc(p.rank)}</span>` : ''}
+          ${window.zongzuSalary ? (() => { const L = window.zongzuSalary.label(p); return `<span class="dz-ps-pay">${_dzEsc(L.pay)}${L.note ? `<i>${_dzEsc(L.note)}</i>` : ""}</span>`; })() : ''}
           ${occupantNames ? `<span class="dz-ps-occupants">▪ ${occupantNames}</span>` : ''}
         </div>
         <div class="dz-ps-status">
@@ -560,6 +561,7 @@ function openAppointDialog(positionId, slotIndex, replacePersonId = null) {
     <div class="dz-dlg-pos">
       <strong>${_dzEsc(pos.position)}</strong>
       <span>${_dzEsc(pos.system || '')}${pos.rank ? ' ｜ ' + _dzEsc(pos.rank) : ''}</span>
+      ${window.zongzuSalary ? (() => { const L = window.zongzuSalary.label(pos); return `<span>俸祿：${_dzEsc(L.pay)}${L.note ? "（" + _dzEsc(L.note) + "）" : ""}</span>`; })() : ''}
       <span>${slotIndex !== null && slotIndex !== undefined ? `第 ${slotIndex + 1} 席` : '新增席位'}</span>
     </div>
   `;
@@ -829,10 +831,10 @@ function openPersonAppointDialog(person) {
     style.textContent = `
       .person-appt-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;}
       .person-appt-modal .pam-bg{position:absolute;inset:0;background:rgba(0,0,0,.5);}
-      .person-appt-modal .pam-content{position:relative;background:#f6efd9;border:2px solid #6b5530;padding:1.4rem;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;font-family:"Noto Serif TC",serif;}
-      .person-appt-modal .pam-title{font-size:1.2rem;color:#8b2a1f;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid rgba(107,85,48,.3);letter-spacing:.15em;}
-      .person-appt-modal .pam-label{display:block;margin-bottom:.7rem;font-size:.82rem;color:#6a5940;letter-spacing:.1em;}
-      .person-appt-modal .pam-select,.person-appt-modal .pam-input{display:block;width:100%;margin-top:.2rem;padding:.45rem .6rem;border:1px solid rgba(107,85,48,.3);background:#ede3cc;font-family:inherit;font-size:.92rem;color:#1a1410;}
+      .person-appt-modal .pam-content{position:relative;background:var(--c-f6efd9, #f6efd9);border:2px solid var(--c-6b5530, #6b5530);padding:1.4rem;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;font-family:"Noto Serif TC",serif;}
+      .person-appt-modal .pam-title{font-size:1.2rem;color:var(--c-8b2a1f, #8b2a1f);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid rgba(107,85,48,.3);letter-spacing:.15em;}
+      .person-appt-modal .pam-label{display:block;margin-bottom:.7rem;font-size:.82rem;color:var(--c-6a5940, #6a5940);letter-spacing:.1em;}
+      .person-appt-modal .pam-select,.person-appt-modal .pam-input{display:block;width:100%;margin-top:.2rem;padding:.45rem .6rem;border:1px solid rgba(107,85,48,.3);background:var(--c-ede3cc, #ede3cc);font-family:inherit;font-size:.92rem;color:var(--c-1a1410, #1a1410);}
       .person-appt-modal .pam-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.8rem;padding-top:.7rem;border-top:1px solid rgba(107,85,48,.2);}
     `;
     document.head.appendChild(style);

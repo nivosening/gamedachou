@@ -44,6 +44,7 @@
     ["年齡", "可定親：12 歲起。入宮、選秀：16 歲起，16–17 歲冊封者列入「年幼妃嬪」學習禮儀。可娶妻、出嫁、納妾、同房：18 歲起。未滿十八的妃嬪只能賞賜母家。"],
     ["後宮每月同房次數", "皇后 8・皇貴妃 6・貴妃 6・妃 5・嬪 4・貴人 4・美人 3・常在 2・答應 2・官女子 1。一般家族：正室與繼室 8、平妻 6、妾室 3。"],
     ["受孕與生育", "每位女子有固定週期，可受孕日前後四天；懷胎約九個月，太醫在一個月後診出。產後調養四十天。生下的孩子歸父親家族，按輩分取名。"],
+    ["俸祿", "有現任職務者，每月初一發放俸祿。因婚姻得來的名分（后妃、王妃、側妃、侯府妻妾、太后、儲妃等）俸祿夫家、娘家各半；女官、朝官、軍職、書院等自己的差事，歸本人家族。財帛只入整數，不足 1 的零頭累計到下個月；發放時會列出每家這次的俸祿、入帳多少、留下多少零頭。一年合計：一品 3、二品 2.4、三品 1.8、四品 1.5、五品 1.2、六品 0.9、七品 0.75、八品 0.6、九品 0.45，從品略少；不入品的名分依等第換算（例如皇后 3、妃 2.4、侯府主君 2.4、禁軍 0.9），皇帝本人不支俸。按「過一年」時補發剩下的月份。"],
     ["好感", "同房、談心、探望子女、賞賜會提高好感；連日往同一處增加減半；冷落太久或見旁人專寵會下降。"],
     ["書院與科舉", "6 至 20 歲可入學，每年束脩財帛 1。入學時學識：書香世家、皇室貴族 15–22，其他門第 5–12；之後每年 +6 到 +12（書香世家再 +2）。童試每年舉行（秀才）；鄉試、會試三年一次（舉人、進士），同年進士中學識最高且達 88 者為狀元。24 歲離院；不論男女，成婚即離開書院，除非成婚時選擇特許留院（已婚者入學也須特許）。學識、功名可在名帖上手動調整。皇室貴族的子女滿六歲不分男女自動入書院；書香世家、名門望族的男子滿六歲自動入書院（付得起束脩時）。書香、名門家中 6–15 歲男子未在書院，每人家聲 −1；女子在書院，每人家聲 +1。"],
     ["選秀與入宮", "選秀每三年一次，也可隨時把適齡女子送入宮中。冊封前會跳出視窗，依「家聲＋容貌」建議位分：175 以上妃、150 以上嬪、125 以上貴人、100 以上美人、75 以上常在、50 以上答應，其餘官女子；建議的位分已滿則降一級。可以直接確定，也可以改成其他未滿的位分。"],
@@ -95,6 +96,7 @@
 
   function render() {
     const el = document.getElementById("codexView"); if (!el) return;
+    const SB = window.ZONGZU_STORYBOOK || null;
     const fams = state.families.slice();
     const L = living();
     const regions = state.regions || [];
@@ -202,22 +204,31 @@
       ["stats", "家族數值", statsHtml()],
       ["marriage", "婚姻名分", spouseHtml],
       ["names", "命名字庫", poolHtml],
-      ["rules", "遊戲規則", ruleHtml]
+      ["rules", "遊戲規則", ruleHtml],
+      ["story", "劇情總表", SB ? `<p class="hint">遊戲裡所有會跳出來讓你選的劇情：觸發條件、開場、每個選項，以及選了之後好感、合適度、家聲、財帛怎麼變。</p><div class="sb">${SB.html}</div>` : ""]
     ].filter(p => p[2]);
 
     el.innerHTML = `
       <div class="g-kicker">背景設定</div>
       <h1 class="g-h1">大周設定集</h1>
       <div class="c-tools"><input id="cSearch" placeholder="搜尋設定：例如 江南、貴妃、商賈" value="${esc(q)}" autocomplete="off"></div>
-      <nav class="c-index">${parts.map(p => `<button data-c-go="${p[0]}">${p[1]}</button>`).join("")}</nav>
+      <nav class="c-toc" id="cToc"><div class="c-toch">索引</div><ol>${parts.map((p, i) => `<li><button data-c-go="${p[0]}"><i>${String(i + 1).padStart(2, "0")}</i>${p[1]}</button>${p[0] === "story" && SB ? `<ol class="c-tocsub">${SB.nav.map(([id, t]) => `<li><button data-c-go="sb-${id}">${esc(t)}</button></li>`).join("")}</ol>` : ""}</li>`).join("")}</ol></nav>
+      <button class="c-tocfab" id="cTocFab" hidden>索引</button>
       ${parts.map(p => sec(p[0], p[1], p[2])).join("") || `<p class="hint">找不到「${esc(q)}」相關的設定。</p>`}
       <p class="hint c-foot">這裡只供查閱。要新增出身、據點、身分、職業、住所，請到「更多 › ＋ 新增 › 選項管理」；職位請到名位卷宗。</p>`;
+    // 劇情總表的搜尋：只留下含關鍵字的條目
+    if (q) { el.querySelectorAll(".sb .ent, .sb tbody tr").forEach(x => { x.hidden = !x.textContent.includes(q); });
+      el.querySelectorAll(".sb h3.stg").forEach(x => { x.hidden = true; });
+      el.querySelectorAll(".sb-sec").forEach(x => { x.hidden = !x.querySelector(".ent:not([hidden]), tbody tr:not([hidden])"); });
+      const st = document.getElementById("c-story"); if (st && !st.querySelector(".sb-sec:not([hidden])")) st.hidden = true; }
     const s = document.getElementById("cSearch");
     if (q && editFam == null && document.activeElement && document.activeElement.id !== "cfFilter") { s.focus(); s.setSelectionRange(q.length, q.length); }
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "codex") render(); });
+    // 捲過索引之後，右下角出現「索引」按鈕可跳回
+    window.addEventListener("scroll", () => { const t = document.getElementById("cToc"), b = document.getElementById("cTocFab"); if (!t || !b) return; b.hidden = t.getBoundingClientRect().bottom > 0; }, { passive: true });
     const v = document.getElementById("codexView");
     v.addEventListener("input", e => {
       if (e.target.id === "cSearch") { q = e.target.value.trim(); render(); }
@@ -230,6 +241,7 @@
     v.addEventListener("click", e => {
       const go = e.target.closest("[data-c-go]");
       if (go) { const t = document.getElementById("c-" + go.dataset.cGo); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+      if (e.target.closest("#cTocFab")) { const t = document.getElementById("cToc"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       const f = e.target.closest("[data-c-fam]");
       if (f) { const id = Number(f.dataset.cFam), ms = state.persons.filter(p => p.familyId === id); const h = ms.find(p => (p.role || "").indexOf("家主") === 0 && !p.deceased) || ms[0]; if (h && window.zongzuCenter) window.zongzuCenter(h.id); return; }
       const op = e.target.closest("[data-c-open]"); if (op) { openFams.add(Number(op.dataset.cOpen)); render(); return; }

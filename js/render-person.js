@@ -279,7 +279,7 @@ function renderPersonDetail() {
 
   const paText = parents.length ? parents.map(pa => {
     const ag = getAge(pa);
-    let label = pa.gender === "男" ? "父" : (pa.gender === "女" ? "母" : "父／母");
+    let label = parentLabel(p, pa);
     let metaParts = [];
     if (ag != null) metaParts.push(`${ag} 歲`);
     if (pa.birthYear != null && p.birthYear != null) {
@@ -496,7 +496,7 @@ actions.appendChild(editBirthBtn);
     // 建立臨時修改 UI
     const promptBox = document.createElement("div");
     promptBox.style.padding = "10px";
-    promptBox.style.border = "1px solid #ccc";
+    promptBox.style.border = "1px solid var(--c-cccccc, #ccc)";
     promptBox.style.marginBottom = "10px";
     promptBox.innerHTML = `
       <p>修改人物屬性：</p>
@@ -574,7 +574,7 @@ actions.appendChild(editBirthBtn);
       
       const promptBox = document.createElement("div");
       promptBox.style.padding = "10px";
-      promptBox.style.border = "1px solid #ccc";
+      promptBox.style.border = "1px solid var(--c-cccccc, #ccc)";
       promptBox.style.marginBottom = "10px";
       promptBox.innerHTML = `
           <p>請選擇要解除婚約的配偶:</p>
@@ -648,9 +648,9 @@ actions.appendChild(editBirthBtn);
 
     const promptBox = document.createElement("div");
     promptBox.style.padding = "10px";
-    promptBox.style.border = "1px solid #ccc";
+    promptBox.style.border = "1px solid var(--c-cccccc, #ccc)";
     promptBox.style.marginBottom = "10px";
-    promptBox.style.background = "#fef9ed";
+    promptBox.style.background = "var(--c-fef9ed, #fef9ed)";
     promptBox.style.borderRadius = "6px";
 
     // 名分可選項
@@ -663,7 +663,7 @@ actions.appendChild(editBirthBtn);
       <label>配偶：<select id="emSpouseSel"></select></label><br>
       <label style="display:inline-block;margin-top:6px;">結婚年份:<input id="emYearInput" type="number" style="width:90px;" /></label>
       <label style="display:inline-block;margin-left:10px;">名分/類型:<select id="emTypeSel"></select></label><br>
-      <p style="font-size:11px;color:#8b7355;margin:6px 0 0;">提示:會同步更新雙方紀錄。若名分改為「入贅」,日後新增的子嗣會自動歸到母方家族。</p>
+      <p style="font-size:11px;color:var(--c-8b7355, #8b7355);margin:6px 0 0;">提示:會同步更新雙方紀錄。若名分改為「入贅」,日後新增的子嗣會自動歸到母方家族。</p>
     `;
 
     const spSel = promptBox.querySelector("#emSpouseSel");

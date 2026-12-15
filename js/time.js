@@ -127,6 +127,9 @@ function naturalBirthsThisYear() {
     return age >= 18 && age < 45;
   });
 
+  // 有後宮模組時，改為安排「自然有孕」，到預產期才出生（太醫院看得到）
+  if (window.zongzuHarem && window.zongzuHarem.sysConceive) { window.zongzuHarem.sysConceive(candidates); return births; }
+
   candidates.forEach(mother => {
     if (Math.random() < 0.15) {
       // 找一位健在配偶當父親(優先異性)

@@ -87,6 +87,8 @@
   const age = p => p.birthYear == null ? null : Y() - p.birthYear;
   const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
   const G = () => window.zongzuGame || {};
+  // 18禁劇情（adult.js）；沒載入時照原本的同房劇情抽
+  const pickBed = (x, m, lord) => window.ZONGZU_ADULT ? window.ZONGZU_ADULT.pickBed(SCENES, x, (m.bed || {})[x.w.id], Y(), lord || P(m.lord)) : SCENES[Math.floor(Math.random() * SCENES.length)];
 
   // ---------- 進度 ----------
   function M() {
@@ -107,6 +109,7 @@
   window.zongzuShowDate = () => { try { showDate(); } catch (e) {} };
   const abs = m => m.year * 360 + m.day;
   const dateOf = a => `星曆 ${Math.floor(a / 360)} 年・${MONTHS[Math.floor((a % 360) / 30)]}${DAYN[a % 30]}`;
+  const ymd = a => `${Math.floor(a / 360)}年 ${MONTHS[Math.floor((a % 360) / 30)]}${DAYN[a % 30]}`;
 
   // ---------- 主君與妻妾 ----------
   function liveSpouses(p) {
@@ -219,7 +222,7 @@
     const st = status(m, lord, x); if (!talk && !st.ok) return toast(`${x.w.name}：${st.s}`);
     const pgk = talk && m.preg[id] && abs(m) >= m.preg[id].known;
     const pt = pgk ? pregTalk(m, x.w) : null;
-    const sc = pt ? pt.sc : (talk ? TALKS : SCENES)[Math.floor(Math.random() * (talk ? TALKS : SCENES).length)];
+    const sc = pt ? pt.sc : talk ? TALKS[Math.floor(Math.random() * TALKS.length)] : pickBed(x, m, lord);
     pending = { id, sc, talk: !!talk, preg: !!pt };
     if (talk) {
       box(`<div class="h-k">${dateOf(abs(m))}・談心${pt ? `・有孕${pt.mo}個月` : ""}</div><h3>與${esc(x.w.name)}談心</h3>
@@ -228,11 +231,12 @@
       return;
     }
     box(`<div class="h-k">${dateOf(abs(m))}・${esc(rankOf(lord, x).label)}</div><h3>今夜往${esc(x.w.name)}處</h3>
-      <p class="h-p">${esc(lord.name)}到了${esc(x.w.name)}房中。${esc(sc[0])}</p>
+      <p class="h-p">${sc.first ? "" : `${esc(lord.name)}到了${esc(x.w.name)}房中。`}${esc(fillT(sc[0], lord, x.w))}</p>
       <div class="h-opts">${sc[1].map((o, i) => `<button data-h-choice="${i}">${esc(o[0])}</button>`).join("")}</div>`);
   }
   function finish(choice, quiet) {
     // 一般夫妻同房（pending.couple）與後宮共用同一套劇情；主君換成她的丈夫
+    if (pending && pending.tryst) return trystFinish(choice);
     const m = M(), lord = pending.lordId ? P(pending.lordId) : lordOf(m), x = liveSpouses(lord).find(v => v.w.id === pending.id), w = x.w, couple = !!pending.couple;
     const delta = pending.sc[1][choice][1], a = abs(m), lines = [];
     const talk = pending.talk;
@@ -244,7 +248,7 @@
     m.last[w.id] = a;
     const opt = pending.sc[1][choice];
     if (talk && opt[2]) lines.push("§" + fillT(opt[2], lord, w));
-    if (!talk) { const after = opt[2] || (delta >= 4 ? AFTER_WARM[Math.floor(Math.random() * AFTER_WARM.length)] : delta <= 0 ? AFTER_COOL[Math.floor(Math.random() * AFTER_COOL.length)] : ""); if (after) lines.push("§" + after); }
+    if (!talk) { const after = opt[2] || (delta >= 4 ? AFTER_WARM[Math.floor(Math.random() * AFTER_WARM.length)] : delta <= 0 ? AFTER_COOL[Math.floor(Math.random() * AFTER_COOL.length)] : ""); if (after) fillT(after, lord, w).split("\n").forEach(t => t.trim() && lines.push("§" + t)); }
     lines.push(`${w.name}好感 ${before} → ${m.fav[w.id]}`);
     log(m, `${talk ? "與" + w.name + "談心" : "往" + w.name + "處"}（好感 ${m.fav[w.id] - before >= 0 ? "+" : ""}${m.fav[w.id] - before}）`);
     if (!talk) { m.bed = m.bed || {}; (m.bed[w.id] = m.bed[w.id] || []).push(a); m.bed[w.id] = m.bed[w.id].slice(-60); }
@@ -260,6 +264,7 @@
     // 冷落
     if (lord) liveSpouses(lord).forEach(x => { const w = x.w, gap = Math.ceil(30 / rankOf(lord, x).q) + 3, since = abs(m) - (m.last[w.id] ?? abs(m) - 1); if (since > gap && (since - gap) % 7 === 1 && !m.preg[w.id]) m.fav[w.id] = clamp(favOf(m, w) - 3); });
     m.day += 1;
+    if (m.day % 30 === 0 && m.day < 360) { try { const r = G().paySalary(m.year * 12 + m.day / 30); const t = r && G().salaryLine(r); if (t) { lines.push(t); log(m, t); } } catch (e) {} }
     const born = settle(m, lines);
     setM(m); render();
     if (quiet) return born;
@@ -268,21 +273,50 @@
     return born;
   }
   // 診出有孕、臨盆（寫回族譜）
+  // 過一年時，替天下已婚女子安排自然有孕（取代原本當下就生的做法）：受孕日隨機落在剛過去的一年
+  function sysConceive(cands) {
+    const m = M(), yn = Y(), base = (yn - 1) * 360, lordP = m.lord ? P(m.lord) : null;
+    let n = 0;
+    const managed = new Set(); if (lordP && liveSpouses(lordP).length >= 2) managed.add(lordP.id);
+    Object.keys(m.bed || {}).forEach(k => { const w0 = P(k); if (!w0 || !(m.bed[k] || []).length) return; liveSpouses(w0).forEach(v => { if (v.w.gender === "男" && liveSpouses(v.w).length >= 2) managed.add(v.w.id); }); });
+    (cands || []).forEach(w => {
+      if (!w || w.deceased || m.preg[w.id] || (m.rest[w.id] || 0) > yn * 360) return;
+      const males = liveSpouses(w).map(v => v.w).filter(h => h.gender === "男" && (age(h) ?? 0) >= 18);
+      if (!males.length) return;
+      // 你經營過的後宮主君（目前選的、或安排過同房的），他的妻妾由你安排，不另外自然有孕
+      if (males.some(h => managed.has(h.id))) return;
+      if (Math.random() >= .15) return;
+      const dad = males[Math.floor(Math.random() * males.length)], at = base + Math.floor(Math.random() * 360);
+      m.preg[w.id] = { at, known: at + 30, told: true, mid: true, near: true, sys: true, father: dad.id };
+      n++;
+    });
+    state.harem = m;
+    return n;
+  }
   function settle(m, lines) {
     const a = abs(m), born = [];
     Object.keys(m.preg).forEach(k => {
       const pg = m.preg[k], w = P(k); if (!w || w.deceased) { delete m.preg[k]; return; }
-      if (!pg.told && a >= pg.known) { pg.told = true; m.fav[k] = clamp(favOf(m, w) + 5); lines.push(`大夫來報：${w.name}有喜了！`); log(m, `${w.name}診出有孕`); (m.news = m.news || []).push({ id: w.id, kind: "told" }); }
-      if (pg.told && !pg.mid && a >= pg.at + 150 && a < pg.at + 240) { pg.mid = true; (m.news = m.news || []).push({ id: w.id, kind: "mid" }); }
-      if (pg.told && !pg.near && a >= pg.at + 255 && a < pg.at + 270) { pg.near = true; (m.news = m.news || []).push({ id: w.id, kind: "near" }); }
+      if (!pg.told && a >= pg.known) { pg.told = true; m.fav[k] = clamp(favOf(m, w) + 5); lines.push(`大夫來報：${w.name}有喜了！`); log(m, `${w.name}診出有孕`, Math.min(a, pg.known)); (m.news = m.news || []).push({ id: w.id, kind: "told", at: Math.min(a, pg.known) }); }
+      if (pg.told && !pg.mid && a >= pg.at + 150 && a < pg.at + 240) { pg.mid = true; (m.news = m.news || []).push({ id: w.id, kind: "mid", at: Math.min(a, pg.at + 150) }); }
+      if (pg.told && !pg.near && a >= pg.at + 255 && a < pg.at + 270) { pg.near = true; (m.news = m.news || []).push({ id: w.id, kind: "near", at: Math.min(a, pg.at + 255) }); }
+      if (a >= pg.at + 270 && pg.sys) {
+        const bd = Math.min(a, pg.at + 270), dad = P(pg.father) || husOf(w);
+        const b = makeBaby(w, dad && !dad.deceased ? dad : null, bd, true);
+        secretDad(b, pg);
+        delete m.preg[k]; m.rest[k] = bd + 40;
+        if (b) sysBorn.push({ w, b, bd });
+        return;
+      }
       if (a >= pg.at + 270) {
         const bd = Math.min(a, pg.at + 270);
-        const lord = (w.spouseRelations || []).map(r => P(r.id)).find(h => h && h.gender === "男" && !h.deceased) || null;
+        const lord = (w.spouseRelations || []).filter(r => !r.endYear && r.matchStage !== "已離異" && r.type !== "訂婚").map(r => P(r.id)).find(h => h && h.gender === "男" && !h.deceased) || null; // 已離異的前夫不算
         const b = makeBaby(w, lord, bd);
-        delete m.preg[k]; m.rest[k] = bd + 60; m.fav[k] = clamp(favOf(m, w) + 12);
+        secretDad(b, pg);
+        delete m.preg[k]; m.rest[k] = bd + 40; m.fav[k] = clamp(favOf(m, w) + 12);
         const note = b && pg.care ? BIRTH_NOTE[pg.care].replace(/某/g, w.name) : "";
         if (note) diary(w, note);
-        if (b) { const hard = Math.random() < (pg.care === 1 ? .05 : .15); if (hard) m.rest[k] = bd + 80;
+        if (b) { const hard = Math.random() < (pg.care === 1 ? .05 : .15); if (hard) m.rest[k] = bd + 60;
           (m.news = m.news || []).push({ id: w.id, kind: "born", baby: b.id, care: pg.care || 0, hidden: !!pg.hidden, hard, at: bd });
           (m.after = m.after || []).push({ mom: w.id, baby: b.id, at: bd + 30 }); }
         if (b) { lines.push(`${w.name}誕下一位${b.gender === "男" ? (lord && G().emperor && lord === G().emperor() ? "皇子" : "公子") : (lord && G().emperor && lord === G().emperor() ? "公主" : "千金")}！`); log(m, `${w.name}誕下${b.name}${note ? "。" + note : ""}`, bd); born.push(b); }
@@ -292,7 +326,23 @@
     (m.after || []).slice().forEach(x => { if (a >= x.at) { m.after.splice(m.after.indexOf(x), 1); const b = P(x.baby), w = P(x.mom); if (b && w && !b.deceased && !w.deceased) (m.news = m.news || []).push({ id: w.id, kind: "moon", baby: b.id, at: x.at }); } });
     return born;
   }
-  function makeBaby(mom, dad, at) {
+  let sysBorn = [];
+  // 外遇所生：族譜記在丈夫名下（名義父），生父也列進父母，並在人物資料記下 secretFather
+  function secretDad(b, pg) {
+    const s = b && pg && pg.secret && P(pg.secret); if (!s) return;
+    const mom = (b.parentIds || []).map(P).find(q => q && q.gender === "女");
+    // 生產前已經嫁給了情人：他就是名正言順的父親，不另記生父
+    if ((b.parentIds || []).includes(s.id)) return;
+    // 母親沒有家族（侍女、宮女等）：孩子先跟母姓
+    if (!b.familyId && mom && mom.name && !b.name.startsWith(mom.name[0])) b.name = mom.name[0] + b.name;
+    // 生父可能與名義父或母親同族（例如夫家堂兄弟），不套「父母需來自不同家族」的規則
+    try { linkParentChild(s, b, { ignoreRule: true, silent: true }); } catch (e) {}
+    if (!b.parentIds.includes(s.id)) { b.parentIds.push(s.id); s.childIds = s.childIds || []; if (!s.childIds.includes(b.id)) s.childIds.push(b.id); }
+    b.secretFather = s.id;
+    if (!(b.parentIds || []).some(id => { const q = P(id); return q && q.id !== s.id && q.gender === "男"; })) b.role = "私生子女"; // 沒有名義父：未婚所生
+    try { normalizeRelations(); saveState(); } catch (e) {}
+  }
+  function makeBaby(mom, dad, at, sys) {
     const md = at != null ? dateOf(at).split("・")[1] : "", by = at != null ? Math.floor(at / 360) : Y();
     const fam = dad && dad.familyId ? state.families.find(f => f.id === dad.familyId) : state.families.find(f => f.id === mom.familyId);
     const gender = Math.random() < .5 ? "男" : "女";
@@ -309,6 +359,10 @@
     linkParentChild(mom, baby, {}); if (dad) linkParentChild(dad, baby, {});
     normalizeRelations();
     if (md) baby.birthDate = md;
+    if (sys) { // 與原本的自然生育相同：添丁家聲 +1，妃嬪所出母家再 +2
+      try { const fam2 = state.families.find(f => f.id === baby.familyId); if (G().bump && fam2) G().bump(fam2, "prestige", 1);
+        if (G().consortRank && G().consortRank(mom) < 99) { baby.occupation = "皇族"; const mf = famOfP(mom); if (mf) G().bump(mf, "prestige", 2); } } catch (e) {}
+    }
     recordChronicle({ year: by, kind: "birth", personId: baby.id, name: baby.name, motherId: mom.id, fatherId: dad ? dad.id : null, date: md || null, day: at != null ? at % 360 : null });
     saveState();
     try { if (window.zongzuRedraw) window.zongzuRedraw(); } catch (e) {}
@@ -522,7 +576,7 @@
     try { showDate(); } catch (e) {}
     const el = document.getElementById("haremView"); if (!el) return;
     const m = M(), lord = lordOf(m);
-    if (!lord) { el.innerHTML = `<p class="hint">族譜中還沒有妻妾兩位以上、且年滿十八的男子。</p><div class="h-row"><button class="h-btn" data-hosp="preg">太醫院</button></div>`; return; }
+    if (!lord) { el.innerHTML = `<p class="hint">族譜中還沒有妻妾兩位以上、且年滿十八的男子。</p>`; return; }
     const isEmp = G().emperor && lord === G().emperor(), youngLabel = isEmp ? "年幼妃嬪" : "年幼妻妾";
     const all = liveSpouses(lord), adults = all.filter(x => (age(x.w) ?? 0) >= 18), minors = all.length - adults.length;
     adults.sort((p, q) => rankOf(lord, p).order - rankOf(lord, q).order || favOf(m, q.w) - favOf(m, p.w));
@@ -530,7 +584,7 @@
     el.innerHTML = `
       <div class="h-top">
         <label class="h-lord">主君<select id="hLord">${lords().slice(0, 60).map(l => `<option value="${l.id}"${l.id === lord.id ? " selected" : ""}>${esc(l.name)}（妻妾 ${liveSpouses(l).length}）</option>`).join("")}</select></label>
-        <div class="h-date">${m.day < 360 ? esc(dateOf(abs(m))) : `星曆 ${m.year} 年・歲末`}<button class="h-namebtn h-lordlink" data-h-person="${lord.id}">主君名帖</button></div>
+        <div class="h-date">${m.day < 360 ? esc(dateOf(abs(m))) : `星曆 ${m.year} 年・歲末`}<button class="h-namebtn h-lordlink" data-h-person="${lord.id}">主君名帖</button>${window.ZONGZU_ADULT ? `<button class="h-namebtn h-adult${window.ZONGZU_ADULT.on() ? " on" : ""}" data-h-adult>18禁劇情・${window.ZONGZU_ADULT.on() ? "開" : "關"}</button>` : ""}</div>
       </div>
       ${festBar(m)}
       <p class="h-lead">今夜可同房的有 <b>${av}</b> 位，其餘可以談心或賞賜。標「宜孕」者正值可受孕之期。點牌子選擇要做什麼。${minors ? `<span class="hint">（另有 ${minors} 位未滿十八歲，在「${youngLabel}」名冊學習禮儀。）</span>` : ""}</p>
@@ -541,8 +595,9 @@
         ${all.filter(x => (age(x.w) ?? 0) < 18).map(x => { const w = x.w, mf = famOfP(w), lf = lordFam(lord), wait = (m.home && m.home[w.id] || -99) + 30 - abs(m), ok = mf && lf && mf.id !== lf.id;
           return `<div class="h-yrow"><span><b><button class="g-pn" data-h-person="${w.id}">${esc(w.name)}</button></b>　${esc(rankOf(lord, x).label)}・${age(w)}歲・${esc(famName(mf))}・${18 - (age(w) ?? 18) <= 1 ? "明年" : (18 - (age(w) ?? 18)) + " 年後"}可侍寢</span>${ok ? `<button data-h-act="home" data-id="${w.id}"${wait > 0 ? " disabled" : ""}>${wait > 0 ? wait + " 天後可再賞" : "賞賜母家"}</button>` : ""}</div>`; }).join("")}</section>` : ""}
       <div class="h-row"><label class="h-steward">管事安排<select id="hSteward">${Object.entries(STEWARD).map(([k, v]) => `<option value="${k}"${stewardOf(m) === k ? " selected" : ""}>${v}</option>`).join("")}</select><small>${stewardOf(m) === "heir" ? "專挑宜孕之日安排" : "只照好感與名分輪流，不挑宜孕日"}</small></label></div>
-      <div class="h-row"><button class="h-btn" data-h-solo>今夜獨宿</button><button class="h-btn" data-h-auto>交給管事安排一旬</button><button class="h-btn" data-h-doctor>太醫請脈</button><button class="h-btn" data-hosp="preg">太醫院</button></div>
-      <div class="h-log"><div class="g-kicker">起居注</div>${m.log.slice(0, 10).map(l => `<p><b>${esc(dateOf(l[0]).split("・")[1])}</b>${esc(l[1])}</p>`).join("") || `<p class="hint">尚無紀錄。</p>`}</div>
+      <div class="h-row"><button class="h-btn" data-h-solo>今夜獨宿</button><button class="h-btn" data-h-auto>交給管事安排一旬</button><button class="h-btn" data-h-doctor>太醫請脈</button></div>
+      <div class="h-log"><div class="g-kicker">起居注</div>${m.log.slice(0, 10).map(l => `<p><b>${esc(ymd(l[0]))}</b>${esc(l[1])}</p>`).join("") || `<p class="hint">尚無紀錄。</p>`}</div>
+      ${lvSection(m, lord)}
       <p class="hint h-note">依名分每月有同房次數上限；月事、有孕、產後調養期間不能同房，但可以談心。賞賜每人十天一次，賞賜母家每人三十天一次，都從主君家族的財帛支出。連日往同一處，好感增加會減半；冷落太久好感會下降。懷胎約九個月，生下的孩子會寫入族譜。</p>`;
   }
 
@@ -582,7 +637,7 @@
     box(`<div class="h-k" data-h-docid="${id}">太醫院・脈案</div><h3>${esc(w.name)}</h3>
       <p class="h-p">${x ? `${esc(rankOf(lord, x).label)}・${age(w)}歲・好感 ${favOf(m, w)}・今年侍寢 ${yearBeds.length} 次・本月 ${cntOf(m, w)}／${rankOf(lord, x).q}` : `${age(w) ?? "年歲不詳"}歲・${esc(famName(famOfP(w)))}${hus ? `・${esc(hus.name)}之${esc((REL_Q[hrel.type] || [hrel.type || "妻"])[0])}` : ""}`}</p>
       ${young ? `<p class="hint">未滿十八歲，太醫只記月信，尚不宜有孕。</p>` : !known && wins.length ? `<p class="h-p fe-wins"><b>接下來的宜孕日</b>　${wins.map(([s, e]) => esc(md(s)) + (e > s ? " 至 " + esc(dateOf(e).split("・")[1]) : "")).join("　／　")}</p>` : ""}
-      ${!x && hus && !young ? (monog(hus) ? coupleBar(m, w, hus) : `<p class="hint">${esc(hus.name)}妻妾不只一位，同房請到「後宮」選主君${esc(hus.name)}安排。</p>`) : ""}
+      ${(x ? lord : hus) && !young ? (monog(x ? lord : hus) ? coupleBar(m, w, x ? lord : hus) : multiBar(m, w, x ? lord : hus)) : ""}
       <div class="h-docstats">
         <div><span>受孕數值</span><b>${known ? "—" : conceiveRate(m, w) + "%"}</b><small>宜孕日同房一次</small></div>
         <div><span>週期</span><b>${cyc(w)} 天</b><small>${nextFert != null && !known ? "下次宜孕 " + esc(dateOf(nextFert).split("・")[1]) : ""}</small></div>
@@ -597,9 +652,154 @@
       <div class="h-opts">${docFrom === "hosp" ? `<button data-hosp="${hospTab}">回太醫院</button>` : x ? `<button data-h-doclist>回脈案列表</button>` : `<button data-h-close>好</button>`}</div>`);
   }
 
+
+  // ---------- 私情：沒有名分的露水姻緣、偷情（18禁劇情打開時才有） ----------
+  // 劇情裡跟非丈夫的人親熱過，就會記一筆私情（m.lv）。之後可以在後宮的「私情」名冊或名帖上再去私會：
+  // 過一夜、寫進太醫院、可能有孕，也可能被人發現。日後兩人成了夫妻，私會累積的好感會一起帶過去。
+  const AD = () => (window.ZONGZU_ADULT && window.ZONGZU_ADULT.on()) ? window.ZONGZU_ADULT : null;
+  const lvList = m => (m.lv = m.lv || []);
+  function noteLiaison(m, man, w, a) { const L = lvList(m); let x = L.find(l => l.a === man.id && l.b === w.id); if (!x) { x = { a: man.id, b: w.id, first: a, n: 0, fav: 50 }; L.push(x); } x.n++; x.last = a; delete x.end; if (x.fav == null) x.fav = 50; }
+  // 情意：她對情人的心意，與她對丈夫的「好感」分開記
+  const lvOf = (m, man, w) => lvList(m).find(l => l.a === man.id && l.b === w.id) || null;
+  const lvFav = l => l ? (l.fav ?? 50) : 50;
+  function lvBump(man, w, d) { const m = M(), l = lvOf(m, man, w); if (!l) return; l.fav = clamp(lvFav(l) + d); setM(m); }
+  function liveLiaisons(m, p) {
+    return lvList(m).filter(l => { const a = P(l.a), b = P(l.b); if (!a || !b || a.deceased || b.deceased || l.end) return false;
+      if ((age(a) ?? 0) < 18 || (age(b) ?? 0) < 18) return false;
+      if (liveSpouses(a).some(v => v.w.id === b.id)) { if (!l.wed) { l.wed = true; l.end = abs(m); m.fav[b.id] = clamp((l.fav ?? 50) + 6); } return false; }
+      return !p || l.a === p.id || l.b === p.id; });
+  }
+  const isCons = w => { try { return G().consortRank ? G().consortRank(w) < 99 : false; } catch (e) { return false; } };
+  // 門第：女方沒有家族（侍女、宮女、風月女子），或家世比男方低兩級以上，即使男方未娶正室，也只能納為妾
+  const STD = ["上品世家", "中品仕宦", "尋常人家", "寒微之家"];
+  const stIdx = p => { const f = famOfP(p); if (!f) return 9; const i = STD.indexOf(f.standing); return i < 0 ? 2 : i; };
+  const canWed = (man, w) => !mainWife(man) && !!famOfP(w) && stIdx(w) - stIdx(man) <= 1;
+  const mainWife = man => { const v = liveSpouses(man).find(v => ["婚配", "繼室", "正妻", "正室"].includes(v.r.type) && v.w.gender === "女"); return v ? v.w : null; };
+  function lvKind(w) { const h = husOf(w); if (h) { const r = (h.spouseRelations || []).find(r => r.id === w.id); return isCons(w) ? "妃嬪" : `${h.name}之${(REL_Q[r && r.type] || ["妻"])[0]}`; } return w.occupation || w.role || "未嫁"; }
+  function lvStatus(m, w) { const a = abs(m), pg = m.preg[w.id]; if (pg && a >= pg.known) return "有孕"; if (m.rest[w.id] && a < m.rest[w.id]) return "產後調養"; return fertile(w, a) ? "宜孕" : ""; }
+  function lvRow(m, l, viewer) {
+    const other = P(viewer && viewer.id === l.b ? l.a : l.b), w = P(l.b), man = P(l.a), st = lvStatus(m, w), resting = st === "產後調養";
+    return `<div class="h-yrow h-lvrow"><span><b><button class="g-pn" data-h-person="${other.id}">${esc(other.name)}</button></b>　${esc(viewer && viewer.id === l.b ? (man.occupation || "情人") : lvKind(w))}・${age(other)}歲・情意 ${lvFav(l)}・私會 ${l.n} 次${st ? "・" + st : ""}</span>
+      <span class="h-lvbtns"><button data-lv-go="${w.id}" data-lv-man="${man.id}"${resting || m.day >= 360 ? " disabled" : ""}>私會</button><button data-lv-end="${w.id}" data-lv-man="${man.id}" class="g-sub">斷了</button></span></div>`;
+  }
+  function lvSection(m, lord) {
+    if (!AD() || !lord) return "";
+    const L = liveLiaisons(m, lord).filter(l => l.a === lord.id); if (!L.length) return "";
+    return `<section class="h-young h-lv"><div class="g-kicker">私情・${L.length} 人</div><p class="hint">沒有名分的露水姻緣與私情。私會會過一夜、寫進太醫院、可能有孕，也可能被人發現；日後成了夫妻，好感會一起帶過去。</p>${L.map(l => lvRow(m, l)).join("")}</section>`;
+  }
+  // 名帖上的「私情」：任何人（不限後宮主君）都能從這裡去私會
+  function lvQuick(id) {
+    const aside = document.getElementById("shAside"); if (!aside) return;
+    let el = document.getElementById("shLiaison");
+    if (!el) { el = document.createElement("section"); el.id = "shLiaison"; el.className = "sh-lv"; const full = document.getElementById("fullDetail"); aside.insertBefore(el, full || null); }
+    const p = P(id), m = M(); if (!p || !AD()) { el.innerHTML = ""; return; }
+    const L = liveLiaisons(m, p); if (!L.length) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="g-kicker">私情・${L.length}</div>${L.map(l => lvRow(m, l, p)).join("")}`;
+  }
+  function tryst(wid, mid) {
+    const ad = AD(), m = M(), w = P(wid), man = P(mid); if (!ad || !w || !man) return;
+    if (!liveLiaisons(m).some(l => l.a === man.id && l.b === w.id)) return toast(`${man.name}與${w.name}已經不是私情了。`);
+    if (m.day >= 360) return toast("已到歲末，請先按頂部「過一年」。");
+    const a = abs(m), pg = m.preg[w.id], known = !!(pg && a >= pg.known && pg.secret === man.id);
+    const hus = husOf(w), wifeless = !hus && canWed(man, w);
+    const ok = c => !c || (c === "free" && !hus) || (c === "married" && !!hus && !isCons(w)) || (c === "wifeless" && wifeless);
+    const base = known ? ad.TRYST_PREG : ad.TRYST, sc0 = base[Math.floor(Math.random() * base.length)];
+    const sc = [sc0[0], sc0[1].filter(o => ok(o[4]))];
+    pending = { id: w.id, sc, lordId: man.id, tryst: true, preg: known };
+    try { document.getElementById("personSheet").classList.remove("on"); } catch (e) {}
+    box(`<div class="h-k">${dateOf(a)}・私會${known ? "・她有了身孕" : fertile(w, a) && !pg ? "・宜孕" : ""}</div><h3>${esc(man.name)}與${esc(w.name)}</h3>
+      <p class="h-p">${esc(fillT(sc[0], man, w))}</p>
+      <div class="h-opts">${sc[1].map((o, i) => `<button data-h-choice="${i}">${esc(o[0])}</button>`).join("")}</div>`);
+  }
+  const famBump = (p, k, d, lines, label) => { const f = p && famOfP(p); if (!f || !G().bump) return; G().bump(f, k, d); if (lines) lines.push(`${famName(f)}${k === "prestige" ? "家聲" : "財帛"} ${d > 0 ? "+" : "−"}${Math.abs(d)}${label ? "（" + label + "）" : ""}`); };
+  function lvEnd(m, man, w) { const l = lvList(m).find(l => l.a === man.id && l.b === w.id); if (l) l.end = abs(m); }
+  function lvAct(act, man, w, lines) {
+    const rel = (AD() || {}).rel, m = M(), hus = husOf(w), wife = mainWife(man);
+    if (act === "take" && rel) { if (hus) { rel.divorce(hus, w, "和離"); famBump(hus, "prestige", -2, lines); famBump(w, "prestige", -1, lines); }
+      const emp = G().emperor ? G().emperor() : null;
+      if (emp && emp.id === man.id && rel.palaceTitle) { const t = rel.palaceTitle(man, w); lines.push(`${w.name}冊為${t}，列入後宮名冊。`); }
+      else { rel.takeConc(man, w, "妾"); lines.push(`${w.name}收為${man.name}的妾室，寫進族譜。`); }
+      if (wife) { const mm = M(); mm.fav[wife.id] = clamp(favOf(mm, wife) - 4); setM(mm); } diary(w, `與${man.name}的私情有了名分，收為妾室。`); diary(man, `收${w.name}為妾。`); }
+    if (act === "wed" && rel) { rel.takeConc(man, w, "婚配"); lines.push(`${man.name}明媒正娶了${w.name}，寫進族譜。`); diary(w, `與${man.name}成親，從私情走到了明媒正娶。`); diary(man, `娶${w.name}為妻。`); }
+    if (act === "away") { famBump(man, "wealth", -3, lines); lvBump(man, w, -10); lvEnd(M(), man, w); lines.push(`這段私情就此斷了。`); diary(w, `被${man.name}給了一筆銀子打發走。`); }
+    if (act === "keep") { famBump(man, "wealth", -2, lines, "置小院"); diary(w, `${man.name}在城外替她置了一處小院。`); }
+    if (act === "end") { lvEnd(M(), man, w); lines.push(`這段私情就此斷了。`); diary(w, `與${man.name}斷了往來。`); }
+  }
+  function trystFinish(choice) {
+    const p0 = pending; pending = null;
+    let m = M(); const w = P(p0.id), man = P(p0.lordId), opt = p0.sc[1][choice]; if (!w || !man || !opt) return;
+    const delta = opt[1], lines = [], lv0 = lvOf(m, man, w), before = lvFav(lv0);
+    if (lv0) { lv0.fav = clamp(before + (delta > 0 ? 2 + delta * .6 : delta === 0 ? -1 : delta * 1.5)); setM(m); }
+    if (opt[2]) fillT(opt[2], man, w).split("\n").forEach(t => t.trim() && lines.push("§" + t));
+    let r = { fert: false };
+    if (!p0.preg) r = window.zongzuHarem.intimate(w, man); else { const mm = M(); const l = lvList(mm).find(l => l.a === man.id && l.b === w.id); if (l) { l.n++; l.last = abs(mm); } setM(mm); }
+    if (r.fert) lines.push("§（這一夜，正是她的宜孕日。若有了，一個月後大夫會來報喜。）");
+    if (opt[3]) lvAct(opt[3], man, w, lines);
+    m = M(); const lv1 = lvOf(m, man, w); lines.push(`${w.name}對${man.name}的情意 ${before} → ${lvFav(lv1)}`);
+    // 被人發現：私會越多次越危險，宮中更危險；已收房、明媒正娶、斷了的就不算
+    const L = liveLiaisons(m).find(l => l.a === man.id && l.b === w.id);
+    if (L && !opt[3]) { const risk = .06 + Math.min(L.n, 10) * .015 + (isCons(w) ? .06 : 0); if (Math.random() < risk) return discovered(w, man, lines); }
+    advanceFor(w, m, lines, 1, `${man.name}與${w.name}`);
+  }
+  let pendingDisc = null;
+  function discovered(w, man, lines) {
+    const hus = husOf(w), wife = mainWife(man), emp = G().emperor ? G().emperor() : null;
+    let intro, opts;
+    if (hus && emp && hus.id === emp.id) { intro = `${man.name}與${w.name}的私情，終究傳進了皇上耳裡。`; opts = [["皇上震怒", "rage"], ["皇后出面壓了下來", "hush"]]; }
+    else if (hus) { intro = `${hus.name}撞破了${w.name}與${man.name}的私情。`; opts = [["一紙休書", "divorce"], ["兩家議定和離", "heli"], ["隱忍不發", "bear"]]; }
+    else if (wife) { intro = `${wife.name}發現了${man.name}與${w.name}的事。`; opts = [["抬進門為妾", "take"], ["給銀子打發她走", "away"], ["睜一隻眼閉一隻眼", "blind"]]; }
+    else { intro = `${man.name}與${w.name}的私情被人撞見，傳得滿城風雨。`; opts = [["收房為妾", "take"]].concat(canWed(man, w) ? [["明媒正娶", "wed"]] : []).concat([["任由流言去說", "gossip"]]); }
+    pendingDisc = { w: w.id, man: man.id, lines };
+    box(`<div class="h-k">${dateOf(abs(M()))}・私情敗露</div><h3>被發現了</h3>
+      <div class="h-res">${lines.map(l => l[0] === "§" ? `<p class="h-night">${esc(l.slice(1))}</p>` : `<p>${esc(l)}</p>`).join("")}</div>
+      <p class="h-p"><b>${esc(intro)}</b></p>
+      <div class="h-opts">${opts.map(o => `<button data-lv-disc="${o[1]}">${esc(o[0])}</button>`).join("")}</div>`);
+  }
+  function discChoose(code) {
+    const d = pendingDisc; pendingDisc = null; if (!d) return;
+    const w = P(d.w), man = P(d.man), lines = d.lines.slice(), hus = husOf(w), wife = mainWife(man), rel = (AD() || {}).rel; let m = M();
+    const say = t => lines.push("§" + t);
+    if (code === "rage") { m.fav[w.id] = clamp(favOf(m, w) - 15); setM(m); lvEnd(M(), man, w); famBump(man, "prestige", -3, lines); famBump(w, "prestige", -2, lines);
+      say(`皇上沒有聲張，只把${man.name}遠遠打發出了京城。從那以後，再也沒有翻過${w.name}的牌子。`); diary(w, `與${man.name}的私情被皇上知道了。`); try { recordChronicle({ year: Y(), kind: "event", eventKind: "gossip", decision: `宮中秘聞：${w.name}與${man.name}私情敗露`, actors: { person1Id: w.id, person2Id: man.id } }); } catch (e) {} }
+    if (code === "hush") { m.fav[w.id] = clamp(favOf(m, w) - 5); setM(m); lvEnd(M(), man, w); famBump(w, "wealth", -3, lines, "打點");
+      say(`皇后連夜把知情的宮人調走，又讓${w.name}閉門思過一個月。事情壓下來了，${man.name}從此再也進不了宮。`); }
+    if (code === "divorce" && rel) { rel.divorce(hus, w, "休妻"); famBump(w, "prestige", -3, lines); famBump(hus, "prestige", -1, lines);
+      say(`${hus.name}寫了休書。${w.name}被送回了娘家，族譜上兩人的婚姻記為已離異（休妻）。`); diary(w, `與${man.name}的私情被${hus.name}撞破，被休。`); diary(hus, `撞破${w.name}與${man.name}的私情，寫了休書。`); }
+    if (code === "heli" && rel) { rel.divorce(hus, w, "和離"); famBump(w, "prestige", -2, lines); famBump(hus, "prestige", -2, lines);
+      say(`兩家關起門來談了三天，最後寫了和離書。族譜上記為已離異（和離）。`); diary(w, `與${hus.name}和離。`); }
+    if (code === "bear") { m.fav[w.id] = clamp(favOf(m, w) - 6); setM(m); famBump(hus, "prestige", -1, lines);
+      say(`${hus.name}什麼也沒說。只是從那以後，${w.name}出門總有人跟著。`); diary(hus, `知道了${w.name}與${man.name}的事，沒有說破。`); }
+    if (code === "take") { lvAct("take", man, w, lines); say(wife ? `${wife.name}親自備了一頂小轎，把${w.name}接進了門。` : `${man.name}乾脆把${w.name}收進了房裡。`); }
+    if (code === "wed" && rel) { lvAct("wed", man, w, lines); say(`流言倒成全了兩人，親事很快就辦了。`); }
+    if (code === "away") { lvAct("away", man, w, lines); if (wife) { m = M(); m.fav[wife.id] = clamp(favOf(m, wife) + 2); setM(m); } say(`${wife ? wife.name : "家裡"}讓人送去一匣銀子，話說得很明白：往後別再來了。`); }
+    if (code === "blind") { if (wife) { m.fav[wife.id] = clamp(favOf(m, wife) - 3); setM(m); } say(`${wife ? wife.name : "正室"}什麼也沒說，只是那陣子對${man.name}格外冷淡。`); }
+    if (code === "gossip") { famBump(man, "prestige", -2, lines); famBump(w, "prestige", -2, lines); say(`兩人誰也沒低頭，任由流言去說。茶館裡多了一段新故事。`); }
+    advanceFor(w, M(), lines, 1, `${man.name}與${w.name}`);
+  }
+  function lvEndClick(wid, mid) { const m = M(), w = P(wid), man = P(mid); if (!w || !man) return; lvEnd(m, man, w); const l = lvOf(m, man, w); if (l) l.fav = clamp(lvFav(l) - 5); setM(m); diary(w, `與${man.name}斷了往來。`); toast(`${man.name}與${w.name}斷了往來。`); render(); try { lvQuick(state.selectedPersonId); } catch (e) {} }
+
   // ---------- 一般夫妻同房（不在後宮名單裡的人家） ----------
   // 同房會過一夜（全天下共用同一本日曆）；受孕機率與後宮相同。也可以讓日子直接過到她下次宜孕日。
   const monog = h => h && liveSpouses(h).length === 1;   // 只有一位妻子的人家才在這裡同房；妻妾兩位以上的走後宮
+  // 多妻妾人家的女子：從名帖／脈案直接安排今夜侍寢（照後宮規則：名分次數、月信、有孕不能同房）
+  function multiBar(m, w, hus) {
+    const x = liveSpouses(hus).find(v => v.w.id === w.id); if (!x) return "";
+    const st = status(m, hus, x), rk = rankOf(hus, x);
+    return `<div class="g-kicker" style="margin-top:4px">侍寢・${esc(hus.name)}</div>
+      <p class="hint">${esc(hus.name)}妻妾不只一位，這裡照後宮的規矩：${esc(rk.label)}每月 ${rk.q} 次，本月已 ${cntOf(m, w)} 次。也可以到「後宮」選主君${esc(hus.name)}統一安排。</p>
+      <div class="h-row cp-row"><button class="h-btn" data-mw-bed="${w.id}"${st.ok && m.day < 360 ? "" : " disabled"}>今夜侍寢<span>${esc(m.day >= 360 ? "已到歲末" : st.ok ? (st.tag === "宜孕" ? "今天是宜孕日" : "今天非宜孕日") : st.s)}</span></button></div>`;
+  }
+  function summonFor(id) {
+    const m = M(), w = P(id), hus = w && husOf(w); if (!w || !hus) return;
+    if (m.day >= 360) return toast("已到歲末，請先按頂部「過一年」。");
+    const x = liveSpouses(hus).find(v => v.w.id === w.id); if (!x) return;
+    const st = status(m, hus, x); if (!st.ok) return toast(`${w.name}：${st.s}`);
+    const sc = pickBed(x, m, hus);
+    pending = { id: w.id, sc, lordId: hus.id };
+    box(`<div class="h-k">${dateOf(abs(m))}・${esc(rankOf(hus, x).label)}</div><h3>今夜往${esc(w.name)}處</h3>
+      <p class="h-p">${sc.first ? "" : `${esc(hus.name)}到了${esc(w.name)}房中。`}${esc(fillT(sc[0], hus, w))}</p>
+      <div class="h-opts">${sc[1].map((o, i) => `<button data-h-choice="${i}">${esc(o[0])}</button>`).join("")}</div>`);
+  }
   function coupleBar(m, w, hus) {
     const a = abs(m), done = (m.bed && m.bed[w.id] || []).includes(a), rest = m.rest[w.id] && a < m.rest[w.id];
     const nf = (() => { for (let d = a + 1; d < a + 60; d++) if (fertile(w, d) && !fertile(w, d - 1)) return d; return null; })();
@@ -615,10 +815,10 @@
   function coupleNight(id) {
     const m = M(), w = P(id); if (!w || m.day >= 360) return;
     const hus = liveSpouses(w).map(v => v.w).find(h => h.gender === "男"); if (!hus) return;
-    const sc = SCENES[Math.floor(Math.random() * SCENES.length)];
+    const sc = pickBed({ r: (hus.spouseRelations || []).find(r => r.id === w.id) || {}, w }, m, hus);
     pending = { id: w.id, sc, lordId: hus.id, couple: true };
     box(`<div class="h-k">${dateOf(abs(m))}・夫妻同房${fertile(w, abs(m)) && !m.preg[w.id] ? "・宜孕" : ""}</div><h3>${esc(hus.name)}回到${esc(w.name)}房中</h3>
-      <p class="h-p">${esc(hus.name)}回到房中。${esc(sc[0])}</p>
+      <p class="h-p">${sc.first ? "" : `${esc(hus.name)}回到房中。`}${esc(fillT(sc[0], hus, w))}</p>
       <div class="h-opts">${sc[1].map((o, i) => `<button data-h-choice="${i}">${esc(o[0])}</button>`).join("")}</div>`);
   }
   function advanceFor(w, m, lines, days, title) {
@@ -770,7 +970,7 @@
     const pool = [
       ["請最好的穩婆", () => { c.pg.care = 1; diary(w, "臨盆前，請來最有名的穩婆。"); return [pick1(["穩婆住進了偏院，每天來摸一摸胎位，說：「順著呢，放心。」", "穩婆一進門先洗了三遍手，看得旁人肅然起敬。"])]; }],
       [c.mom ? `請母親${c.mom.name}來陪產` : "請娘家人來陪產", () => { c.pg.care = 2; diary(w, "臨盆前，娘家人來陪產。"); if (c.mom) diary(c.mom, `去陪女兒${w.name}待產。`); return [`${c.mom ? c.mom.name : "娘家人"}到了，進門第一件事就是把${w.name}房裡的香換掉了。`]; }],
-      c.hus ? [`讓${c.hn}守在產房外`, () => { c.pg.care = 3; diary(c.hus, `${w.name}臨盆前，答應守在產房外。`); m.fav[w.id] = clamp(c.fav + 4); return [`${c.hn}應下了。${c.isEmp ? "滿朝都在議論，說是從沒聽過這樣的事。" : "下人們私下說，這樣的主子少見。"}`]; }] : null,
+      c.hus && c.fav >= 60 ? [`讓${c.hn}守在產房外`, () => { c.pg.care = 3; diary(c.hus, `${w.name}臨盆前，答應守在產房外。`); m.fav[w.id] = clamp(c.fav + 4); return [`${c.hn}應下了。${c.isEmp ? "滿朝都在議論，說是從沒聽過這樣的事。" : "下人們私下說，這樣的主子少見。"}`]; }] : null,
       ["去廟裡求一道平安符", () => { c.pg.care = 4; diary(w, "臨盆前求了一道平安符。"); return [`平安符求回來，${w.name}把它壓在了枕頭底下。`]; }],
       ["提前挑好乳母", () => { c.pg.care = 5; diary(w, "臨盆前挑定了乳母。"); return [`挑了三天，最後選中一個嗓門大、手腳俐落的婦人。${w.name}說，聲音大的孩子才哭不怕。`]; }],
       ["寫好一封家書，以防萬一", () => { c.pg.care = 6; diary(w, "臨盆前寫好了一封家書，交代身後事。"); return [`${w.name}把信封好，交給最信任的丫鬟：「若我有什麼不測，再拆。」`, `丫鬟哭著收下，${w.name}反倒笑了：「傻丫頭，是以防萬一。」`]; }]
@@ -814,20 +1014,21 @@
       : c.many && c.rival && Math.random() < .5 ? pick1([`${c.rival.name}那邊派人送來了賀禮，來人說話客客氣氣，眼睛卻一直往襁褓裡瞧。`, `聽說${c.rival.name}得了消息，在屋裡坐了很久，晚膳一口也沒動。`]) : "";
     const note = n.care && BIRTH_NOTE[n.care] ? BIRTH_NOTE[n.care].replace(/某/g, w.name) : "";
     const otherName = () => { const N = window.zongzuNaming; return N ? N.makeName(b.familyId, b.gender, c.hus, w) : b.name; };
+    const f0 = favOf(m, w); // 好感高才會有的、好感低才會有的選項
     const pool = [
-      [c.isEmp ? "進產房看她" : "不顧忌諱，進產房看她", () => { const d = favFx(m, w, 6); diary(w, `生下${b.name}後，${c.hn}不顧忌諱進了產房。`);
+      f0 < 65 ? null : [c.isEmp ? "進產房看她" : "不顧忌諱，進產房看她", () => { const d = favFx(m, w, 6); diary(w, `生下${b.name}後，${c.hn}不顧忌諱進了產房。`);
         return [`嬤嬤們想攔，沒攔住。${c.hn}在床邊坐下，握著${w.name}的手，好半天沒說話。`, n.hard ? `${w.name}虛弱得睜不開眼，只把手指動了動。` : `${w.name}笑他：「也不怕沾了晦氣。」`, `（${w.name}好感 ${d}）`]; }],
       ["親手抱一抱孩子", () => { const d = favFx(m, w, 3); diary(c.hus, `親手抱了剛出生的${b.name}。`);
         return [`${c.hn}的手僵得像捧著一塊玉，嬤嬤在旁邊教了好幾遍。孩子倒是不認生，在他懷裡打了個哈欠。`, `（${w.name}好感 ${d}）`]; }],
-      [c.isEmp ? "傳旨重賞" : "從庫裡撥一份重賞", () => { const lf = famOfP(c.hus || w), cost = c.isEmp ? 6 : 4; if (lf && G().bump) G().bump(lf, "wealth", -cost); const d = favFx(m, w, 5);
+      f0 < 55 ? null : [c.isEmp ? "傳旨重賞" : "從庫裡撥一份重賞", () => { const lf = famOfP(c.hus || w), cost = c.isEmp ? 6 : 4; if (lf && G().bump) G().bump(lf, "wealth", -cost); const d = favFx(m, w, 5);
         diary(w, `生下${b.name}，得了重賞。`); return [c.isEmp ? `賞賜流水一樣送進來：金銀、綢緞、長命鎖，連接生的穩婆都得了一錠金子。` : `賞下來的東西擺了滿滿一桌，連產房裡打雜的丫鬟都各得了一吊錢。`, `（${famName(lf)}財帛 −${cost}，${w.name}好感 ${d}）`]; }],
-      ["讓她自己給孩子取名", () => { const nm = otherName(); rename(b, nm); const d = favFx(m, w, 3);
+      f0 < 50 ? null : ["讓她自己給孩子取名", () => { const nm = otherName(); rename(b, nm); const d = favFx(m, w, 3);
         diary(w, `${c.hn}讓她給孩子取名，她取了「${nm}」。`); return [`${w.name}想了一夜，第二天一早說：「就叫${nm}吧。」`, `（${w.name}好感 ${d}）`]; }],
       ["請族中長輩取名", () => { const nm = otherName(); rename(b, nm);
         return [`族中長輩翻了三天的書，定下了「${nm}」。${w.name}聽了，沒說好也沒說不好。`, `（${w.name}好感不變）`]; }],
-      [`只問了一句母子平安，便回${c.isEmp ? "御書房" : "書房"}了`, () => { const d = favFx(m, w, -4); diary(w, `生下${b.name}那天，${c.hn}只問了一句平安。`);
+      f0 >= 45 ? null : [`只問了一句母子平安，便回${c.isEmp ? "御書房" : "書房"}了`, () => { const d = favFx(m, w, -4); diary(w, `生下${b.name}那天，${c.hn}只問了一句平安。`);
         return [`${c.hn}在門外問了一句，聽說母子平安，點點頭就走了。`, `${w.name}聽丫鬟回話，把臉轉向了牆裡。`, `（${w.name}好感 ${d}）`]; }],
-      c.low && c.wife ? [`把孩子抱去給${c.wife.name}撫養`, () => { const d = favFx(m, w, -10); m.fav[c.wife.id] = clamp(favOf(m, c.wife) + 4); diary(w, `生下的${b.name}被抱去給${c.wife.name}撫養。`); diary(c.wife, `${w.name}所出的${b.name}抱來由她撫養。`);
+      c.low && c.wife && f0 < 50 ? [`把孩子抱去給${c.wife.name}撫養`, () => { const d = favFx(m, w, -10); m.fav[c.wife.id] = clamp(favOf(m, c.wife) + 4); diary(w, `生下的${b.name}被抱去給${c.wife.name}撫養。`); diary(c.wife, `${w.name}所出的${b.name}抱來由她撫養。`);
         try { recordChronicle({ year: Y(), kind: "event", eventKind: "preg", decision: `${w.name}所出的${b.name}，交由${c.wife.name}撫養` }); } catch (e) {}
         return [`孩子還沒滿三天，就被嬤嬤抱走了。`, `${w.name}追到門口，被人扶了回去。那天夜裡，她的屋裡一點聲音都沒有。`, `（${w.name}好感 ${d}，${c.wife.name}好感 +4）`]; }] : null,
       c.many && c.rival ? [`讓${c.rival.name}也來看看孩子`, () => { m.fav[c.rival.id] = clamp(favOf(m, c.rival) - 2); diary(c.rival, `被叫去看${w.name}新生的${b.name}。`);
@@ -880,17 +1081,118 @@
       try { recordChronicle({ year: Y(), kind: "event", eventKind: "preg", decision: `${c.hn}為${b.name}大辦滿月` }); } catch (e) {}
       diary(w, `${b.name}滿月，${c.hn}大辦了一場。`);
       return [c.isEmp ? `宴開在御花園，各宮都來了。${c.many && c.rival ? c.rival.name + "送的賀禮最重，坐的位置卻離主位最遠。" : "孩子被抱出來轉了一圈，收了一身的金鎖。"}` : `酒席擺了二十桌，親戚朋友來了一院子。孩子被抱出來見人，收了滿滿一匣子的金鎖銀鐲。`, `（${famName(lf)}財帛 −${cost}、家聲 +1，${w.name}好感 ${d}）`]; }];
+    const f0 = favOf(m, w);
     const pool = [
-      ["請畫師給母子畫一幅像", () => { const d = favFx(m, w, 3); diary(w, `${b.name}滿月，與孩子同畫了一幅像。`); return [`畫師畫了三天。畫上的${w.name}低頭看著懷裡的孩子，比真人還溫柔幾分。`, `（${w.name}好感 ${d}）`]; }],
+      f0 < 50 ? null : ["請畫師給母子畫一幅像", () => { const d = favFx(m, w, 3); diary(w, `${b.name}滿月，與孩子同畫了一幅像。`); return [`畫師畫了三天。畫上的${w.name}低頭看著懷裡的孩子，比真人還溫柔幾分。`, `（${w.name}好感 ${d}）`]; }],
       ["剪下胎髮，收進錦囊", () => { diary(w, `把${b.name}的胎髮收進了錦囊。`); return [`那一小撮胎髮用紅繩紮好，收進了${w.name}妝匣的最底層。`, `（${w.name}好感不變）`]; }],
       ["只請自家人吃頓飯", () => { const d = favFx(m, w, 2); return [`一家人圍著桌子，孩子被傳來傳去，最後在${c.hn}懷裡睡著了。`, `（${w.name}好感 ${d}）`]; }],
-      ["不辦了，省些麻煩", () => { const d = favFx(m, w, -3); diary(w, `${b.name}滿月，沒有辦酒。`); return [`${w.name}嘴上說不要緊。那天晚上，她一個人給孩子穿上了早就縫好的新衣裳。`, `（${w.name}好感 ${d}）`]; }]
+      f0 >= 45 ? null : ["不辦了，省些麻煩", () => { const d = favFx(m, w, -3); diary(w, `${b.name}滿月，沒有辦酒。`); return [`${w.name}嘴上說不要緊。那天晚上，她一個人給孩子穿上了早就縫好的新衣裳。`, `（${w.name}好感 ${d}）`]; }]
     ];
-    return { title: `${b.name}滿月`, body: [open], opts: [big, ...shuf(pool).slice(0, 2)] };
+    const P2 = shuf(pool.filter(Boolean));
+    return { title: `${b.name}滿月`, body: [open], opts: f0 >= 60 ? [big, ...P2.slice(0, 2)] : P2.slice(0, 3) };
+  }
+
+
+  // ---------- 未婚有孕：女方、男方、肚子藏不住、私生子出世（18禁劇情打開時） ----------
+  // 孩子改入父家：把母姓（或原本的家姓）換成父家的姓
+  function renameTo(b, lf, w) {
+    if (!b || !lf || !lf.name || b.name.startsWith(lf.name)) return;
+    const of = famOfP(b), pre = of && of.name && b.name.startsWith(of.name) ? of.name : (w && w.name && b.name.startsWith(w.name[0]) ? w.name[0] : "");
+    const old = b.name; b.name = lf.name + b.name.slice(pre.length); diary(b, `認祖歸宗，由「${old}」改名「${b.name}」。`);
+  }
+  function unwedNews(n, w, L) {
+    const m = M(), b = n.baby ? P(n.baby) : null, wife = mainWife(L), rel = (AD() || {}).rel, wf = famOfP(w), lf = famOfP(L);
+    const home = wf ? famName(wf) : "她", opts = []; let title = "", body = [];
+    const marry = (lines) => { if (!rel) return; const t = canWed(L, w) ? "婚配" : "妾"; rel.takeConc(L, w, t); lines.push(`${w.name}${t === "婚配" ? "嫁給了" + L.name + "為妻" : "收為" + L.name + "的妾室"}，寫進族譜。`); };
+    const pushMan = flag => { const mm = M(); (mm.news = mm.news || []).unshift({ id: w.id, kind: "uman", lover: L.id, flag, at: abs(mm) }); setM(mm); };
+    if (n.kind === "utold") {
+      title = `${w.name}・未婚有孕`;
+      body = [`大夫診完脈，臉色變了又變，最後壓低了聲音說：是喜脈。`, `${w.name}還沒有出嫁。她坐在床邊，手腳冰涼，腦子裡只有一個名字：${L.name}。`];
+      opts.push([`告訴${L.name}，要他負責`, () => { pushMan("told"); diary(w, `未婚有孕，託人告訴了${L.name}。`); return [`她連夜寫了一封信，只有一句話：「我有了，你看著辦。」`, `信送出去以後，她一夜沒睡。`]; }]);
+      opts.push(["瞞著家裡，把腰身束緊", () => { lvBump(L, w, -2); const mm = M(); if (mm.preg[w.id]) mm.preg[w.id].hid = true; setM(mm); diary(w, `未婚有孕，瞞著家裡。`); return [`她讓貼身丫頭找來白布，一圈一圈纏在腰上，纏得自己喘不過氣。`, `誰問起，她都說是吃壞了肚子。能瞞多久，她自己也不知道。`]; }]);
+      opts.push(["跟家裡坦白", () => { const out = [`她跪在${wf ? "家中長輩" : "主家"}面前，把事情一五一十說了。`, `屋裡靜得能聽見燭芯燒裂的聲音。過了很久，長輩只問了一句：「是誰？」`]; famBump(w, "prestige", -2, out); pushMan("family"); diary(w, `未婚有孕，向家裡坦白。`); return out; }]);
+    } else if (n.kind === "uman") {
+      title = `${L.name}得知${w.name}有了`;
+      body = [n.flag === "family" ? `${home}的人找上了門，話說得很直：${w.name}有了你的骨肉，你打算怎麼辦？` : n.flag === "show" ? `${w.name}的肚子藏不住了，${home}鬧到了${L.name}跟前。` : `${w.name}的信送到了${L.name}手裡，只有一句話：「我有了，你看著辦。」`,
+        wife ? `${L.name}的正室${wife.name}，很快也知道了。` : ""].filter(Boolean);
+      opts.push([canWed(L, w) ? "奉子成婚" : "收她進門為妾", () => { const out = []; marry(out); famBump(w, "prestige", -1, out, "先有後婚"); if (wife) { const mm = M(); mm.fav[wife.id] = clamp(favOf(mm, wife) - 5); setM(mm); out.push(`${wife.name}好感 −5`); }
+        diary(L, `${w.name}有了他的孩子，${canWed(L, w) ? "娶她為妻" : "收她為妾"}。`); return [`${L.name}沒有推託，${wife ? "稟過" + wife.name + "，" : !canWed(L, w) ? "礙著門第，" : ""}趕在她顯懷之前把人接進了門。`, `${w.name}坐在花轎裡，手一直護著肚子。孩子生下來，父親名正言順記的就是${L.name}。`, ...out]; }]);
+      opts.push(["給一筆銀子了斷", () => { const out = [`${L.name}讓管家送去一匣銀子，話說得客氣，意思很明白：這事到此為止。`, `${w.name}看著那匣銀子，沒有哭，只是把它推到了一邊。`]; famBump(L, "wealth", -4, out); famBump(w, "prestige", -2, out); lvBump(L, w, -15); lvEnd(M(), L, w); diary(w, `${L.name}送來一筆銀子，從此兩清。`); return out; }]);
+      opts.push(["暗中置一處外宅照顧她", () => { const out = [`${L.name}在城外買了一處小院，把她悄悄接了過去，對外只說是遠房親戚。`, `他每隔幾天就去一趟，陪她吃一頓飯，摸一摸她一天比一天大的肚子。`]; famBump(L, "wealth", -3, out, "置外宅"); lvBump(L, w, 4); diary(w, `${L.name}替她置了一處外宅待產。`); return out; }]);
+      opts.push(["不認帳", () => { const out = [`${L.name}一口咬定：「我與她素不相識。」`, wf ? `${home}的人氣得當街大罵，這事很快傳遍了全城。` : `她沒有娘家可依，只能一個人扛下來。`]; famBump(L, "prestige", wf ? -3 : -1, out); famBump(w, "prestige", -2, out); lvBump(L, w, -20); lvEnd(M(), L, w); diary(w, `${L.name}不認她肚子裡的孩子。`); diary(L, `不認${w.name}肚子裡的孩子。`); try { recordChronicle({ year: Y(), kind: "event", eventKind: "gossip", decision: `${L.name}不認${w.name}腹中之子`, actors: { person1Id: L.id, person2Id: w.id } }); } catch (e) {} return out; }]);
+    } else if (n.kind === "umid") {
+      title = `${w.name}・肚子藏不住了`;
+      body = [`已經五個月了。白布纏得再緊，也遮不住了。${home}的人看她的眼神，一天比一天古怪。`];
+      opts.push(["送去城外莊子上待產", () => { const gone = !liveLiaisons(M()).some(l => l.a === L.id && l.b === w.id);
+        const out = [`${wf ? "家裡連夜把她送去了城外的莊子" : gone ? "她自己收拾了包袱，去城外的莊子上投靠一個遠房嬸子" : L.name + "連夜把她送去了城外的莊子"}，對外只說是去養病。`, `莊子上很靜，她每天坐在窗下做小衣裳，一針一線，等著。`];
+        if (wf) famBump(w, "wealth", -2, out, "莊子待產"); else if (!gone) famBump(L, "wealth", -2, out, "莊子待產"); diary(w, `有孕後被送去莊子上待產。`); return out; }]);
+      opts.push(["家裡發現了，鬧到男方", () => { const out = []; famBump(w, "prestige", -2, out); pushMan("show"); diary(w, `未婚有孕被家裡發現。`); return [`那天她彎腰撿東西，腰間的白布鬆了。母親看了一眼，手裡的茶盞摔得粉碎。`, ...out]; }]);
+      opts.push(["跟他私奔", () => { const out = []; if (rel) { rel.takeConc(L, w, canWed(L, w) ? "婚配" : "妾"); } famBump(w, "prestige", -3, out); famBump(L, "prestige", -2, out); lvBump(L, w, 6); diary(w, `與${L.name}私奔。`); diary(L, `帶著${w.name}私奔。`); try { recordChronicle({ year: Y(), kind: "event", eventKind: "gossip", decision: `${w.name}未婚有孕，與${L.name}私奔`, actors: { person1Id: w.id, person2Id: L.id } }); } catch (e) {}
+        return [`一個沒有月亮的夜裡，她提著一個小包袱，從後門溜了出去。${L.name}牽著馬在巷口等她。`, `等家裡發現，兩人已經出了城。後來聽說他們在南邊安了家，${canWed(L, w) ? "拜了天地，做了夫妻" : "只是門第懸殊，名分記為妾"}。`, ...out]; }]);
+    } else if (n.kind === "uborn") {
+      if (!b) return nextNews();
+      title = `${w.name}未婚生子`;
+      body = [`${w.name}生了，是個${b.gender === "女" ? "女孩" : "男孩"}。`, `孩子沒有名分。${L.name}站在門外，聽著屋裡的啼哭聲，很久沒有進去。`];
+      opts.push([`認祖歸宗，入${lf ? famName(lf) : L.name + "家"}族譜`, () => { const out = []; if (lf) { renameTo(b, lf, w); b.familyId = lf.id; b.role = "庶出子女"; } famBump(L, "prestige", -1, out, "認私生子"); lvBump(L, w, 6); diary(L, `認了${b.name}，記入族譜。`); diary(w, `${L.name}認了孩子。`); try { saveState(); } catch (e) {}
+        return [`${L.name}推門進去，從穩婆手裡接過孩子，說：「這是我的骨肉。」`, `孩子改入${lf ? famName(lf) : "父家"}，身分記為庶出子女。${w.name}抱著孩子哭了。`, ...out]; }]);
+      opts.push(["留在母家，記為私生子女", () => { b.role = "私生子女"; diary(w, `獨自生下${b.name}，孩子留在身邊。`); lvBump(L, w, -3); try { saveState(); } catch (e) {} return [`孩子跟著${w.name}，留在${home}。族譜上，父親一欄記著${L.name}的名字，身分記為私生子女。`, `${w.name}給孩子餵奶的時候，常常望著窗外發呆。`]; }]);
+      opts.push(["收她進門，給孩子名分", () => { const out = []; marry(out); if (lf) { renameTo(b, lf, w); b.familyId = lf.id; } b.role = "庶出子女"; lvBump(L, w, 4); try { saveState(); } catch (e) {} return [`${L.name}終究還是把母子倆接回了家。`, ...out]; }]);
+      opts.push(["不聞不問", () => { lvBump(L, w, -10); b.role = "私生子女"; try { saveState(); } catch (e) {} return [`${L.name}轉身走了，再也沒有來過。`, `孩子滿月那天，${w.name}一個人替他戴上了一副銀鐲子。情意 −10。`]; }]);
+    }
+    newsRun = { opts: opts.map(o => [o[0], o[1]]), w, b, title, kind: "secret" }; setM(m);
+    box(`<div class="h-k">私情・${esc(dateOf(n.at != null ? n.at : abs(m)))}</div><h3>${esc(title)}</h3>${body.map(t => `<p class="h-p">${esc(t)}</p>`).join("")}
+      <div class="h-opts">${opts.map((o, i) => `<button data-news="${i}">${esc(o[0])}</button>`).join("")}</div>`);
+  }
+  // ---------- 外遇懷的孩子：喜訊、胎動、誕生之後各多一段（18禁劇情打開時） ----------
+  function secretNews(n) {
+    const m = M(), w = P(n.id), b = n.baby ? P(n.baby) : null;
+    const loverId = n.lover || (b && b.secretFather) || (m.preg[n.id] && m.preg[n.id].secret);
+    const L = P(loverId); if (!w || !L || L.deceased) return nextNews();
+    if (n.kind[0] === "u") return unwedNews(n, w, L);
+    const H = husOf(w), lv = lvOf(m, L, w), say = [], opts = [];
+    const risk = (p, fn) => Math.random() < p ? fn() : null;
+    let title = "", body = [];
+    if (n.kind === "stold") {
+      title = `${w.name}的心事`;
+      body = [`大夫走了以後，${w.name}一個人坐在床邊，掐著指頭算日子，算了一遍又一遍。`, H ? `那幾日${H.name}並不在她房裡。這孩子是誰的，她心裡清清楚楚。` : `她沒有丈夫。這孩子是誰的，瞞得過別人，瞞不過她自己。`];
+      opts.push(["瞞著，一個字也不說", () => { diary(w, `診出有孕，她心裡清楚孩子是${L.name}的，一個字也沒說。`); return [`她把這件事壓在心底最深的地方，連貼身的丫頭都沒說。`, `只是夜裡常常驚醒，摸著肚子，睜眼到天亮。`]; }]);
+      opts.push([`悄悄告訴${L.name}`, () => { lvBump(L, w, 5); diary(w, `託人把有孕的消息告訴了${L.name}。`); diary(L, `得知${w.name}有了他的孩子。`); return [`她托人帶了一張字條給${L.name}，上頭只有四個字：「是你的。」`, `${L.name}看完，把字條就著燭火燒了，在窗前站了一夜。${w.name}對${L.name}的情意 +5。`]; }]);
+      if (H) opts.push([`${H.name}好像起了疑心`, () => { const mm = M(); mm.fav[w.id] = clamp(favOf(mm, w) - 4); setM(mm); diary(H, `${w.name}有孕，他算了算日子，心裡起了疑。`);
+        return [`${H.name}聽說她有喜，先是一喜，接著翻起了起居注，眉頭一點一點皺了起來。`, `他什麼也沒問。可那天晚飯，他一筷子也沒動。${w.name}好感 −4。`]; }]);
+    } else if (n.kind === "smid") {
+      title = `${w.name}・胎動`;
+      body = [`孩子在肚子裡踢了第一腳。${w.name}按著肚子，第一個想到的人，是${L.name}。`];
+      opts.push([`約${L.name}見一面，讓他摸摸胎動`, () => { lvBump(L, w, 4); const l = lvOf(M(), L, w); if (l) { const mm = M(); lvOf(mm, L, w).n++; setM(mm); }
+        const out = [`兩人約在老地方。${L.name}的手剛貼上去，孩子就踢了一腳，他嚇得縮回手，又笑著貼了回去。`, `那天${w.name}在他懷裡靠了很久，什麼也沒做，只是靠著。情意 +4。`];
+        const caught = risk(.25, () => { famBump(w, "prestige", -1, out); return true; }); if (caught) out.push(`只是回去的路上，被一個多嘴的婆子看見了，閒話傳了開來。`);
+        return out; }]);
+      opts.push(["這陣子不見他，免得出事", () => { lvBump(L, w, -2); return [`她托人捎話給${L.name}：這陣子別再來了。`, `${L.name}回了一個字：「好。」她看著那個字，哭了。情意 −2。`]; }]);
+      opts.push(["去廟裡求一支籤", () => [`她去廟裡求了一支籤，籤文說：「花開自有時，莫問種花人。」`, `她把籤紙折好，壓在了枕頭底下。`]]);
+    } else if (n.kind === "sborn") {
+      if (!b) return nextNews();
+      title = `${L.name}聽說了`;
+      body = [`${w.name}生了，是個${b.gender === "女" ? "女孩" : "男孩"}，取名${b.name}。`, `消息傳到${L.name}耳裡時，他正在喝茶。茶盞在手裡停了很久，一口也沒喝。`];
+      opts.push(["偷偷去看孩子一眼", () => { lvBump(L, w, 5); diary(L, `偷偷去看了剛出生的${b.name}。`);
+        const out = [`他扮成送東西的夥計，混進了${H ? H.name + "家" : "她住的地方"}。隔著窗子，他看見${w.name}抱著孩子，孩子的眉眼，像極了他小時候。`, `${w.name}抬頭看見了他，兩人隔著窗子對望了一眼，誰都沒出聲。情意 +5。`];
+        if (H) risk(.25, () => { famBump(L, "prestige", -2, out); const mm = M(); mm.fav[w.id] = clamp(favOf(mm, w) - 5); setM(mm); out.push(`可是${H.name}也看見了那個「夥計」。從那以後，他看孩子的眼神就變了。${w.name}好感 −5。`); });
+        return out; }]);
+      opts.push(["托人送一副長命鎖", () => { lvBump(L, w, 3); famBump(L, "wealth", -1, null); diary(L, `托人給${b.name}送了一副長命鎖。`); return [`一副沉甸甸的赤金長命鎖，沒有落款，放在${w.name}的妝台上。`, `她知道是誰送的。她把長命鎖戴在孩子脖子上，說是娘家給的。情意 +3。`]; }]);
+      if (!H) opts.push(["收她進門，給孩子一個名分", () => { const rel = (AD() || {}).rel; if (rel) rel.takeConc(L, w, canWed(L, w) ? "婚配" : "妾"); diary(L, `認了${b.name}，把${w.name}收進了門。`); return [`${L.name}親自去把母子倆接了回來。孩子的父親，名正言順地記在了他名下。`, `${w.name}抱著孩子跨過門檻時，回頭看了一眼來時的路。`]; }]);
+      opts.push(["裝作不知", () => { lvBump(L, w, -6); return [`${L.name}放下茶盞，說了句「知道了」，就再也沒提過。`, `${w.name}等了一個月，等不到一句話。情意 −6。`]; }]);
+    }
+    newsRun = { opts: opts.map(o => [o[0], o[1]]), w, b, title, kind: "secret" }; setM(m);
+    box(`<div class="h-k">私情・${esc(dateOf(n.at != null ? n.at : abs(m)))}</div><h3>${esc(title)}</h3>${body.map(t => `<p class="h-p">${esc(t)}</p>`).join("")}
+      <div class="h-opts">${opts.map((o, i) => `<button data-news="${i}">${esc(o[0])}</button>`).join("")}</div>`);
   }
   function showNews() {
     const m = M(); const n = m.news.shift(); setM(m);
+    if (n.kind && (n.kind[0] === "s" || n.kind[0] === "u") && n.kind !== "sys") return secretNews(n);
     const w = P(n.id), pg = m.preg[n.id];
+    // 外遇懷的孩子：原本的喜訊、胎動、誕生演完，接著演一段私情劇情
+    if (AD() && ["told", "mid", "born"].includes(n.kind)) { const bb = n.baby ? P(n.baby) : null, lover = (pg && pg.secret) || (bb && bb.secretFather);
+      const ww = P(n.id), hh = ww && husOf(ww);
+      // 已經嫁給了情人：就是一般的孩子，不另演；沒有丈夫：未婚有孕那一套；嫁給別人：外遇那一套
+      if (lover && !(hh && hh.id === lover)) { m.news.unshift({ id: n.id, kind: (hh ? "s" : "u") + n.kind, baby: n.baby, lover, at: n.at }); setM(m); } }
     if (n.kind === "born" || n.kind === "moon") {
       const b = P(n.baby); if (!w || !b) return nextNews();
       const sc = n.kind === "born" ? bornScene(m, w, b, n) : moonScene(m, w, b);
@@ -903,7 +1205,7 @@
     const sc = n.kind === "told" ? toldScene(m, w, c) : n.kind === "mid" ? midScene(m, w, c) : nearScene(m, w, c);
     newsRun = { opts: sc.opts, w, title: sc.title };
     setM(m);
-    box(`<div class="h-k">${n.kind === "mid" ? "胎動" : "喜訊"}・${esc(dateOf(abs(m)))}</div><h3>${esc(sc.title)}</h3>${sc.body.filter(Boolean).map(t => `<p class="h-p">${esc(t)}</p>`).join("")}
+    box(`<div class="h-k">${n.kind === "mid" ? "胎動" : "喜訊"}・${esc(dateOf(n.at != null ? n.at : abs(m)))}</div><h3>${esc(sc.title)}</h3>${sc.body.filter(Boolean).map(t => `<p class="h-p">${esc(t)}</p>`).join("")}
       <div class="h-opts">${sc.opts.map((o, i) => `<button data-news="${i}">${esc(o[0])}</button>`).join("")}</div>`);
   }
   function chooseNews(i) {
@@ -914,7 +1216,7 @@
     retitle();
     const m = M(); setM(m); try { saveState(); } catch (e) {}
     const more = (m.news || []).length;
-    box(`<div class="h-k">${newsRun.kind === "born" ? "誕生" : newsRun.kind === "moon" ? "滿月" : "喜訊"}</div><h3>${esc(newsRun.title)}</h3><div class="h-res">${res.map(t => `<p class="h-night">${esc(t)}</p>`).join("")}</div>
+    box(`<div class="h-k">${newsRun.kind === "born" ? "誕生" : newsRun.kind === "moon" ? "滿月" : newsRun.kind === "secret" ? "私情" : "喜訊"}</div><h3>${esc(newsRun.title)}</h3><div class="h-res">${res.map(t => `<p class="h-night">${esc(t)}</p>`).join("")}</div>
       <div class="h-opts"><button data-news-next>${more ? "還有喜訊" : afterNews ? "接著看" : "好"}</button></div>`);
     newsRun = null;
   }
@@ -930,11 +1232,16 @@
     let body = "";
     if (hospTab === "preg") {
       const L = Object.keys(m.preg).map(k => ({ w: P(k), pg: m.preg[k] })).filter(x => x.w && !x.w.deceased).sort((p, q) => p.pg.at - q.pg.at);
-      body = L.map(({ w, pg }) => { const h = husOf(w), told = a >= pg.known, left = pg.at + 270 - a;
-        return `<div class="hp-row"><div>${nm(w)}<small>${esc(famName(famOfP(w)))}${h ? "・" + esc(h.name) + "之" + esc(((h.spouseRelations || []).find(r => r.id === w.id) || {}).type || "妻") : ""}</small></div>
-          <p>受孕 ${esc(dateOf(pg.at).split("・")[1])}・${told ? "已診出" : `尚未診出（約 ${pg.known - a} 天後）`}${pg.hidden ? "・暗中安胎" : ""}<br>預產 ${esc(dateOf(pg.at + 270).replace("星曆 ", ""))}・還有 ${left} 天　<button class="g-pn hp-del${hospDel === w.id ? " on" : ""}" data-hosp-del="${w.id}">${hospDel === w.id ? "確定刪除？" : "刪除"}</button></p></div>`; }).join("") || `<p class="hint">目前沒有人懷孕。</p>`;
+      const row = ({ w, pg }) => { const h = (pg.father && P(pg.father)) || husOf(w), told = a >= pg.known, left = pg.at + 270 - a, sd = pg.secret && P(pg.secret), mine = sd && h && h.id === sd.id;
+        const sec = sd && !mine ? `<br><i class="hp-sec">${h ? "私情" : "未婚有孕"}</i>生父 ${esc(sd.name)}${h ? "（族譜記在" + esc(h.name) + "名下）" : ""}` : "";
+        return `<div class="hp-row"><div>${nm(w)}<small>${famOfP(w) ? esc(famName(famOfP(w))) : ""}${h ? (famOfP(w) ? "・" : "") + esc(h.name) + "之" + esc(((h.spouseRelations || []).find(r => r.id === w.id) || {}).type || "妻") : w.occupation ? (famOfP(w) ? "・" : "") + esc(w.occupation) : ""}${sec}</small></div>
+          <p>受孕 ${esc(ymd(pg.at))}・${told ? "已診出" : `尚未診出（約 ${pg.known - a} 天後）`}${pg.hidden ? "・暗中安胎" : ""}<br>預產 ${esc(ymd(pg.at + 270))}・還有 ${left} 天　<button class="g-pn hp-del${hospDel === w.id ? " on" : ""}" data-hosp-del="${w.id}">${hospDel === w.id ? "確定刪除？" : "刪除"}</button></p></div>`; };
+      const mine = L.filter(x => !x.pg.sys), sysL = L.filter(x => x.pg.sys);
+      body = `<div class="g-kicker hp-sec">親自安排・後宮與太醫・${mine.length}</div>` + (mine.map(row).join("") || `<p class="hint">目前沒有。</p>`)
+        + `<div class="g-kicker hp-sec">天命所定・過一年時自然有孕・${sysL.length}</div><p class="hint">按「過一年」時，系統依每年約 15% 的機率替天下已婚女子安排的身孕，受孕日隨機。到了預產期會自己出生、寫入族譜，不跳劇情。</p>` + (sysL.map(row).join("") || `<p class="hint">目前沒有。</p>`);
     } else if (hospTab === "cycle") {
-      const L = state.persons.filter(w => !w.deceased && w.gender === "女" && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 45 && husOf(w)).map(w => {
+      const lovers = AD() ? new Set(liveLiaisons(m).map(l => l.b)) : new Set();
+      const L = state.persons.filter(w => !w.deceased && w.gender === "女" && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 45 && (husOf(w) || lovers.has(w.id))).map(w => {
         const pg = m.preg[w.id]; let nf = null; for (let d = a; d < a + 60; d++) if (fertile(w, d) && (d === a || !fertile(w, d - 1))) { nf = d; break; }
         const st = pg ? (a >= pg.known ? "有孕" : "有孕（未診出）") : (m.rest[w.id] || 0) > a ? "產後調養" : menses(w, a) ? "月信" : fertile(w, a) ? "宜孕" : "";
         return { w, nf, st, pg };
@@ -947,23 +1254,50 @@
       const rows = []; Object.keys(m.bed || {}).forEach(k => { const w = P(k); if (!w) return; (m.bed[k] || []).forEach(d => rows.push({ d, w })); });
       rows.sort((p, q) => q.d - p.d);
       const shown = hospAll ? rows : rows.slice(0, 40);
-      body = shown.map(({ d, w }) => { const h = husOf(w), pg = m.preg[w.id], hit = pg && pg.at === d;
-        return `<div class="hp-row hp-bed"><span>${esc(dateOf(d).replace("星曆 ", "").replace(" 年・", "年 "))}</span><p>${h ? esc(h.name) + " × " : ""}${nm(w)}${fertile(w, d) ? "<i>宜孕日</i>" : ""}${hit ? `<i class="hp-hit">這一夜有了</i>` : ""}</p></div>`; }).join("") || `<p class="hint">尚無同房紀錄。</p>`;
+      body = shown.map(({ d, w }) => { const ow = m.bedWith && m.bedWith[w.id] && P(m.bedWith[w.id][d]), h = ow || husOf(w), pg = m.preg[w.id], hit = pg && pg.at === d;
+        return `<div class="hp-row hp-bed"><span>${esc(dateOf(d).replace("星曆 ", "").replace(" 年・", "年 "))}</span><p>${ow ? `<i class="hp-sec">${husOf(w) ? "私會" : "露水"}</i>` : ""}${h ? esc(h.name) + " × " : ""}${nm(w)}${fertile(w, d) ? "<i>宜孕日</i>" : ""}${hit ? `<i class="hp-hit">這一夜有了</i>` : ""}</p></div>`; }).join("") || `<p class="hint">尚無同房紀錄。</p>`;
       if (rows.length > 40) body += `<button class="g-more" data-hosp-all>${hospAll ? "收起" : `看全部 ${rows.length} 筆`}</button>`;
     }
-    box(`<div class="h-k">太醫院・${esc(m.day < 360 ? dateOf(a) : "歲末")}</div><h3>太醫院</h3>
+    const el = document.getElementById("hospView"); if (!el) return;
+    document.getElementById("gameSheet").classList.remove("on");
+    el.innerHTML = (`<section class="hp-page"><div class="g-kicker">太醫院・${esc(m.day < 360 ? dateOf(a) : "歲末")}</div><h2 class="hp-h">太醫院</h2>
       <div class="hp-tabs">${tabs.map(([k, t]) => `<button data-hosp="${k}" class="${hospTab === k ? "on" : ""}">${t}${k === "preg" ? `・${Object.keys(m.preg).length}` : ""}</button>`).join("")}</div>
       <div class="hp-body">${body}</div>
-      <p class="hint">點名字看她的脈案與月曆。「有孕（未診出）」只有說書人看得到，府裡還不知道。</p>
-      <div class="h-opts"><button data-h-close>好</button></div>`);
+      <p class="hint">點名字看她的脈案與月曆。「有孕（未診出）」只有說書人看得到，府裡還不知道。</p></section>`);
   }
 
   window.zongzuHarem = {
     hospital: t => hospital(t),
+    sysConceive: c => sysConceive(c),
     render: () => render(),
+    // 說書等其他系統要「過一天」：回傳這一天發生的事、明天的日期、節日按鈕
+    passDay() { const m = M(); if (m.day >= 360) return { end: true, lines: [], next: "歲末", fest: "" }; const lines = []; const born = nextDay(m, lines, true) || []; const mm = M();
+      return { end: false, lines: lines.filter(l => l[0] !== "§"), born: born.length, next: mm.day < 360 ? dateOf(abs(mm)).split("・")[1] : "歲末", fest: festBtn(), news: (mm.news || []).length }; },
+    favOf: w => w ? favOf(M(), w) : 50,
     doctor: id => { docMonth = 0; docFrom = null; doctor(id); },
     // 節日裡的好感變化（只動已在主君名下的妻妾）
-    bumpFav(w, d) { if (!w) return; const m = M(); m.fav[w.id] = clamp(favOf(m, w) + d); setM(m); }
+    bumpFav(w, d) { if (!w) return; const m = M(); m.fav[w.id] = clamp(favOf(m, w) + d); setM(m); },
+    // 外遇：今天若是她的宜孕日，有機會懷上情人的孩子（孩子記在丈夫名下，生父另記）
+    // 劇情裡的親密情節（說書人、節令）：寫進太醫院同房紀錄，並判斷是否受孕。
+    // 對象不是她的丈夫時記為私會；若懷上，孩子記在丈夫名下（名義父），生父另記。
+    intimate(w, man) {
+      const m = M(), a = abs(m); if (!w || !man || (age(w) ?? 0) < 18 || (age(man) ?? 0) < 18) return { fert: false, hit: false };
+      const hus = husOf(w), secret = !hus || hus.id !== man.id;
+      m.bed = m.bed || {}; if (!(m.bed[w.id] || []).includes(a)) { (m.bed[w.id] = m.bed[w.id] || []).push(a); m.bed[w.id] = m.bed[w.id].slice(-60); }
+      if (secret) { m.bedWith = m.bedWith || {}; (m.bedWith[w.id] = m.bedWith[w.id] || {})[a] = man.id; noteLiaison(m, man, w, a); }
+      if (m.preg[w.id] || (m.rest[w.id] || 0) > a) { setM(m); return { fert: false, hit: false, secret, busy: true }; }
+      const fert = fertile(w, a), hit = Math.random() < ageFert(w) * (fert ? .22 + favOf(m, w) / 400 : .01);
+      if (hit) m.preg[w.id] = secret ? { at: a, known: a + 30, secret: man.id } : { at: a, known: a + 30 };
+      setM(m);
+      return { fert, hit, secret };
+    },
+    affair(w, lover) { return this.intimate(w, lover); },
+    canWed: (man, w) => canWed(man, w),
+    pregOf: w => { if (!w) return null; const m = M(); return m.preg[w.id] || null; },
+    liaisonOf: (man, w) => !!(man && w && lvList(M()).some(l => l.a === man.id && l.b === w.id)),
+    // 私情成了名分：她對新丈夫的好感，從私會累積的情意接過去（+6）
+    adoptLiaison(man, w) { const m = M(), l = man && w && lvOf(m, man, w); if (!l) return false; m.fav[w.id] = clamp(lvFav(l) + 6); l.end = abs(m); l.wed = true; setM(m); return true; },
+    tryst: (w, man) => tryst(w, man)
   };
   function box(html) { const el = document.getElementById("gameBox"); el.innerHTML = `<button class="sh-close g-x" data-close-game>關閉</button>` + html; linkNames(el); document.getElementById("gameSheet").classList.add("on"); hideBack(); }
   // 把劇情文字裡出現的人名做成可點的連結（按鈕、輸入框裡的字不動）
@@ -1013,8 +1347,31 @@
     setTimeout(render, 0);
     const uyv = window.updateYearViews;
     if (uyv) window.updateYearViews = function () { const r = uyv.apply(this, arguments); try { showDate(); } catch (e) {} return r; };
-    document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "harem") render(); });
+    document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "harem") render(); if (e.detail.tab === "hosp") hospital(); });
+    const hv2 = document.getElementById("hospView");
+    if (hv2) hv2.addEventListener("click", e => {
+      const hp = e.target.closest("[data-hosp]"); if (hp) { hospAll = false; return hospital(hp.dataset.hosp); }
+      const hf = e.target.closest("[data-hosp-f]"); if (hf) { hospFilter = hf.dataset.hospF; return hospital(); }
+      if (e.target.closest("[data-hosp-all]")) { hospAll = !hospAll; return hospital(); }
+      const hw = e.target.closest("[data-hosp-w]"); if (hw) { docMonth = 0; docFrom = "hosp"; return doctor(Number(hw.dataset.hospW)); }
+      const hd = e.target.closest("[data-hosp-del]"); if (hd) { const id = Number(hd.dataset.hospDel); if (hospDel !== id) { hospDel = id; return hospital(); } const mm = M(), w = P(id); delete mm.preg[id]; mm.news = (mm.news || []).filter(n => n.id !== id); log(mm, `撤銷${w ? w.name : ""}有孕紀錄`); setM(mm); hospDel = null; toast(`已刪除${w ? w.name : ""}的有孕紀錄。`); return hospital(); }
+    });
+    // 私情：後宮名冊、名帖、敗露時的選擇，都在這裡接
+    document.addEventListener("click", e => {
+      const g = e.target.closest("[data-lv-go]"); if (g && !g.disabled) { e.preventDefault(); return tryst(Number(g.dataset.lvGo), Number(g.dataset.lvMan)); }
+      const en = e.target.closest("[data-lv-end]"); if (en) { e.preventDefault(); return lvEndClick(Number(en.dataset.lvEnd), Number(en.dataset.lvMan)); }
+      const dc = e.target.closest("[data-lv-disc]"); if (dc) { e.preventDefault(); return discChoose(dc.dataset.lvDisc); }
+      const mw = e.target.closest("[data-mw-bed]"); if (mw && !mw.disabled) { e.preventDefault(); return summonFor(Number(mw.dataset.mwBed)); }
+    });
+    document.addEventListener("zongzu:quick", e => { try { lvQuick(e.detail.id); } catch (err) { console.warn(err); } });
+    // 議親室每走一步，日子過一天：先讀進議親室剛存的檔，再過一天（存檔後議親室會自動重新讀取）
+    window.addEventListener("message", e => {
+      if (!e.data || e.data.type !== "zongzu-passday") return;
+      try { if (window.zongzuOnExternalSave) window.zongzuOnExternalSave(); } catch (err) {}
+      try { const d = window.zongzuHarem.passDay(); if (d && !d.end) toast(`日子過到${d.next}${d.news ? "・有 " + d.news + " 則喜訊，到後宮看" : ""}`); } catch (err) { console.warn(err); }
+    });
     document.getElementById("haremView").addEventListener("click", e => {
+      if (e.target.closest("[data-h-adult]")) { if (window.ZONGZU_ADULT && window.ZONGZU_ADULT.toggle()) { render(); toast(window.ZONGZU_ADULT.on() ? "已打開 18禁劇情" : "已關閉 18禁劇情"); } return; }
       const hpn = e.target.closest("[data-h-person]"); if (hpn) { if (window.zongzuSelect) window.zongzuSelect(Number(hpn.dataset.hPerson)); return; }
       const rc = e.target.closest("[data-h-rec]"); if (rc) return rc.dataset.hRec === "bed" ? summon(Number(rc.dataset.id)) : summon(Number(rc.dataset.id), true);
       const s = e.target.closest("[data-h-summon]"); if (s) return menu(Number(s.dataset.hSummon));
@@ -1066,7 +1423,18 @@
     window.advanceYear = function () {
       const r = adv.apply(this, arguments);
       const m = M(), lines = [];
+      // 補發上一年剩下月份與今年正月的俸祿，寫進年報
+      try { const r = G().paySalary(Y() * 12), t = r && G().salaryLine(r, 99); const gbr0 = document.querySelector("#gameBox .g-report");
+        if (t && gbr0) { if (gbr0.children.length === 1 && /天下平靜/.test(gbr0.textContent)) gbr0.innerHTML = ""; gbr0.insertAdjacentHTML("beforeend", `<p>${esc(t)}（共財帛 ${r.total}）</p>`); } } catch (e) {}
+      sysBorn = [];
       settle(m, lines); setM(m); render();
+      const gbr = document.querySelector("#gameBox .g-report");
+      if (sysBorn.length && gbr) {
+        if (gbr.children.length === 1 && /天下平靜/.test(gbr.textContent)) gbr.innerHTML = "";
+        gbr.insertAdjacentHTML("afterbegin", sysBorn.sort((x, y) => x.bd - y.bd).map(({ w, b, bd }) => `<p>${esc(w.name)}誕下一${b.gender === "男" ? "子" : "女"}「${esc(b.name)}」（${esc(ymd(bd))}），入${esc(famName(state.families.find(f => f.id === b.familyId)))}族譜。</p>`).join(""));
+        linkNames(gbr);
+      }
+      sysBorn = [];
       if (lines.length) toast(lines.join(" "));
       // 過完年立刻跳出這一年的喜訊（生產、滿月等），全部看完再回到歲末年報
       const nn = (M().news || []).length, gb = document.getElementById("gameBox"), sh = document.getElementById("gameSheet");

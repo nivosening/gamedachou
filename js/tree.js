@@ -115,7 +115,7 @@
       if (!ks.length) return;
       const m = P(mid);
       const label = m ? (f.gender === "女" ? `與${esc(m.name)}所生` : `${esc(m.name)} 所出`) : "另一方未載";
-      groups += `<div class="t-grp"><div class="t-gl">${label}・${ks.length}</div>${ks.map(k => card(k)).join("")}</div>`;
+      groups += `<div class="t-grp"><div class="t-gl">${label}・${ks.length}</div>${ks.map(k => card(k, k.secretFather === f.id && (k.parentIds || []).filter(x => { const q = P(x); return q && q.gender === "男"; }).length > 1 ? "暗生" : "")).join("")}</div>`;
     });
     // 孫輩：每位子女的子女（女兒嫁出去所生的也列，依父母分組）
     const gkGroups = kids.map(k => {
@@ -125,9 +125,13 @@
     const gks = gkGroups.flatMap(g => g.list);
     const fam = famOf(f);
     box.innerHTML = `
-      <div class="t-head"><span class="sh-h">族譜・${esc(famLabel(fam))}</span>
-        <span class="t-tools"><button data-quick-child="${f.id}">快速添子女</button><button data-act="add-child">為${esc(f.name)}新增子女</button><button data-quick-spouse="${f.id}">快速新增配偶</button><button data-act="add-spouse">新增配偶</button></span></div>
-      <div class="t-row"><div class="t-lab">上一代</div><div class="t-cards">${parents.map(p => card(p)).join("") || `<span class="hint">父母未載入族譜　<button class="t-link" data-act="add-parent">新增父母</button></span>`}</div></div>
+      <div class="t-fam">
+        <button class="t-famname" data-fam-pick title="切換家族"><span>${esc(fam ? famLabel(fam) : "未歸宗族")}</span><small>${esc(fam ? [fam.standing, fam.origin, fam.territory].filter(Boolean).join("・") : "點這裡切換家族")}</small></button>
+        <span class="t-famarr"><button data-fam-step="-1" aria-label="上一個家族">‹</button><button data-fam-step="1" aria-label="下一個家族">›</button></span>
+      </div>
+      ${(() => { try { return window.zongzuGame && window.zongzuGame.statsHtml ? window.zongzuGame.statsHtml(fam) : ""; } catch (e) { return ""; } })()}
+      <div class="t-head"><span class="t-tools"><button data-quick-child="${f.id}">快速添子女</button><button data-act="add-child">為${esc(f.name)}新增子女</button><button data-quick-spouse="${f.id}">快速新增配偶</button><button data-act="add-spouse">新增配偶</button></span></div>
+      <div class="t-row"><div class="t-lab">上一代</div><div class="t-cards">${parents.map(p => { const lb = typeof parentLabel === "function" ? parentLabel(f, p) : ""; return card(p, /名義|生父/.test(lb) ? lb : ""); }).join("") || `<span class="hint">父母未載入族譜　<button class="t-link" data-act="add-parent">新增父母</button></span>`}</div></div>
       <div class="t-row"><div class="t-lab">本人</div><div class="t-self">
         <button class="t-focus${f.id === state.selectedPersonId ? " sel" : ""}" data-pid="${f.id}"><span class="t">${esc(titleOf(f) || f.role || "")}</span><span class="n">${esc(f.name)}</span><span class="t">${esc(subLine(f))}${maritalShort(f) ? "・" + esc(maritalShort(f)) : "・" + esc(noLiveSpouse(f))}</span></button>
         <div class="t-sp"><div class="t-gl">配偶 ${sps.length} 人</div><div class="t-cards">${sps.map(r => card(P(r.id), (f.gender === "女" && P(r.id).gender === "男" ? "夫君・" : "") + (r.endYear || r.matchStage === "已離異" ? "已離異" : (rn[r.type] || r.type || "配偶")))).join("") || `<span class="hint">未婚</span>`}</div></div>
@@ -277,9 +281,9 @@
         body{font-family:'Noto Serif TC','Songti TC',serif!important}
         .match-header{padding-top:8px!important;padding-bottom:8px!important}
         .dz-header{padding-top:10px!important;padding-bottom:6px!important}
-        :root{--dz-ink:#2A241D!important;--dz-paper:#F4EFE6!important;--dz-paper-deep:#EAE2D4!important;--dz-paper-light:#FBF8F2!important;--dz-paper-shadow:#D6CCBB!important;--dz-vermilion:#A8321E!important;--dz-vermilion-soft:rgba(168,50,30,.07)!important;--dz-gold:#8F8270!important;--dz-gold-dim:#5E5244!important;--dz-rule:#D6CCBB!important;--dz-rule-solid:#5E5244!important;--dz-muted:#8F8270!important;--dz-gray:#8F8270!important}
-        body.dz-body,body{background:#F4EFE6!important;background-image:none!important}
-        .dz-header{background:#F4EFE6!important;border-bottom:1px solid #2A241D!important}
+        :root{--dz-ink:var(--c-2a241d, #2A241D)!important;--dz-paper:var(--c-f4efe6, #F4EFE6)!important;--dz-paper-deep:var(--c-eae2d4, #EAE2D4)!important;--dz-paper-light:var(--c-fbf8f2, #FBF8F2)!important;--dz-paper-shadow:var(--c-d6ccbb, #D6CCBB)!important;--dz-vermilion:var(--c-a8321e, #A8321E)!important;--dz-vermilion-soft:rgba(168,50,30,.07)!important;--dz-gold:var(--c-8f8270, #8F8270)!important;--dz-gold-dim:var(--c-5e5244, #5E5244)!important;--dz-rule:var(--c-d6ccbb, #D6CCBB)!important;--dz-rule-solid:var(--c-5e5244, #5E5244)!important;--dz-muted:var(--c-8f8270, #8F8270)!important;--dz-gray:var(--c-8f8270, #8F8270)!important}
+        body.dz-body,body{background:var(--c-f4efe6, #F4EFE6)!important;background-image:none!important}
+        .dz-header{background:var(--c-f4efe6, #F4EFE6)!important;border-bottom:1px solid var(--c-2a241d, #2A241D)!important}
         @media(max-width:900px){.side-stack{display:none!important}.match-page{padding:10px!important}}`;
       d.head.appendChild(st);
     } catch (e) {}
@@ -296,8 +300,8 @@
   }
   function renderFamHeader() {
     const f = famOf(P(focusId));
-    document.getElementById("shFamName").textContent = f ? famLabel(f) : "宗族之書";
-    document.getElementById("shFamMeta").textContent = f ? [f.standing, f.origin, f.territory].filter(Boolean).join("・") : "";
+    const n = document.getElementById("shFamName"), mt = document.getElementById("shFamMeta");
+    if (n) n.textContent = f ? famLabel(f) : "宗族之書"; if (mt) mt.textContent = f ? [f.standing, f.origin, f.territory].filter(Boolean).join("・") : "";
   }
   function renderFamGrid() {
     const q = (document.getElementById("famFilter").value || "").trim();
@@ -420,6 +424,8 @@
     fromTree = true; try { renderPersonDetail(); } finally { fromTree = false; }
 
     document.getElementById("treeView").addEventListener("click", e => {
+      const fs = e.target.closest("[data-fam-step]"); if (fs) return cycleFam(Number(fs.dataset.famStep));
+      if (e.target.closest("[data-fam-pick]")) { document.getElementById("famFilter").value = ""; renderFamGrid(); openSheet("famSheet"); return; }
       const c = e.target.closest("[data-pid]"); if (c) return selectFromTree(Number(c.dataset.pid));
       const a = e.target.closest("[data-act]"); if (!a) return;
       if (a.dataset.act === "add-child") { enterChildMode(focusId); }
@@ -532,9 +538,9 @@
       if (e.data && e.data.type === "zongzu-jump") { refreshFromStorage(); centerOn(e.data.id); }
     });
 
-    document.getElementById("famPrev").onclick = () => cycleFam(-1);
-    document.getElementById("famNext").onclick = () => cycleFam(1);
-    document.getElementById("famPick").onclick = () => { document.getElementById("famFilter").value = ""; renderFamGrid(); openSheet("famSheet"); };
+    const fpv = document.getElementById("famPrev"), fnx = document.getElementById("famNext"), fpk = document.getElementById("famPick");
+    if (fpv) fpv.onclick = () => cycleFam(-1); if (fnx) fnx.onclick = () => cycleFam(1);
+    if (fpk) fpk.onclick = () => { document.getElementById("famFilter").value = ""; renderFamGrid(); openSheet("famSheet"); };
     document.getElementById("famFilter").oninput = renderFamGrid;
     document.getElementById("famGrid").onclick = e => { const b = e.target.closest("[data-fid]"); if (!b) return; closeSheet("famSheet"); const h = headOf(Number(b.dataset.fid)); if (h) centerOn(h); };
 

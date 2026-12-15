@@ -245,10 +245,16 @@ function getStageOfPair(a, b) {
     return "已議親成功";
   }
   // 沒有寫入族譜的情況:看本地口頭議親紀錄
-  const oral = matchState.oralEngagements[pairKey(a.id, b.id)];
+  const oral = oralGet(a, b);
   if (oral) return oral;
   return "未進入流程";
 }
+
+// 口頭議親：以前只記在記憶體，切換分頁或重新整理就會遺失，案子又回到「未進入流程」。
+// 現在同時記在合適度資料（pairScores，會存檔）裡。
+function oralGet(a, b) { const k = pairKey(a.id, b.id), pd = (state.pairScores || {})[k]; return matchState.oralEngagements[k] || (pd && pd.oral) || null; }
+function oralSet(a, b, v) { matchState.oralEngagements[pairKey(a.id, b.id)] = v; const pd = ensurePairData(a.id, b.id); pd.oral = v; }
+function oralClear(a, b) { const k = pairKey(a.id, b.id); delete matchState.oralEngagements[k]; const pd = (state.pairScores || {})[k]; if (pd) delete pd.oral; }
 
 // =============== 可用動作 ===============
 // 年齡規矩：定親 12 歲起；未滿 18 者，雙方年齡差不得超過 4 歲；成婚、納妾、子嗣須雙方滿 18。
@@ -269,22 +275,38 @@ function matchAgeBlock(a, b, action) {
   }
   return "";
 }
+// 只能用一次的動作：用過就不再出現，避免按了又跑出同一排按鈕
+const ONCE_ACTIONS = ["askPeople", "consultHousehold", "preWeddingIncident", "protocolSchool"];
+// 一個人同時只能有一樁進行中的婚議（口頭說定、已定親、婚期籌備，含暫緩中的口頭說定）
+function activeCaseOf(p, other) {
+  const r = (p.spouseRelations || []).find(r => r.id !== (other && other.id) && !r.endYear && !r.dissolved && r.matchStage !== "已離異" && (r.type === "訂婚" || r.matchStage === "婚期籌備" || r.matchStage === "已定親") && findPerson(r.id) && !findPerson(r.id).deceased);
+  if (r) return { with: findPerson(r.id), stage: r.matchStage === "婚期籌備" ? "婚期籌備" : "已定親" };
+  const all = state.pairScores || {};
+  for (const k of Object.keys(all)) { const pd = all[k]; if (!pd || !pd.oral) continue; const ids = k.split("__").map(Number); if (!ids.includes(p.id)) continue;
+    const o = findPerson(ids[0] === p.id ? ids[1] : ids[0]); if (!o || o.deceased || (other && o.id === other.id)) continue;
+    if ((o.spouseRelations || []).some(r => r.id === p.id && !r.endYear && r.matchStage === "已婚")) continue;
+    return { with: o, stage: pd.paused != null ? "口頭說定（暫緩中）" : "口頭說定" }; }
+  return null;
+}
 function getActions(a, b) {
-  return getActionsRaw(a, b).filter(o => !matchAgeBlock(a, b, o.key));
+  matchState.blockNote = null;
+  if (["普通議親案", "暫緩觀察案", "納新人／續娶案"].includes(deriveCaseType(a, b)) && getStageOfPair(a, b) === "未進入流程") {
+    const x = activeCaseOf(a, b) ? [a, activeCaseOf(a, b)] : activeCaseOf(b, a) ? [b, activeCaseOf(b, a)] : null;
+    if (x) { matchState.blockNote = { who: x[0], info: x[1] }; return []; }
+  }
+  const pd = (state.pairScores || {})[pairKey(a.id, b.id)];
+  // 暫緩封存中：只能重啟或駁回
+  if (pd && pd.paused != null && deriveCaseType(a, b) !== "婚後案") return [{ key: "resumeCase", label: `重啟議親（${pd.paused} 年暫緩）` }, { key: "rejectByRite", label: "就此駁回" }];
+  const used = (pd && pd.used) || {};
+  return getActionsRaw(a, b).filter(o => !matchAgeBlock(a, b, o.key) && !(ONCE_ACTIONS.includes(o.key) && used[o.key]));
 }
 function getActionsRaw(a, b) {
   const type = deriveCaseType(a, b);
   if (type === "性別不合案" || type === "同人案") {
     return [{ key: "rejectByRite", label: "以禮法駁回（不合禮制）" }];
   }
-  if (type === "婚後案") {
-    return [
-      { key: "settleHousehold", label: "安排／調整院落與婚後名分" },
-      { key: "addChild", label: "新增子嗣線" },
-      { key: "maritalConflict", label: "推進婚後衝突" },
-      { key: "spousalAlliance", label: "讓夫妻結盟" },
-    ];
-  }
+  // 議親到成婚（納妾）就結束；婚後的事交給後宮與名帖
+  if (type === "婚後案") return [];
   if (type === "納新人／續娶案") {
     return [
       { key: "consultHousehold", label: "先查既有正室、側室與子嗣反應" },
@@ -314,14 +336,12 @@ function getActionsRaw(a, b) {
     return [
       { key: "formalBetrothal", label: "正式定親（換婚書信物，寫入族譜）" },
       { key: "breakOldPromise", label: "翻案改議（傷兩家面子）" },
-      { key: "preWeddingIncident", label: "婚前生變" },
-      { key: "delayCase", label: "暫緩處置" },
+      { key: "delayCase", label: "暫緩封存" },
     ];
   }
   if (stage === "已定親") {
     return [
       { key: "setWeddingDate", label: "商定婚期" },
-      { key: "preWeddingIncident", label: "婚前生變" },
       { key: "breakOldPromise", label: "悔婚（撕婚書）" },
     ];
   }
@@ -329,7 +349,7 @@ function getActionsRaw(a, b) {
     return [
       { key: "marry", label: "正式成婚" },
       { key: "preWeddingIncident", label: "婚前生變" },
-      { key: "delayCase", label: "婚期延後" },
+      { key: "delayCase", label: "婚期延後（封存）" },
     ];
   }
   return [{ key: "delayCase", label: "暫緩處置" }];
@@ -538,11 +558,20 @@ function makeOutcome(action, a, b, inputs) {
   };
 
   switch (action) {
-    case "askPeople":
+    case "askPeople": {
+      const w = willingness(a, b);
       out.title = `問意願:${a.name} × ${b.name}`;
-      out.immediate = `先不急著寫入名冊，分別詢問${a.name}與${b.name}的意願。`;
-      out.next = "兩人的回應保留，婚事暫時還能轉圜。";
-      out.hint = "接下來可議親成功，也可駁回或暫緩。";
+      out.immediate = `分別詢問了${a.name}與${b.name}的意願。\n${a.name}：${w.a.word}——${w.a.why}\n${b.name}：${w.b.word}——${w.b.why}`;
+      out.next = w.delta > 0 ? `兩人都有意，合適度 +${w.delta}。` : w.delta < 0 ? `有人不情願，合適度 ${w.delta}。強推也行，但日後相處難說。` : "一方願意、一方猶豫，合適度不變。";
+      out.hint = "意願已記在案上，這一步不會再出現。";
+      out.willing = w;
+      break;
+    }
+    case "resumeCase":
+      out.title = `重啟議親:${a.name} × ${b.name}`;
+      out.immediate = "封存的名冊重新取了出來，媒人又登門了。";
+      out.next = "婚事從暫緩前的那一步接著議。";
+      out.hint = "";
       break;
 
     case "engage":
@@ -593,8 +622,8 @@ function makeOutcome(action, a, b, inputs) {
 
     case "takeConsort": {
       const aHas = (a.spouseIds || []).length > 0;
-      const main = aHas ? a : b;
-      const incoming = aHas ? b : a;
+      const main = a.gender === "男" ? a : b.gender === "男" ? b : (aHas ? a : b);
+      const incoming = main === a ? b : a;
       const t = inputs.sharedTitle || "妾";
       const yr = parseInt(inputs.marryYear) || state.gameYear;
       out.title = `納新人入府:${main.name} × ${incoming.name}`;
@@ -687,7 +716,7 @@ function makeOutcome(action, a, b, inputs) {
       out.title = `暫緩封存:${a.name} × ${b.name}`;
       out.immediate = "名冊暫時封存，不准外傳。";
       out.next = "各方會私下打聽真正原因。";
-      out.hint = "暫緩會保留轉圜空間。";
+      out.hint = "封存期間只能「重啟議親」或駁回；重啟後從原本那一步接著議。";
       break;
 
     case "breakOldPromise":
@@ -756,7 +785,7 @@ function applySideEffects(out, a, b, inputs, action) {
     if (!a.spouseIds.includes(b.id)) a.spouseIds.push(b.id);
     if (!b.spouseIds.includes(a.id)) b.spouseIds.push(a.id);
     // 正式定親後清掉口頭議親暫存，避免 getStageOfPair 仍回傳「已議親成功」
-    delete matchState.oralEngagements[pairKey(a.id, b.id)];
+    oralClear(a, b);
     touched = true;
   }
 
@@ -803,15 +832,16 @@ function applySideEffects(out, a, b, inputs, action) {
       actors: { person1Id: a.id, person2Id: b.id }
     });
     // 成婚後清掉本地口頭議親
-    delete matchState.oralEngagements[pairKey(a.id, b.id)];
+    oralClear(a, b);
     touched = true;
   }
 
   // 納妾:新增一筆 spouseRelations,類型為輸入
   if (out.writeConsort) {
+    // 以性別判斷誰納誰（以前用「誰已有配偶」判斷，女方選在 A 時會寫反）
     const aHas = (a.spouseIds || []).length > 0;
-    const main = aHas ? a : b;
-    const incoming = aHas ? b : a;
+    const main = a.gender === "男" ? a : b.gender === "男" ? b : (aHas ? a : b);
+    const incoming = main === a ? b : a;
     if (!Array.isArray(main.spouseRelations)) main.spouseRelations = [];
     if (!Array.isArray(incoming.spouseRelations)) incoming.spouseRelations = [];
     if (!main.spouseIds) main.spouseIds = [];
@@ -837,7 +867,7 @@ function applySideEffects(out, a, b, inputs, action) {
 
     recordChronicleSafe({
       year: marryYr, kind: "event", eventKind: "marriage",
-      decision: `議親室納:${main.name} 納 ${incoming.name}(${out.consortType})`,
+      decision: `議親室${out.consortType === "繼室" ? "續娶" : out.consortType === "平妻" ? "娶平妻" : "納妾"}：${main.name} ${out.consortType === "繼室" ? "續娶" : out.consortType === "平妻" ? "娶" : "納"} ${incoming.name}（${out.consortType || "妾"}）`,
       actors: { person1Id: main.id, person2Id: incoming.id }
     });
     touched = true;
@@ -883,7 +913,7 @@ function applySideEffects(out, a, b, inputs, action) {
 
   // 口頭議親:寫入本地暫存(讓 getStageOfPair 抓得到「已議親成功」)
   if (out.writeOralEngage) {
-    matchState.oralEngagements[pairKey(a.id, b.id)] = "已議親成功";
+    oralSet(a, b, "已議親成功");
   }
 
   // 駁回／悔婚:依當下階段決定處理方式
@@ -947,7 +977,7 @@ function applySideEffects(out, a, b, inputs, action) {
 
     // 清掉口頭議親紀錄(無論 spouseRelations 是否存在都該清)
     if (matchState.oralEngagements) {
-      delete matchState.oralEngagements[pairKey(a.id, b.id)];
+      oralClear(a, b);
     }
   }
 
@@ -1603,9 +1633,9 @@ function renderPairScoreBox(a, b) {
   }
   if (syncFestToPair(pd, a.id, b.id)) { try { saveState(); } catch (e) {} }
   const score = pd.score;
-  let barColor = "#a3491e";
-  if (score >= 70) barColor = "#5b7a3a";
-  else if (score >= 40) barColor = "#a08544";
+  let barColor = "var(--c-a3491e, #a3491e)";
+  if (score >= 70) barColor = "var(--c-5b7a3a, #5b7a3a)";
+  else if (score >= 40) barColor = "var(--c-a08544, #a08544)";
 
   // 過往破局紀錄
   const breakWarn = (pd.lastBreak && pd.history.length === 0) ? `
@@ -1614,6 +1644,13 @@ function renderPairScoreBox(a, b) {
     </div>
   ` : "";
 
+  // v8：意願、封存、私情、有孕
+  const notes8 = [];
+  if (pd.willing) notes8.push(`意願：${a.name}${pd.willing.a}、${b.name}${pd.willing.b}`);
+  if (pd.paused != null) notes8.push(`本案自 ${pd.paused} 年暫緩封存，按「重啟議親」接著議`);
+  if (MX_ADULT()) { const l = mxLvBetween(a, b); if (l) notes8.push(`兩人早有私情（私會 ${l.n} 次）`);
+    const w8 = a.gender === "女" ? a : b, pg8 = mxPreg(w8); if (pg8 && pg8.secret) notes8.push(pg8.secret === (w8 === a ? b : a).id ? `${w8.name}已懷了對方的骨肉` : `${w8.name}腹中另有他人骨肉`); }
+  const extra8 = notes8.length ? `<div class="pair-score-notes">${notes8.map(t => `<div>${t}</div>`).join("")}</div>` : "";
   const historyHtml = pd.history.length ? `
     <details class="pair-score-details">
       <summary>本案進展紀錄（共 ${pd.history.length} 段）</summary>
@@ -1635,7 +1672,7 @@ function renderPairScoreBox(a, b) {
         <div class="pair-score-num" style="color:${barColor};">${score}</div>
       </div>
       <div class="pair-score-trail">初始 ${pd.baseScore}　已歷 ${pd.stagesDone.length} 段</div>
-      ${breakWarn}
+      ${breakWarn}${extra8}
       ${historyHtml}
     </div>
   `;
@@ -1648,6 +1685,13 @@ function renderActions() {
     return;
   }
   const actions = getActions(a, b);
+  if (deriveCaseType(a, b) === "婚後案") { const r = relationBetween(a.id, b.id) || {};
+    _$("actions").innerHTML = `<div class="match-block">${a.name}與${b.name}已經成婚（${displaySpouseType(r.type) === "婚配" ? "正配" : displaySpouseType(r.type)}${r.marryYear ? "・" + r.marryYear + " 年" : ""}），這樁婚議到此結束。<br>婚後的同房、子嗣、院落，請到「後宮」與名帖安排。</div>`;
+    renderInputPanel(); return; }
+  if (matchState.blockNote) { const { who, info } = matchState.blockNote;
+    _$("actions").innerHTML = `<div class="match-block">${who.name}已與${info.with.name}議親中（${info.stage}），不能同時另議他人。<br>要改議，請先回那一案「翻案改議」或「悔婚」。<br><button data-goto-case="${who.id}__${info.with.id}">前往 ${who.name} × ${info.with.name} 那一案</button></div>`;
+    const g = document.querySelector("[data-goto-case]"); if (g) g.addEventListener("click", () => { const [x, y] = g.dataset.gotoCase.split("__").map(Number); openCase(x, y); });
+    renderInputPanel(); return; }
   _$("actions").innerHTML = actions.map(act => `
     <button class="action-btn ${matchState.pendingAction === act.key ? "pending" : ""}" data-action="${act.key}">
       ${act.label}${matchState.pendingAction === act.key ? '<span class="pending-note">← 填寫下方欄位後確認</span>' : ""}
@@ -1688,7 +1732,12 @@ function renderInputPanel() {
     </div>`);
   }
   if (fields.includes("sharedTitle")) {
-    chunks.push(`<div><label>納入名分</label><select id="sharedTitle">${SPOUSE_TYPES.filter(t => t !== "訂婚").map(t => `<option>${t}</option>`).join("")}</select></div>`);
+    // 預設名分依門第：女方無家族或家世低兩級以上預設為妾；男方尚無正室且門第相當才預設正配
+    const dflt = (() => { const a0 = getMA(), b0 = getMB(); if (!a0 || !b0) return "妾"; const man = a0.gender === "男" ? a0 : b0, w = man === a0 ? b0 : a0;
+      const S = ["上品世家", "中品仕宦", "尋常人家", "寒微之家"], fi = p => { const f = p.familyId && state.families.find(f => f.id === p.familyId); if (!f) return 9; const i = S.indexOf(f.standing); return i < 0 ? 2 : i; };
+      const hasMain = mxLiveSp(man).some(x => (x.spouseRelations || []).some(r => r.id === man.id && ["婚配", "正妻", "正室", "繼室"].includes(r.type)));
+      if (fi(w) - fi(man) >= 2) return "妾"; return hasMain ? "妾" : "繼室"; })();
+    chunks.push(`<div><label>納入名分</label><select id="sharedTitle">${SPOUSE_TYPES.filter(t => t !== "訂婚").map(t => `<option${t === dflt ? " selected" : ""}>${t}</option>`).join("")}</select></div>`);
   }
   if (fields.includes("spouseType")) {
     chunks.push(`<div><label>訂婚預定名分</label><select id="spouseType">${["訂婚","婚配","平妻","妾","繼室","入贅"].map(t => `<option>${t}</option>`).join("")}</select></div>`);
@@ -1855,7 +1904,29 @@ function renderPairFlags() {
   box.classList.add("has-flags");
 }
 
+// 進行中的婚議：沒走完的案子從這裡接著議
+function ongoingCases() {
+  const seen = new Set(), out = [];
+  const add = (a, b, stage) => { if (!a || !b || a.deceased || b.deceased) return; const k = pairKey(a.id, b.id); if (seen.has(k)) return; seen.add(k); out.push({ a: a.gender === "男" ? a : b, b: a.gender === "男" ? b : a, stage }); };
+  state.persons.forEach(p => (p.spouseRelations || []).forEach(r => { if (!r.endYear && !r.dissolved && r.matchStage !== "已離異" && (r.type === "訂婚" || r.matchStage === "婚期籌備" || r.matchStage === "已定親")) add(p, findPerson(r.id), r.matchStage === "婚期籌備" ? "婚期籌備" : "已定親"); }));
+  const all = state.pairScores || {};
+  Object.keys(all).forEach(k => { const pd = all[k]; if (!pd || (!pd.oral && pd.paused == null)) return; const [x, y] = k.split("__").map(Number), a = findPerson(x), b = findPerson(y); if (!a || !b) return;
+    if ((a.spouseRelations || []).some(r => r.id === b.id && !r.endYear && r.matchStage === "已婚")) return;
+    add(a, b, (pd.oral || "口頭說定") + (pd.paused != null ? "・暫緩中" : "")); });
+  return out;
+}
+function openCase(aId, bId) {
+  matchState.aFamilyId = "all"; matchState.bFamilyId = "all"; matchState.aId = aId; matchState.bId = bId; matchState.pendingAction = null;
+  renderAll(); try { _$("actions").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+}
+function renderOngoing() {
+  const box = _$("ongoingBox"); if (!box) return;
+  const L = ongoingCases(); if (!L.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h3>進行中的婚議・${L.length}</h3>` + L.map(x => `<div class="ongoing-row"><span>${x.a.name} × ${x.b.name}<small>${x.stage}</small></span><button data-open-case="${x.a.id}__${x.b.id}">接著議</button></div>`).join("");
+  box.querySelectorAll("[data-open-case]").forEach(bt => bt.addEventListener("click", () => { const [x, y] = bt.dataset.openCase.split("__").map(Number); openCase(x, y); }));
+}
 function renderAll() {
+  try { renderOngoing(); } catch (e) { console.warn(e); }
   renderFamilyFilters();
   renderSelectors();
   renderPersonInfo();
@@ -1899,6 +1970,18 @@ function executeAction(action) {
     const inputs = getInputValues();
     const out = makeOutcome(action, a, b, inputs);
     applySideEffects(out, a, b, inputs, action);
+    { // v8：一次性動作、暫緩封存、意願、婚後初始好感
+      const pd8 = ensurePairData(a.id, b.id);
+      if (ONCE_ACTIONS.includes(action)) (pd8.used = pd8.used || {})[action] = state.gameYear;
+      if (action === "delayCase") pd8.paused = state.gameYear;
+      if (action === "resumeCase") delete pd8.paused;
+      if (out.willing) { pd8.willing = { a: out.willing.a.word, b: out.willing.b.word }; pd8.score = mxClamp(pd8.score + out.willing.delta); }
+      if (action === "marry" || action === "takeConsort") { const w = a.gender === "女" ? a : b, m8 = mxHarem(); if (m8.fav[w.id] == null) m8.fav[w.id] = mxClamp(35 + pd8.score * .45);
+        // 洞房（入府）那一夜：成婚寫進族譜之後才記進太醫院、判斷受孕
+        if (matchState.postWed) { const pw = matchState.postWed; matchState.postWed = null; const r = mxIntimate(mxP(pw.w), mxP(pw.m)); if (r && r.fert) out.next = (out.next || "") + "\n（洞房那一夜，正是她的宜孕日。）"; }
+        // 新婚夜冷淡收場：她的好感從一開始就低了一截
+        if (m8._notMaiden === w.id) { m8.fav[w.id] = mxClamp((m8.fav[w.id] ?? 50) - 12); delete m8._notMaiden; } }
+    }
 
     const reactions = getThirdPartyReactions(action, a, b);
 
@@ -1930,6 +2013,7 @@ function executeAction(action) {
       extraNext += `\n（${byLabel}${info.reason ? "，緣由：" + info.reason : ""}）`;
     }
 
+    if (window.parent && window.parent !== window) extraNext += "\n（這一步過了一天。）";
     addChapter({
       title: out.title,
       actionLabel: actions.find(x => x.key === action)?.label || action,
@@ -1947,6 +2031,8 @@ function executeAction(action) {
     matchState.pendingAction = null;
     matchState.dissolveDecision = null;  // v6+:用完即清
     saveState();  // v6+:確保 pairScores 與 chapters 一併存檔
+    // 每走一步，日子過一天（交給主畫面的後宮日曆；喜訊、臨盆照常發生）
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: "zongzu-passday", from: "match" }, "*"); } catch (e) {}
     renderAll();
   } catch (err) {
     console.error("執行動作時出錯：", err);
@@ -3809,7 +3895,7 @@ function openDissolveModal(actionKey) {
   const body = `
     <div style="padding:14px 16px;">
       <div class="intent-section-title">即將進行：${label}</div>
-      <div style="margin:10px 0;font-size:13px;color:#6b5b48;line-height:1.7;">
+      <div style="margin:10px 0;font-size:13px;color:var(--c-6b5b48, #6b5b48);line-height:1.7;">
         當前階段：<strong>${stage}</strong>。請選擇此次由哪一方提出，將如實記入婚配紀錄。
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
@@ -3884,7 +3970,10 @@ function getPairData(aId, bId) {
 function ensurePairData(aId, bId) {
   const key = pairKey(aId, bId);
   const all = getPairScores();
-  if (!all[key] || all[key].penalty != null && all[key].history.length === 0) {
+  // 只有「從未建立」或「剛被破局清空」（lastBreak 有值、分數歸零、無進展）才重建；
+  // 以前 penalty 為 0 也算成清空，導致每次讀取都重建，口頭說定、暫緩、意願等紀錄被洗掉
+  const cleared = all[key] && all[key].lastBreak && all[key].history.length === 0 && all[key].score === 0 && !all[key].rebuilt;
+  if (!all[key] || cleared) {
     // 兩種情況會走這裡:
     // 1. 從未建立
     // 2. 曾被「破局型」動作清空,僅剩 penalty 紀錄 → 重新初始化但帶上 penalty
@@ -3908,7 +3997,8 @@ function ensurePairData(aId, bId) {
       history: [],
       flags: carryFlags,            // ← 新增:flag 陣列。每個 flag 為 { name, year, duration }
       penalty: carryPenalty,
-      lastBreak: carryLastBreak
+      lastBreak: carryLastBreak,
+      rebuilt: !!carryLastBreak
     };
   }
   // 防呆:舊存檔可能沒有 flags 欄位,補上空陣列
@@ -4004,7 +4094,13 @@ function executeActionWithNarrative(actionKey) {
     return;
   }
 
-  const stageKey = getNarrativeStageForAction(actionKey);
+  let stageKey = getNarrativeStageForAction(actionKey), chainNext = null;
+  // 正式成婚：婚前還沒演過就先演婚前，接著演成婚當日
+  if (actionKey === "marry") { const pd0 = ensurePairData(a.id, b.id); if (!pd0.stagesDone.includes("婚前")) { stageKey = "婚前"; chainNext = "成婚"; } else stageKey = "成婚"; }
+  // 納妾另走一套：先查後宅反應演「納妾前」；納入時若還沒演過就先演，再演「入府」
+  if (actionKey === "consultHousehold") stageKey = "納妾前";
+  if (actionKey === "takeConsort") { const pd0 = ensurePairData(a.id, b.id); if (!pd0.stagesDone.includes("納妾前")) { stageKey = "納妾前"; chainNext = "入府"; } else stageKey = "入府"; }
+  matchState._mw = (a.gender === "男" ? a : b);
   if (!stageKey) {
     // 此動作無對應劇情(例如駁回/悔婚)
     executeAction(actionKey);
@@ -4023,7 +4119,7 @@ function executeActionWithNarrative(actionKey) {
 
   // 挑事件
   const intent = matchState.intent || defaultMatchIntent();
-  const ev = pickNarrativeEvent(stageKey, intent.kind, pd.history.map(h => h.eventId));
+  const ev = pickStageEvent(stageKey, intent.kind, pd.history.map(h => h.eventId), a, b);
   if (!ev) {
     // 此階段無可用事件(婚事性質排除等),直接執行動作
     executeAction(actionKey);
@@ -4037,6 +4133,7 @@ function executeActionWithNarrative(actionKey) {
     kind: intent.kind,
     intent: JSON.parse(JSON.stringify(intent)),
     stageKey,
+    chainNext,
     pendingActionKey: actionKey,
     currentEvent: ev
   };
@@ -4105,6 +4202,8 @@ function chooseNarrative(choiceIdx) {
     consequence = choice.consequence || "";
   }
 
+  // 情境事件的附帶效果（親熱一夜、家聲財帛等），結果接在後果文字之後
+  if (typeof choice.effect === "function") { try { const t = choice.effect(ev.ctx || mxCtx(a, b)); if (t) consequence += t; } catch (e) { console.error(e); } }
   // 寫入 pair 資料
   pd.score = Math.max(0, Math.min(100, pd.score + delta));
   pd.stagesDone.push(n.stageKey);
@@ -4128,6 +4227,13 @@ function confirmNarrativeAndExecute() {
   const n = matchState.narrative;
   if (!n) return;
   const actionKey = n.pendingActionKey;
+  // 接著演下一段（正式成婚：婚前 → 成婚當日）
+  if (n.chainNext) {
+    const pdc = getPairData(n.aId, n.bId), a0 = findPerson(n.aId), b0 = findPerson(n.bId);
+    const nx = pdc && !pdc.stagesDone.includes(n.chainNext) && a0 && b0 ? pickStageEvent(n.chainNext, n.kind, pdc.history.map(h => h.eventId), a0, b0) : null;
+    if (nx) { const last = pdc.history[pdc.history.length - 1]; matchState._chainPrefix = (matchState._chainPrefix || []).concat(last ? [last] : []);
+      matchState.narrative = Object.assign({}, n, { stageKey: n.chainNext, chainNext: null, currentEvent: nx, lastChoice: null }); renderNarrative(); return; }
+  }
   // 把劇情資訊先存到一個暫時容器,供 addChapter 寫入時引用
   const pd = getPairData(n.aId, n.bId);
   const lastHist = pd ? pd.history[pd.history.length - 1] : null;
@@ -4176,6 +4282,7 @@ function confirmNarrativeAndExecute() {
 function cancelNarrativeAction() {
   const n = matchState.narrative;
   if (!n) return;
+  matchState.postWed = null;
   if (!confirm("放棄此次動作?(已做的選擇與合適度變化將被撤回。)")) return;
 
   // 若已做選擇,撤回最後一筆
@@ -4216,9 +4323,9 @@ function renderNarrative() {
   }
   const pd = ensurePairData(a.id, b.id);
   const score = pd.score;
-  let barColor = "#a3491e";
-  if (score >= 70) barColor = "#5b7a3a";
-  else if (score >= 40) barColor = "#a08544";
+  let barColor = "var(--c-a3491e, #a3491e)";
+  if (score >= 70) barColor = "var(--c-5b7a3a, #5b7a3a)";
+  else if (score >= 40) barColor = "var(--c-a08544, #a08544)";
 
   // 標題列
   _$("narrativeTitle").textContent = `${a.name} × ${b.name} ・ ${n.stageKey}`;
@@ -4247,7 +4354,7 @@ function renderNarrative() {
 
       <div class="nar-event">
         <div class="nar-event-kicker">${n.stageKey}・${n.currentEvent.title}</div>
-        <div class="nar-event-body" style="background:#fdf9ed;">
+        <div class="nar-event-body" style="background:var(--c-fdf9ed, #fdf9ed);">
           <div style="margin-bottom:8px;"><strong>你的選擇：</strong>${lc.choice.label}</div>
           <div>${lc.consequence}</div>
         </div>
@@ -4370,7 +4477,7 @@ document.addEventListener("DOMContentLoaded", () => {
   _$("confirmActionBtn").addEventListener("click", () => { if (matchState.pendingAction) executeActionWithNarrative(matchState.pendingAction); });
   _$("cancelActionBtn").addEventListener("click", () => { matchState.pendingAction = null; renderAll(); });
   _$("randomizeBtn").addEventListener("click", randomizePair);
-  _$("rollBtn").addEventListener("click", rollRandomEvent);
+  if (_$("rollBtn")) _$("rollBtn").addEventListener("click", rollRandomEvent);  // 擲一下已併入劇情，按鈕移除
 
   // v6+:簡明模式(跳過劇情)
   const skipToggle = _$("skipNarrativeToggle");
@@ -4432,4 +4539,512 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // 其他頁（主畫面、名位卷宗）存檔後，重新讀取最新存檔再畫面
+
+// ====================================================================
+// v8：議親整理 — 意願、跨系統串接、情境事件（節令、相看、對手、長輩；18禁：私情、舊情人、婚前私會、有孕）
+// 議親室是內嵌頁，直接讀寫這一頁的 state（存檔後主畫面會自動重新讀取），不呼叫主畫面的函式。
+// ====================================================================
+const MX_ADULT = () => { try { return localStorage.getItem("zongzu_adult") === "1"; } catch (e) { return false; } };
+const mxP = id => state.persons.find(p => p.id === Number(id)) || null;
+const mxAge = p => (p && p.birthYear != null) ? state.gameYear - p.birthYear : null;
+const mxClamp = v => Math.max(0, Math.min(100, Math.round(v)));
+const mxFam = p => p && p.familyId ? (state.families.find(f => f.id === p.familyId) || null) : null;
+const mxFamName = p => { const f = mxFam(p); if (!f) return p ? p.name + "家" : ""; try { return getFamilyDisplayName(f) || f.name + "氏"; } catch (e) { return f.name + "氏"; } };
+const mxLiveSp = p => (p.spouseRelations || []).filter(r => !r.endYear && r.matchStage !== "已離異" && r.matchStage !== "已喪偶" && r.type !== "訂婚" && r.matchStage !== "婚期籌備" && mxP(r.id) && !mxP(r.id).deceased).map(r => mxP(r.id));
+const mxHus = w => mxLiveSp(w).find(h => h.gender === "男") || null;
+const mxLooks = p => p.looks != null ? p.looks : 35 + (p.id * 37 + 11) % 46;
+const mxLooksWord = v => v >= 85 ? "傾城之姿" : v >= 70 ? "清秀出眾" : v >= 55 ? "容貌端正" : v >= 40 ? "相貌平平" : "其貌不揚";
+// 後宮進度（與 harem.js 同一份資料、同一套週期算法）
+function mxHarem() {
+  const Y = state.gameYear; let m = state.harem;
+  if (!m) m = state.harem = { lord: null, year: Y, day: 0, fav: {}, cnt: {}, preg: {}, rest: {}, last: {}, log: [], bed: {} };
+  if (m.year !== Y) { m.year = Y; m.day = 0; m.cnt = {}; }
+  m.fav = m.fav || {}; m.preg = m.preg || {}; m.rest = m.rest || {}; m.bed = m.bed || {};
+  return m;
+}
+const mxCyc = w => 26 + (w.id * 37 + 11) % 7;
+const mxFertile = (w, a) => { const ov = mxCyc(w) - 14, x = (a + w.id * 13) % mxCyc(w); return x >= ov - 2 && x <= ov + 1; };
+const mxAgeFert = w => { const g = mxAge(w) ?? 30; return g < 18 ? 0 : g < 30 ? 1 : g < 35 ? .85 : g < 40 ? .6 : g < 45 ? .3 : 0; };
+function mxLiaisons() { const m = state.harem; return ((m && m.lv) || []).filter(l => !l.end && mxP(l.a) && mxP(l.b) && !mxP(l.a).deceased && !mxP(l.b).deceased && !mxLiveSp(mxP(l.a)).some(x => x.id === l.b)); }
+const mxLvBetween = (a, b) => mxLiaisons().find(l => (l.a === a.id && l.b === b.id) || (l.a === b.id && l.b === a.id)) || null;
+const mxLvOthers = (p, q) => mxLiaisons().filter(l => (l.a === p.id || l.b === p.id) && l.a !== q.id && l.b !== q.id);
+let mxPreg = w => { const m = state.harem; return (m && m.preg && m.preg[w.id]) || null; };
+// 親熱一夜：寫進太醫院同房紀錄，記私情，判斷受孕（與後宮 intimate 相同）
+function mxIntimate(w, man) {
+  if (!w || !man || (mxAge(w) ?? 0) < 18 || (mxAge(man) ?? 0) < 18) return { fert: false, hit: false };
+  const m = mxHarem(), a = m.year * 360 + m.day, hus = mxHus(w), secret = !hus || hus.id !== man.id;
+  if (!(m.bed[w.id] || []).includes(a)) { (m.bed[w.id] = m.bed[w.id] || []).push(a); m.bed[w.id] = m.bed[w.id].slice(-60); }
+  let lv = null;
+  if (secret) { m.bedWith = m.bedWith || {}; (m.bedWith[w.id] = m.bedWith[w.id] || {})[a] = man.id;
+    m.lv = m.lv || []; lv = m.lv.find(l => l.a === man.id && l.b === w.id); if (!lv) { lv = { a: man.id, b: w.id, first: a, n: 0, fav: 55 }; m.lv.push(lv); } lv.n++; lv.last = a; delete lv.end; }
+  if (m.preg[w.id] || (m.rest[w.id] || 0) > a) return { fert: false, hit: false, secret };
+  const fav = secret ? (lv.fav ?? 55) : (m.fav[w.id] ?? 50), fert = mxFertile(w, a), hit = Math.random() < mxAgeFert(w) * (fert ? .22 + fav / 400 : .01);
+  if (hit) m.preg[w.id] = secret ? { at: a, known: a + 30, secret: man.id } : { at: a, known: a + 30 };
+  return { fert, hit, secret };
+}
+const mxFertLine = r => r && r.fert ? "（那一夜，正是她的宜孕日。若有了，一個月後大夫會來報喜。）" : "";
+function mxDiary(p, t) { if (p) (p.diary = p.diary || []).push({ year: state.gameYear, text: t }); }
+// 家聲、財帛：直接改家族數值（與 game.js 的 stats/bump 同一份資料、同樣的初始值）
+function mxStats(f) {
+  if (!f.stats) { const si = Math.max(0, ["上品世家", "中品仕宦", "尋常人家", "寒微之家"].indexOf(f.standing)) , i = si < 0 ? 2 : si, o = f.origin || "";
+    f.stats = { prestige: [70, 50, 35, 20][f.standing ? i : 2] + (o === "皇室貴族" ? 15 : 0), wealth: /商賈|海商/.test(o) ? 80 : o === "皇室貴族" ? 90 : /名門/.test(o) ? 60 : /書香|將門/.test(o) ? 45 : 30, done: [] }; }
+  return f.stats;
+}
+function mxDue(p, k, d) { const f = mxFam(p); if (!f || !d) return ""; const st = mxStats(f); st[k] = Math.max(0, Math.min(k === "wealth" ? 999 : 100, Math.round((st[k] || 0) + d))); return `${mxFamName(p)}${k === "prestige" ? "家聲" : "財帛"} ${d > 0 ? "+" : "−"}${Math.abs(d)}`; }
+
+// ---------- 先問當事人意願 ----------
+function willOf(p, q) {
+  const why = []; let v = 50 + Math.round((Math.random() - .5) * 16);
+  const lk = mxLooks(q); v += Math.round((lk - 55) / 2); if (lk >= 75) why.push(`聽說${q.name}${mxLooksWord(lk)}`); else if (lk < 40) why.push(`嫌${q.name}${mxLooksWord(lk)}`);
+  const ap = mxAge(p), aq = mxAge(q); if (ap != null && aq != null) { const g = Math.abs(ap - aq); if (g > 10) { v -= 15; why.push(`嫌年紀差了${g}歲`); } else if (g > 5) v -= 6; }
+  const t = typeof festThread === "function" ? festThread(p.id, q.id) : null; if (t) { v += festBonus(t) * 2; why.push(`節日裡${FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][0] : "有過一面之緣"}`); }
+  if ((q.degree || "") !== "") { v += 6; why.push(`${q.name}有${q.degree}功名`); }
+  if (typeof mxFo === "function" && mxFo(p) !== mxFo(q)) { v -= 8; why.push(mxFo(q) ? `顧忌${q.name}是${mxFoLabel(q)}來的` : `怕自己是異族，對方家裡看不上`); }
+  if (MX_ADULT()) {
+    if (mxLvBetween(p, q)) { v += 25; why.unshift(`兩人早有私情`); }
+    const others = mxLvOthers(p, q); if (others.length) { v -= 12; const o = mxP(others[0].a === p.id ? others[0].b : others[0].a); why.push(`心裡還放著${o ? o.name : "別人"}`); }
+    const pg = p.gender === "女" && mxPreg(p); if (pg && pg.secret && pg.secret !== q.id) { v -= 20; why.push("身上有一件說不出口的事"); }
+  }
+  v = mxClamp(v);
+  const word = v >= 65 ? "願意" : v >= 45 ? "勉強答應" : "不願意";
+  return { v, word, why: why[0] || (word === "願意" ? "對這門親事頗為滿意" : word === "不願意" ? "說不出哪裡不好，就是不情願" : "說全憑長輩做主") };
+}
+function willingness(a, b) {
+  const wa = willOf(a, b), wb = willOf(b, a);
+  const delta = wa.word === "願意" && wb.word === "願意" ? 6 : (wa.word === "不願意" || wb.word === "不願意") ? -8 : 0;
+  return { a: wa, b: wb, delta };
+}
+
+// ---------- 情境事件：依兩人真實狀況出現，優先於一般事件 ----------
+// 格式：{ id, stages, adult?, when(cx), make(cx) → { title, body, choices:[{label, delta|dynamicDelta, consequence, effect(cx)}] } }
+function mxCtx(a, b) {
+  const man = a.gender === "男" ? a : b, woman = man === a ? b : a;
+  return { a, b, man, woman, pd: ensurePairData(a.id, b.id), adult: MX_ADULT() };
+}
+const MATCH_CTX_EVENTS = [
+  { id: "cx-fest", stages: ["提親", "議親"], when: cx => !!festThread(cx.a.id, cx.b.id),
+    make: cx => { const t = festThread(cx.a.id, cx.b.id), what = FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][0] : "舊緣";
+      return { title: `節令舊緣：${what}`, body: `媒人一開口，${cx.woman.name}就紅了臉。原來兩人早在節日裡見過——${festChain(t) || what}。這門親事，倒像是老天早就牽好了線。`,
+        choices: [{ label: "順水推舟，請媒人把這段緣分說給兩家長輩聽", delta: 8, consequence: "長輩們聽了都笑，說這是天作之合，議起來格外順利。" },
+          { label: "不提舊事，照規矩一步步議", delta: 3, consequence: "禮數周全，只是少了幾分人情味。兩個年輕人倒是心照不宣。" }] }; } },
+  { id: "cx-looks", stages: ["提親"], when: cx => true,
+    make: cx => { const lw = mxLooks(cx.woman), lm = mxLooks(cx.man);
+      return { title: "隔簾相看", body: `兩家約在${mxFamName(cx.woman)}的花廳相看。${cx.woman.name}隔著竹簾，看見${cx.man.name}${mxLooksWord(lm)}；${cx.man.name}也從簾縫裡瞥見她${mxLooksWord(lw)}。`,
+        choices: [{ label: "讓兩人隔簾說上幾句話", dynamicDelta: () => { const avg = (lw + lm) / 2; return avg >= 60 ? { delta: 7, consequence: "隔著簾子說了幾句，兩人都笑了。出了花廳，媒人說這事八成成了。" } : { delta: 1, consequence: "說了幾句客套話，不冷不熱。長輩們說，日久自然生情。" }; } },
+          { label: "只讓長輩看過便算", delta: 2, consequence: "長輩們點了頭，當事人倒沒什麼感覺。" }] }; } },
+  { id: "cx-poem", stages: ["議親"], when: cx => !!(cx.man.degree || cx.woman.degree || (cx.woman.study && cx.woman.study.learn >= 60) || (cx.man.study && cx.man.study.learn >= 60)),
+    make: cx => ({ title: "以詩相試", body: `${mxFamName(cx.woman)}出了個主意：請${cx.man.name}當場題一首詩。聽說${cx.woman.name}也讀過書，要親自看過才肯點頭。`,
+      choices: [{ label: `讓${cx.man.name}提筆就寫`, dynamicDelta: () => (cx.man.degree || (cx.man.study && cx.man.study.learn >= 50)) ? { delta: 8, consequence: `${cx.man.name}一揮而就，詩送進內院，${cx.woman.name}看了很久，回了一首和詩。` } : { delta: -4, consequence: `${cx.man.name}憋了半天只寫出兩句，內院傳出一陣笑聲。` } },
+        { label: "推說不敢班門弄斧", delta: 1, consequence: "謙虛是謙虛，只是內院那位，大概有點失望。" }] }) },
+  { id: "cx-rival", stages: ["議親", "定親"], when: cx => !!rivalFor(cx),
+    make: cx => { const r = rivalFor(cx);
+      return { title: "另有人求親", body: `消息傳來：${mxFamName(r)}的${r.name}也托了媒人，上${mxFamName(cx.woman)}求親，聘禮據說比這邊還厚。`,
+        choices: [{ label: "加厚聘禮，壓過對方", delta: 6, consequence: "聘禮單子又添了一頁。", effect: () => "\n" + mxDue(cx.man, "wealth", -3) },
+          { label: "請兩家比一比門第", dynamicDelta: () => { const s = DEFAULT_STANDINGS.indexOf((mxFam(cx.man) || {}).standing || "尋常人家"), t = DEFAULT_STANDINGS.indexOf((mxFam(r) || {}).standing || "尋常人家"); return s <= t ? { delta: 5, consequence: `論門第，${mxFamName(cx.man)}不輸人。${r.name}那邊知難而退。` } : { delta: -6, consequence: `論門第，${mxFamName(r)}更勝一籌。女家的態度明顯猶豫了。` }; } },
+          { label: `讓${cx.woman.name}自己選`, dynamicDelta: () => Math.random() < .6 ? { delta: 8, consequence: `${cx.woman.name}只說了一句：「我等的是${cx.man.name}。」` } : { delta: -8, consequence: `${cx.woman.name}低頭不語，半晌才說：「再想想。」` } }] }; } },
+  { id: "cx-elder", stages: ["定親"], when: cx => !!elderOf(cx.man),
+    make: cx => { const e = elderOf(cx.man);
+      return { title: "族中長輩過問", body: `${mxFamName(cx.man)}的${e.name}（${mxAge(e)}歲）聽說了這門親事，派人把${cx.man.name}叫去，說要先看看女方的生辰八字。`,
+        choices: [{ label: "恭恭敬敬送上八字，請長輩做主", dynamicDelta: () => Math.random() < .7 ? { delta: 5, consequence: `${e.name}看了八字，連說了三聲好。族裡從此沒人再有二話。` } : { delta: -5, consequence: `${e.name}看了八字，眉頭一皺：「沖了。」雖沒說不行，臉色卻不好看。` } },
+          { label: "說婚事自己拿主意", delta: -3, consequence: `${e.name}拂袖而去。婚事照議，族裡卻多了些閒話。`, effect: () => "\n" + mxDue(cx.man, "prestige", -1) }] }; } },
+  // ---------- 18禁 ----------
+  { id: "cx-lovers", stages: ["提親", "議親"], adult: true, when: cx => !!mxLvBetween(cx.a, cx.b),
+    make: cx => { const l = mxLvBetween(cx.a, cx.b);
+      return { title: "早有私情", body: `媒人不知道的是：${cx.man.name}與${cx.woman.name}早就私下往來，算起來已經私會過 ${l.n} 次。如今兩家坐下來議親，兩個當事人隔著長輩對望了一眼，各自低下頭去。`,
+        choices: [{ label: "順水推舟，裝作頭一回見面", delta: 10, consequence: "兩人演得滴水不漏，長輩們只覺得這兩個孩子一見如故。" },
+          { label: "被媒人看出了端倪", delta: 4, consequence: "媒人是過來人，眼睛一瞇就明白了，回頭悄悄跟兩家說：「這事，越快辦越好。」", effect: () => "\n" + mxDue(cx.woman, "prestige", -1) }] }; } },
+  { id: "cx-oldlover", stages: ["婚前", "定親"], adult: true, when: cx => mxLvOthers(cx.man, cx.woman).length > 0 || mxLvOthers(cx.woman, cx.man).length > 0,
+    make: cx => { const p = mxLvOthers(cx.man, cx.woman).length ? cx.man : cx.woman, q = p === cx.man ? cx.woman : cx.man, l = mxLvOthers(p, q)[0], o = mxP(l.a === p.id ? l.b : l.a);
+      const ow = o.gender === "女" ? o : p, om = ow === o ? p : o;
+      return { title: "舊情人上門", body: `婚期將近，${o.name}卻找上門來。${p.name}與${o.name}那段沒有名分的情，原以為早就過去了。${o.name}只說了一句：「你真要成親了？」`,
+        choices: [{ label: "斷得乾乾淨淨", delta: -2, consequence: `${p.name}把話說絕了。${o.name}轉身就走，從此再沒出現過。`, effect: () => { l.end = (state.harem.year * 360 + state.harem.day); mxDiary(o, `${p.name}要成親了，兩人就此斷了。`); return ""; } },
+          { label: "私下再見最後一面", delta: -4, consequence: `說是最後一面，卻在客棧裡待到了天亮。`, effect: () => { const r = mxIntimate(ow, om); mxDiary(p, `婚前，又與${o.name}見了一面。`); return r.fert ? "\n" + mxFertLine(r) : ""; } },
+          { label: `被${q.name}撞見了`, delta: -12, consequence: `偏偏讓${q.name}撞了個正著。這門親事，裂了一道縫。`, effect: () => "\n" + mxDue(p, "prestige", -2) }] }; } },
+  { id: "cx-tryst", stages: ["定親", "婚前"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18 && !mxHus(cx.woman),
+    make: cx => ({ title: "婚前私會", body: `婚事已經定了，可大婚還有些日子。那夜${cx.man.name}托丫鬟遞了一張字條給${cx.woman.name}：後院的海棠開了，想見你一面。`,
+      choices: [{ label: "趁夜私會", delta: 5, consequence: `海棠樹下，她提著燈籠來了。說好只看一眼花，可燈籠後來是誰吹熄的，兩人都說不清。天亮前她才回房，裙角沾著花瓣。`,
+          effect: () => { const r = mxIntimate(cx.woman, cx.man); mxDiary(cx.woman, `婚前與${cx.man.name}私會。`); return r.fert ? "\n" + mxFertLine(r) : ""; } },
+        { label: "守禮，等到大婚那天", delta: 3, consequence: `她回了一張字條：「再等等。」${cx.man.name}把字條收在枕頭底下，數著日子。` },
+        { label: "私會被下人撞見", delta: -3, consequence: "兩人在花園裡被巡夜的婆子撞見，閒話傳了出去。兩家只好商量著把婚期往前提。",
+          effect: () => { mxIntimate(cx.woman, cx.man); return "\n" + [mxDue(cx.woman, "prestige", -1), mxDue(cx.man, "prestige", -1)].filter(Boolean).join("、"); } }] }) },
+  { id: "cx-hispreg", stages: ["提親", "議親", "定親", "婚前"], adult: true, when: cx => { const pg = mxPreg(cx.woman); return !!(pg && pg.secret === cx.man.id); },
+    make: cx => ({ title: "珠胎暗結", body: `${cx.woman.name}身上不對勁，大夫來看過，悄悄告訴她：有了。孩子是誰的，她和${cx.man.name}心裡都有數。`,
+      choices: [{ label: "催兩家盡快辦事", delta: 8, consequence: "兩家一聽，什麼聘禮嫁妝的講究都顧不上了，只求趕在顯懷之前把喜事辦了。孩子生下來，父親記的就是他。" },
+        { label: "瞞著兩家，照常議", delta: 0, consequence: "她把腰身束得緊緊的，每回見長輩都提心吊膽。" }] }) },
+  { id: "cx-otherpreg", stages: ["定親", "婚前"], adult: true, when: cx => { const pg = mxPreg(cx.woman); return !!(pg && pg.secret && pg.secret !== cx.man.id && !mxHus(cx.woman)); },
+    make: cx => { const o = mxP(mxPreg(cx.woman).secret);
+      return { title: "腹中另有骨肉", body: `${cx.woman.name}有了身孕——可孩子不是${cx.man.name}的。${o ? `是${o.name}的。` : ""}婚期一天天近了，她夜夜睡不著。`,
+        choices: [{ label: "向他坦白", dynamicDelta: () => Math.random() < .35 ? { delta: -5, consequence: `${cx.man.name}沉默了一整夜，第二天說：「孩子生下來，就當是我的。」` } : { delta: -25, consequence: `${cx.man.name}聽完，摔門而去。這門親事，怕是保不住了。` } },
+          { label: "瞞下來", delta: 0, consequence: "她什麼也沒說。等成了親，孩子生得早了些，就說是早產。孩子記在丈夫名下，父母欄另記生父。" },
+          { label: "自己提出退婚", delta: -40, consequence: "她托人把婚書退了回去，說是八字不合。" }] }; } }
+];
+function rivalFor(cx) {
+  if (cx._rival !== undefined) return cx._rival;
+  const w = cx.woman, ma = mxAge(cx.man) ?? 25;
+  const L = state.persons.filter(p => !p.deceased && p.gender === "男" && p !== cx.man && (mxAge(p) ?? 0) >= 18 && Math.abs((mxAge(p) ?? 0) - ma) <= 8 && p.familyId && p.familyId !== w.familyId && !mxLiveSp(p).length);
+  return (cx._rival = L.length ? L[Math.floor(Math.random() * L.length)] : null);
+}
+function elderOf(p) { const L = state.persons.filter(x => !x.deceased && x !== p && x.familyId && x.familyId === p.familyId && (mxAge(x) ?? 0) >= 55); return L.sort((x, y) => (mxAge(y) ?? 0) - (mxAge(x) ?? 0))[0] || null; }
+// 挑事件：情境事件優先（約七成），其次一般事件；最近幾案用過的事件先不出
+function pickStageEvent(stageKey, kind, usedIds, a, b) {
+  const recent = state.matchRecent = state.matchRecent || [];
+  const cx = a && b ? mxCtx(a, b) : null;
+  const ctxDefs = cx ? MATCH_CTX_EVENTS.filter(d => d.stages.includes(stageKey) && (!d.adult || cx.adult) && !(usedIds || []).includes(d.id) && (() => { try { return d.when(cx); } catch (e) { return false; } })()) : [];
+  // 優先：再嫁、帶子、婚前得子、有孕等標了 pri 的，其次 18禁與節令舊緣
+  const top = ctxDefs.filter(d => d.pri), pri = top.length ? top : ctxDefs.filter(d => d.adult || d.id === "cx-fest"), soft = ctxDefs.filter(d => !pri.includes(d));
+  let ev = null;
+  const fromDef = d => { const e = d.make(cx); return Object.assign({ id: d.id, stage: stageKey, kinds: [], ctx: cx }, e, { body: typeof e.body === "function" ? e.body : (() => e.body) }); };
+  if (pri.length && Math.random() < .8) ev = fromDef(pri[Math.floor(Math.random() * pri.length)]);
+  else if (soft.length && Math.random() < .45) ev = fromDef(soft[Math.floor(Math.random() * soft.length)]);
+  if (!ev) {
+    const base = NARRATIVE_EVENTS.filter(e => e.stage === stageKey && !(e.kinds && e.kinds.length && !e.kinds.includes(kind)) && !(usedIds || []).includes(e.id));
+    const fresh = base.filter(e => !recent.includes(e.id)), pool = fresh.length ? fresh : base;
+    ev = pool.length ? pool[Math.floor(Math.random() * pool.length)] : (ctxDefs.length ? fromDef(ctxDefs[0]) : null);
+  }
+  if (ev) { recent.push(ev.id); state.matchRecent = recent.slice(-15); }
+  return ev;
+}
+
+
+// ====================================================================
+// v9：擲一下併入劇情、納妾另走一套（納妾前 → 入府）、成婚與入府的 18禁洞房
+// ====================================================================
+const MW = (a, b) => { const man = a.gender === "男" ? a : b, w = man === a ? b : a; return [man, w, mxMainWife(man)]; };
+function mxMainWife(man) { const r = (man.spouseRelations || []).find(r => !r.endYear && r.matchStage !== "已離異" && ["婚配", "正妻", "正室", "繼室"].includes(r.type) && mxP(r.id) && !mxP(r.id).deceased); return r ? mxP(r.id) : null; }
+function mxWifeFav(cx, d) { const wf = mxMainWife(cx.man); if (!wf || !d) return ""; const m = mxHarem(); m.fav[wf.id] = mxClamp((m.fav[wf.id] ?? 50) + d); return `${wf.name}好感 ${d > 0 ? "+" : "−"}${Math.abs(d)}`; }
+// 洞房一夜：等成婚（入府）寫進族譜之後才記進太醫院，丈夫就是孩子名正言順的父親
+const postWed = cx => { matchState.postWed = { w: cx.woman.id, m: cx.man.id }; return ""; };
+const nev = (stage, id, title, body, choices) => ({ id, stage, title, kinds: [], body: (a, b) => body(...MW(a, b)), choices });
+const dyn = (p, good, bad) => () => Math.random() < p ? good : bad;
+NARRATIVE_EVENTS.push(
+  // ----- 原「擲一下」併入各階段 -----
+  nev("提親", "rumor-letters", "流言四起", (m, w) => `京中忽然傳出${m.name}與${w.name}暗中通信。流言跑得比媒人還快，兩家的臉面都被人盯著。`, [
+    { label: "趁勢把親事坐實", delta: 5, consequence: "既然人人都在說，兩家乾脆順水推舟。流言反倒成了助力。" },
+    { label: "兩家各自出面澄清", delta: 0, consequence: "話說清楚了，可越描越黑，議親的氣氛冷了幾分。" },
+    { label: "查出是誰放的話", dynamicDelta: dyn(.5, { delta: 4, consequence: "原來是對頭人家眼紅，查明之後，兩家反倒同仇敵愾。" }, { delta: -3, consequence: "查來查去查不出結果，倒讓人以為心裡有鬼。" }) }]),
+  nev("議親", "rival-house", "兩家暗中較勁", (m, w) => `${m.name}與${w.name}議親的消息傳開後，另一戶人家也派人上${mxFamName(w)}提親。原本簡單的婚事，變成兩家暗中較勁。`, [
+    { label: "加快腳步，先把話說定", delta: 4, consequence: "趕在對方之前把條件談妥，女家鬆了口。" },
+    { label: "以退為進，請女家慢慢考慮", dynamicDelta: dyn(.55, { delta: 6, consequence: "這份從容反倒讓女家刮目相看。" }, { delta: -5, consequence: "一退就退出了局，對方趁虛而入。" }) },
+    { label: "打聽對方底細", delta: 2, consequence: "打聽到對方家裡帳目不清，私下透給了女家。" }]),
+  nev("定親", "court-elder", "朝中長輩過問", (m, w) => `上頭過問了。${m.name}與${w.name}的婚事被朝中一位長輩召去問話，原本可以慢慢談的事，現在得給個回應。`, [
+    { label: "據實稟報，請長輩放心", delta: 4, consequence: "長輩聽完點了點頭，賞了一對玉如意當賀禮。" },
+    { label: "請長輩出面主婚", delta: 6, consequence: "有了這位長輩主婚，兩家都覺得臉上有光。" },
+    { label: "推說婚事尚未說定", delta: -4, consequence: "長輩臉色一沉：「既未說定，就別在外頭張揚。」" }]),
+  nev("婚前", "old-sweetheart", "舊日心上人", (m, w) => `眼看婚事要成了，${Math.random() < .5 ? m.name : w.name}舊日的心上人卻出現在街口，遠遠地看著。`, [
+    { label: "當面把話說清楚", delta: 2, consequence: "兩人在茶樓坐了一盞茶的工夫，出來時都紅了眼眶，但事情了結了。" },
+    { label: "避而不見", delta: -1, consequence: "人是躲開了，心裡那道坎卻沒過去。" },
+    { label: "心軟見了一面", delta: -6, consequence: "這一面被人看見了，話傳到另一家耳裡，氣氛一下子冷了下來。" }]),
+  nev("婚前", "family-trouble", "家中突生變故", (m, w) => `婚期將近，${Math.random() < .5 ? mxFamName(m) : mxFamName(w)}忽然出了事——有長輩被參了一本，有人說這門親事不吉利。`, [
+    { label: "照辦婚事，權當沖喜", dynamicDelta: dyn(.5, { delta: 5, consequence: "喜事一辦，霉運像是真的被沖走了。" }, { delta: -5, consequence: "喜事辦得冷冷清清，親友都找藉口沒來。" }) },
+    { label: "婚期往後延", delta: -2, consequence: "延是延了，兩家心裡都不踏實。" },
+    { label: "對方趁機多要了些聘禮", delta: -3, consequence: "話說得難聽，但為了婚事，還是忍了。", effect: cx => "\n" + mxDue(cx.man, "wealth", -2) }]),
+  nev("婚前", "old-secret", "婚前舊事被翻出", (m, w) => `不知是誰，把${m.name}從前一段沒說清楚的事翻了出來，傳到了${mxFamName(w)}。`, [
+    { label: "親自登門坦白", delta: 3, consequence: "說開了，女家反倒覺得他是個敢擔當的人。" },
+    { label: "一口否認", dynamicDelta: dyn(.5, { delta: 1, consequence: "沒有實據，事情慢慢淡了。" }, { delta: -8, consequence: "偏偏有人拿出了證據，這下更說不清了。" }) },
+    { label: "請媒人居中圓場", delta: 1, consequence: "媒人兩頭說好話，總算把事情壓了下去。" }]),
+  nev("成婚", "procession-trouble", "迎親路上出事", (m, w) => `迎親那天，花轎走到半路，前頭忽然有人攔路。說是意外，又像有人存心找麻煩。`, [
+    { label: "改走小路，誤不了吉時", delta: 2, consequence: "繞了一大圈，總算趕在吉時前進了門。" },
+    { label: "停下來查個明白", dynamicDelta: dyn(.5, { delta: 4, consequence: "原來是有人醉酒鬧事，打發走就沒事了，眾人還誇新郎沉得住氣。" }, { delta: -4, consequence: "查是查清了，卻誤了吉時，老人家們直嘆氣。" }) },
+    { label: "照吉時硬闖過去", dynamicDelta: dyn(.6, { delta: 5, consequence: "鑼鼓一響，攔路的人自己退開了。新郎的氣勢傳為美談。" }, { delta: -6, consequence: "推推擠擠間花轎晃了一下，新娘的鳳冠歪了，喜事蒙上一層陰影。" }) }]),
+  // ----- 納妾・納妾前 -----
+  nev("納妾前", "cs-price", "聘銀幾何", (m, w) => `要把${w.name}抬進${mxFamName(m)}，聘銀得先談妥。${mxFamName(w)}開了個價，媒婆在旁邊陪笑。`, [
+    { label: "給足聘銀，讓她風光進門", delta: 5, consequence: "聘銀抬過去，女家臉上有光，左鄰右舍都說這戶人家厚道。", effect: cx => "\n" + mxDue(cx.man, "wealth", -3) },
+    { label: "照規矩給", delta: 2, consequence: "不多不少，兩家都挑不出錯。" },
+    { label: "壓價", delta: -4, consequence: "價是壓下來了，女家心裡卻記了一筆。" }]),
+  nev("納妾前", "cs-wife-face", "正室的臉色", (m, w, wf) => wf ? `${m.name}要納${w.name}的事，還沒跟正室${wf.name}說。府裡的下人已經在傳了。` : `${m.name}府中還沒有正室，族中長輩說，先納妾、後娶妻，於禮不合。`, [
+    { label: "先去正室房裡說一聲", delta: 4, consequence: "她聽完沒說什麼，只說：「府裡的事，我會安排。」", effect: cx => { const t = mxWifeFav(cx, 2); return t ? "\n" + t : ""; } },
+    { label: "直接定下", delta: -2, consequence: "事是定了，可後宅從此多了一層寒意。", effect: cx => { const t = mxWifeFav(cx, -4); return t ? "\n" + t : ""; } }]),
+  nev("納妾前", "cs-her-home", "新人的娘家", (m, w) => `${w.name}的娘家人來了，拉著她的手哭了一場，又小心翼翼地問：往後能不能常回來看看？`, [
+    { label: "允她逢年過節回娘家", delta: 3, consequence: "娘家千恩萬謝。她低著頭，偷偷看了他一眼。" },
+    { label: "入了門就是府裡的人", delta: -2, consequence: "娘家不敢再說什麼。她一路上都沒抬頭。" }]),
+  nev("納妾前", "side-unrest", "偏院不安", (m, w) => `聽說又要進新人，${mxFamName(m)}偏院裡的人坐不住了：請安的順序、每月的份例、將來孩子的排行，樣樣都有人問。`, [
+    { label: "先立規矩，人人照舊", delta: 3, consequence: "規矩一立，偏院暫時安靜了下來。" },
+    { label: "交給正室去安撫", delta: 2, consequence: "正室出面，各院都給了面子。", effect: cx => { const t = mxWifeFav(cx, 2); return t ? "\n" + t : ""; } },
+    { label: "隨她們去", delta: -3, consequence: "新人還沒進門，後宅已經吵成一團。" }]),
+  nev("納妾前", "pregnant-side", "府中侍妾有孕", (m, w) => `偏偏這時候，府裡一位侍妾診出了喜脈。新人這時候進門，是添喜還是添亂？`, [
+    { label: "等孩子落地再納", delta: -2, consequence: "新人得多等幾個月，她娘家頗有微詞。" },
+    { label: "照納不誤", delta: 2, consequence: "雙喜臨門，府裡熱鬧得很，只是有孕的那位臉色不大好看。" },
+    { label: "讓兩人同住一院，互相照應", dynamicDelta: dyn(.5, { delta: 5, consequence: "兩人倒是投緣，姐姐長妹妹短的，府裡都說是佳話。" }, { delta: -5, consequence: "一個院子裡住不下兩顆心，沒幾天就鬧了起來。" }) }]),
+  nev("納妾前", "main-counter", "正室以禮相壓", (m, w, wf) => wf ? `${wf.name}沒有吵鬧，只拿出了禮法：新人出身如何、名分該給到哪一等，一條一條擺在${m.name}面前。` : `族中長輩搬出禮法：新人出身如何、名分該給到哪一等，一條一條擺在${m.name}面前。`, [
+    { label: "依她的意思，名分降一等", delta: 2, consequence: "後宅安穩了，新人進門時，名分比原先說的低了一等。" },
+    { label: "執意照原議", delta: -4, consequence: "他一句話壓下去，正室當場沒說話，回房後砸了一個茶盞。", effect: cx => { const t = mxWifeFav(cx, -5); return t ? "\n" + t : ""; } },
+    { label: "請族中長輩說和", delta: 3, consequence: "長輩兩邊各說了幾句，事情就這麼定了。" }]),
+  // ----- 納妾・入府 -----
+  nev("入府", "cs-sedan", "一頂小轎", (m, w) => `入府那天，沒有吹打，也沒有花轎。一頂青布小轎停在${mxFamName(m)}側門外，${w.name}掀開轎簾，看了一眼高高的門檻。`, [
+    { label: "照規矩，從側門抬進", delta: 2, consequence: "轎子從側門進去，一路無聲。她攥緊了袖子裡的帕子。" },
+    { label: "破例讓她走正門", dynamicDelta: () => (mxMainWife(matchState._mw || {}) ? { delta: -3, consequence: "這一破例，府裡的人都看在眼裡，正室那邊冷了好幾天。" } : { delta: 4, consequence: "她走進正門那一刻，眼淚差點掉下來。" }) }]),
+  nev("入府", "cs-tea", "給正室敬茶", (m, w, wf) => wf ? `第二天一早，${w.name}換了一身素淨的衣裳，跪在${wf.name}面前，雙手捧上一盞茶。` : `府裡沒有正室，${w.name}給族中長輩敬了茶，算是正式入了門。`, [
+    { label: "看她接不接這盞茶", dynamicDelta: dyn(.65, { delta: 5, consequence: "茶接過去了，還賞了一隻玉鐲。新人鬆了一口氣。" }, { delta: -3, consequence: "茶放到涼了才被接過去。新人跪得膝蓋發麻，誰也沒叫她起來。" }) },
+    { label: "他在旁邊坐著陪著", delta: 3, consequence: "有他在，誰也不好太為難新人。" }]),
+  nev("入府", "cs-court", "院落安排", (m, w) => `${w.name}住哪裡，府裡上上下下都在等著看。`, [
+    { label: "撥一處小院給她", delta: 3, consequence: "院子不大，有一棵石榴樹，她很喜歡。", effect: cx => "\n" + mxDue(cx.man, "wealth", -1) },
+    { label: "先住正室院裡的廂房，跟著學規矩", delta: 0, consequence: "近在正室眼皮底下，她每一步都走得小心。" }])
+);
+// 年幼者表態：一方未滿十八時，提親時可能出現
+MATCH_CTX_EVENTS.push(
+  { id: "cx-young", stages: ["提親"], when: cx => (mxAge(cx.man) ?? 99) < 18 || (mxAge(cx.woman) ?? 99) < 18,
+    make: cx => { const y = (mxAge(cx.woman) ?? 99) < 18 ? cx.woman : cx.man;
+      return { title: "年幼者表態", body: `大人們正談著，年紀尚小的${y.name}忽然開了口——說要等，等長大了再說。`,
+        choices: [{ label: "尊重孩子的意思", delta: 4, consequence: "兩家都笑了，說這孩子有主見，親事先記著，等長大再議。" }, { label: "大人做主，小孩子懂什麼", delta: -2, consequence: `${y.name}低下頭，沒再說話。` }] }; } },
+  // ----- 18禁：入府頭一夜 -----
+  { id: "cx-cs-night1", stages: ["入府"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => { const wf = mxMainWife(cx.man);
+      return { title: "入府頭一夜", body: `夜裡，${cx.woman.name}坐在新收拾的屋子裡，燭火只點了一盞。妾室入府，沒有合巹酒，也沒有鬧洞房的人，只有她自己的心跳聲。`,
+        choices: [{ label: "他推門進來，溫柔待她", delta: 6, consequence: `他沒急著做什麼，先替她卸了釵環，又倒了一杯熱茶給她暖手。她捧著茶，抖得沒那麼厲害了。後來茶涼了，燈也熄了，她在他懷裡哭了一小會兒，又笑了。`, effect: postWed },
+          wf ? { label: `他先去${wf.name}房裡坐了坐，半夜才過來`, delta: 1, consequence: `等到三更，門才被推開。他身上帶著正室房裡的薰香。她什麼也沒問，只是替他寬了衣。`, effect: cx2 => { postWed(cx2); const t = mxWifeFav(cx2, 2); return t ? "\n" + t : ""; } }
+             : { label: "他喝了些酒才過來", delta: 2, consequence: "他身上帶著酒氣，動作有些急。她咬著唇忍著，天亮時看著他的睡臉，心想往後的日子就是這樣了。", effect: postWed }] }; } },
+  { id: "cx-cs-night2", stages: ["入府"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "新人膽子大", body: `${cx.man.name}推開門，愣住了。${cx.woman.name}沒有坐在床邊等，而是已經卸了妝、披著一件薄紗，倚在榻上看他。「爺來得真慢。」`,
+      choices: [{ label: "由著她", delta: 7, consequence: "她比他想的大膽得多。那一夜屋裡的燈一直沒熄，第二天府裡的丫頭們紅著臉竊竊私語，正室聽說了，冷笑一聲。", effect: postWed },
+        { label: "讓她先學學規矩", delta: 1, consequence: "她撇撇嘴，乖乖坐直了。可帳子一放下來，規矩就全忘了。", effect: postWed }] }) },
+  // ----- 18禁：洞房 -----
+  { id: "cx-wed-cups", stages: ["成婚"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "合巹交杯", body: `賓客散了，新房裡只剩下兩人。喜娘留下的合巹酒還溫著，兩隻杯子用紅繩繫在一起。${cx.woman.name}的手在抖，酒灑了幾滴在嫁衣上。`,
+      choices: [{ label: "握住她的手，一起飲盡", delta: 6, consequence: `交杯的時候兩人離得很近，近到能聽見彼此的呼吸。酒還沒嚥下去，他已經吻了上來，酒是甜的，她的唇也是。嫁衣的繫帶很多，他一根一根解，解到最後她自己笑了，伸手幫了他。`, effect: postWed },
+        { label: "他被鬧洞房的人灌醉了", delta: 2, consequence: `他醉得連蓋頭都揭不穩，最後是她自己掀開的。她嘆了口氣，替他脫了靴，他卻在半夢半醒間把她拉進懷裡，嘟囔著說：「總算娶到妳了。」那一夜，倒也沒有虛度。`, effect: postWed }] }) },
+  { id: "cx-wed-candle", stages: ["成婚"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "龍鳳燭下", body: `龍鳳喜燭要燒一整夜，不能熄。${cx.man.name}挑開蓋頭，燭光正好落在${cx.woman.name}臉上，她垂著眼，睫毛在臉頰上投下一小片影子。`,
+      choices: [{ label: "就著燭光看她，看了很久", delta: 6, consequence: `她被看得受不了，抬眼瞪他，他便笑著吻她的眼睛。燭火一直亮著，她說太亮了，他說不能熄。後來她就不再說話了，只把臉埋進他頸窩，任燭光照著帳裡兩個交疊的影子。`, effect: postWed },
+        { label: "她害羞，伸手要去吹燭", delta: 4, consequence: `他攔住她，說龍鳳燭熄了不吉利。她只好放下帳子，在半明半暗裡縮進被子，又被他一點一點剝了出來。`, effect: postWed }] }) },
+  { id: "cx-wed-bold", stages: ["成婚"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "新婦先開口", body: `新房裡安靜得尷尬。兩人隔著一張桌子坐著，誰也不知道該先說什麼。最後是${cx.woman.name}先開了口：「你……打算一直坐在那裡嗎？」`,
+      choices: [{ label: "笑著走過去", delta: 7, consequence: `他走過去，她伸手替他解開了衣領的盤扣，手指冰涼，臉卻燙得厲害。他說原來妳膽子這麼大，她說是喝了酒的緣故。那一夜他們都沒怎麼睡，天快亮時她累極了，枕著他的手臂說：「往後就是一家人了。」`, effect: postWed },
+        { label: "反問她怕不怕", delta: 4, consequence: `她說怕，又說不怕。他便慢慢來，問她一句，吻她一下。到後來她不怕了，倒是他被她勾得失了分寸。`, effect: postWed }] }) },
+  { id: "cx-wed-after", stages: ["成婚"], adult: true, when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "鬧洞房之後", body: `鬧洞房的親友們終於被長輩轟走了，臨走前還往床上撒了一把花生桂圓。${cx.woman.name}看著滿床的乾果，終於忍不住笑出了聲。`,
+      choices: [{ label: "陪她一顆一顆撿", delta: 6, consequence: `撿著撿著，兩人的手碰在一起，她不笑了。乾果撿到一半，就再也沒人去管了，花生滾了一地，第二天丫頭來收拾時，紅著臉退了出去。`, effect: postWed },
+        { label: "一把掀了被子，全抖到地上", delta: 5, consequence: `乾果劈哩啪啦落了一地，她笑得直不起腰，被他一把抱上了床。笑聲後來就變了調。`, effect: postWed }] }) }
+);
+
+
+// ====================================================================
+// v10：有孕要診出後才算；再嫁（和離／孀居）、帶子出嫁、議親中未婚生子、婚前得子、過去的私情、鰥夫續弦
+// ====================================================================
+const mxAbs = () => { const m = mxHarem(); return m.year * 360 + m.day; };
+// 只算大夫已診出的身孕（尚未診出時，府裡誰也不知道）
+const mxPregKnown = w => { const m = state.harem, pg = (m && m.preg && m.preg[w.id]) || null; return pg && mxAbs() >= (pg.known ?? 0) ? pg : null; };
+const mxKids = p => state.persons.filter(c => !c.deceased && (c.parentIds || []).includes(p.id));
+const mxExRels = w => (w.spouseRelations || []).filter(r => r.type !== "訂婚" && mxP(r.id) && (r.endYear || r.matchStage === "已離異" || r.matchStage === "已喪偶" || mxP(r.id).deceased));
+const mxExOf = w => { const r = mxExRels(w)[0]; return r ? { p: mxP(r.id), heli: r.matchStage === "已離異", reason: r.endReason || "", dead: mxP(r.id).deceased || r.matchStage === "已喪偶" } : null; };
+const mxDadOf = (c, mom) => (c.secretFather && mxP(c.secretFather)) || (c.parentIds || []).map(mxP).find(p => p && p.id !== mom.id && p.gender === "男") || null;
+// 前一段婚姻的孩子（十六歲以下）
+const mxPrevKids = (w, man) => { const ex = new Set(mxExRels(w).map(r => r.id)); return mxKids(w).filter(c => (mxAge(c) ?? 99) < 16 && (c.parentIds || []).some(id => ex.has(id)) && !(c.parentIds || []).includes(man.id)); };
+// 未婚所生、兩歲以下的孩子
+const mxUnwedKids = w => { const ex = new Set(mxExRels(w).map(r => r.id)); return mxHus(w) ? [] : mxKids(w).filter(c => (mxAge(c) ?? 99) <= 2 && !(c.parentIds || []).some(id => ex.has(id))); };
+function mxRename(c, fam) { if (!c || !fam || !fam.name || c.name.startsWith(fam.name)) return; const of = c.familyId && state.families.find(f => f.id === c.familyId); const pre = of && of.name && c.name.startsWith(of.name) ? of.name : ""; const old = c.name; c.name = fam.name + c.name.slice(pre.length || (c.name.length >= 3 ? 1 : 0)); mxDiary(c, `改入${fam.name}家，由「${old}」改名「${c.name}」。`); }
+// 讓「珠胎暗結」「腹中另有骨肉」與意願判斷只看診出的身孕
+const _mxPregRaw = mxPreg;
+mxPreg = w => mxPregKnown(w);
+MATCH_CTX_EVENTS.forEach(d => { if (d.id === "cx-hispreg" || d.id === "cx-otherpreg") d.pri = true; });
+MATCH_CTX_EVENTS.push(
+  { id: "cx-heli", pri: true, stages: ["提親", "納妾前"], when: cx => !mxHus(cx.woman) && mxExRels(cx.woman).some(r => r.matchStage === "已離異"),
+    make: cx => { const ex = mxExOf(cx.woman), how = ex.reason === "休妻" ? "被休回娘家" : "與前夫和離";
+      return { title: "和離再嫁", body: `媒人說得很委婉：${cx.woman.name}從前嫁過${ex.p ? mxFamName(ex.p) + "的" + ex.p.name : "人"}，後來${how}。如今回了娘家，日子過得冷清。${cx.man.name}這邊的長輩聽了，半晌沒有出聲。`,
+        choices: [{ label: "說不在乎從前，只看往後", delta: 7, consequence: `${cx.man.name}這句話傳到${cx.woman.name}耳裡，她在房裡坐了很久。媒人回話時說，那邊的娘家人都哭了。` },
+          { label: "先打聽清楚當年為何分開", dynamicDelta: () => ex.reason === "休妻" ? { delta: -4, consequence: "打聽回來的話不大好聽。長輩的眉頭皺得更緊了，婚事還是議，只是多了幾分勉強。" } : { delta: 3, consequence: "打聽清楚了，是兩家不合，錯不在她。長輩這才點了頭。" } },
+          { label: "長輩嫌她是再嫁之身", delta: -6, consequence: "話雖沒說破，女家那邊也聽出了意思。她娘家只回了一句：「不勉強。」" }] }; } },
+  { id: "cx-widow", pri: true, stages: ["提親", "納妾前"], when: cx => !mxHus(cx.woman) && mxExRels(cx.woman).some(r => mxP(r.id).deceased || r.matchStage === "已喪偶"),
+    make: cx => { const ex = mxExOf(cx.woman);
+      return { title: "孀居再醮", body: `${cx.woman.name}的丈夫${ex.p ? ex.p.name : ""}去世已經${ex.p && ex.p.deathYear ? Math.max(1, state.gameYear - ex.p.deathYear) + "年" : "好些日子"}了。她一直素衣守著。這回媒人上門，她沒有像從前那樣把人擋回去。`,
+        choices: [{ label: "請她出來，親口問她的意思", delta: 6, consequence: "她出來了，素衣換成了月白色。她只說了一句：「我還年輕，不想就這麼過一輩子。」" },
+          { label: "先去她亡夫墳前上一炷香", delta: 5, consequence: `${cx.man.name}在墳前站了很久。這件事傳回去，她夫家的人也不好再說什麼。` },
+          { label: "只跟她娘家談", delta: 0, consequence: "條件談妥了，她本人一直沒有露面。" }] }; } },
+  { id: "cx-exfam", stages: ["議親", "納妾前"], when: cx => { const ex = mxExOf(cx.woman); return !mxHus(cx.woman) && !!ex && ex.heli && ex.p && !ex.p.deceased; },
+    make: cx => { const ex = mxExOf(cx.woman);
+      return { title: "前夫家的態度", body: `${ex.p.name}聽說${cx.woman.name}要再嫁，派人送來一句話：「當年的事，各有各的不是。」話裡聽不出是祝福還是不甘。`,
+        choices: [{ label: "備一份禮回過去，把話說開", delta: 4, consequence: "禮收下了。從此兩家見了面，還能點個頭。", effect: c => "\n" + mxDue(c.man, "wealth", -1) },
+          { label: "不予理會", delta: 0, consequence: "那邊也沒再派人來。只是城裡又多了一段閒話。" },
+          { label: "前夫找上門來", dynamicDelta: dyn(.5, { delta: -6, consequence: `${ex.p.name}喝了酒，在門口鬧了一場。婚事沒黃，卻蒙上了一層灰。` }, { delta: 3, consequence: `${ex.p.name}站在門外，最後只說了一句「好好待她」，轉身走了。` }) }] }; } },
+  { id: "cx-dowry-back", stages: ["定親"], when: cx => !mxHus(cx.woman) && mxExRels(cx.woman).length > 0,
+    make: cx => { const ex = mxExOf(cx.woman);
+      return { title: "頭一回的嫁妝", body: `${cx.woman.name}頭一回出嫁時的嫁妝，${ex && ex.heli ? "和離時有一半沒能帶回來" : "還留在夫家"}。這回再嫁，娘家問：那些東西，要不要去討？`,
+        choices: [{ label: "去討回來，風風光光再嫁", dynamicDelta: dyn(.6, { delta: 5, consequence: "討回來了。嫁妝箱子重新上了漆，看不出是第二回抬出門。" }, { delta: -3, consequence: "對方說東西早就不在了，鬧得很難看。" }) },
+          { label: "不要了，男方另備一份", delta: 6, consequence: "男方另備了一份嫁妝送過去。她看著那些新東西，像是真的要重新開始了。", effect: c => "\n" + mxDue(c.man, "wealth", -3) },
+          { label: "就這樣嫁過去", delta: 0, consequence: "箱子只有薄薄幾口，她說不要緊。" }] }; } },
+  { id: "cx-chaste", stages: ["定親", "婚前"], when: cx => !mxHus(cx.woman) && mxExRels(cx.woman).some(r => mxP(r.id).deceased || r.matchStage === "已喪偶"),
+    make: cx => ({ title: "貞節之議", body: `${mxFamName(mxExOf(cx.woman).p || cx.woman)}族裡有人說了重話：寡婦再嫁，有辱門風。還有人說，再守幾年，就能替她請一座貞節牌坊。`,
+      choices: [{ label: "她說：牌坊是給死人看的", delta: 5, consequence: "這話傳開了，族裡的人臉色鐵青，她卻挺直了腰。", effect: c => "\n" + mxDue(mxExOf(c.woman).p || c.woman, "prestige", -1) },
+        { label: "請族長出面說和", delta: 3, consequence: "族長收了一份厚禮，說了句「人各有志」，這事就壓下去了。", effect: c => "\n" + mxDue(c.man, "wealth", -2) },
+        { label: "她動搖了", delta: -8, consequence: "她把自己關在房裡三天。出來時，眼睛是腫的，婚事卻還沒退。" }] }) },
+  { id: "cx-withkids", pri: true, stages: ["議親", "定親", "納妾前"], when: cx => mxPrevKids(cx.woman, cx.man).length > 0,
+    make: cx => { const ks = mxPrevKids(cx.woman, cx.man), names = ks.map(c => `${c.name}（${mxAge(c)}歲）`).join("、"), ex = mxExOf(cx.woman);
+      return { title: "帶著孩子出嫁", body: `${cx.woman.name}有${ks.length > 1 ? ks.length + "個" : "一個"}孩子：${names}，是她和${ex && ex.p ? ex.p.name : "前夫"}的骨肉。她只提了一個條件：孩子得跟著她。`,
+        choices: [{ label: "孩子一起進門，視如己出", delta: 7, consequence: `${cx.man.name}說：「多幾雙筷子罷了。」${cx.woman.name}當著媒人的面掉了眼淚。孩子們跟著母親進了門，族譜上仍記著生父。`, effect: c => { ks.forEach(k => mxDiary(k, `隨母親${c.woman.name}改嫁，進了${mxFamName(c.man)}。`)); return ""; } },
+          { label: `孩子留在${ex && ex.p ? (ex.dead ? "亡夫家" : "前夫家") : "夫家"}`, delta: -3, consequence: "她答應了。出嫁那天，她回頭看了很久，孩子被奶娘抱著，哭得聲嘶力竭。", effect: c => { ks.forEach(k => mxDiary(k, `母親${c.woman.name}改嫁，留在${ex && ex.p ? mxFamName(ex.p) : "父家"}。`)); return ""; } },
+          { label: "孩子交給娘家撫養", delta: 1, consequence: "孩子送回了外祖家。她答應每個月回去看一次。" }] }; } },
+  { id: "cx-kid-his", pri: true, stages: ["議親", "定親", "婚前"], when: cx => mxUnwedKids(cx.woman).some(c => (c.parentIds || []).includes(cx.man.id) || c.secretFather === cx.man.id),
+    make: cx => { const k = mxUnwedKids(cx.woman).find(c => (c.parentIds || []).includes(cx.man.id) || c.secretFather === cx.man.id);
+      return { title: "婚前得子", body: `婚事還沒辦，${cx.woman.name}已經替${cx.man.name}生下了${k.name}。兩家坐下來議親，孩子就在奶娘懷裡，誰也沒辦法假裝看不見。`,
+        choices: [{ label: "成親後補記為嫡出，入他家族譜", delta: 8, consequence: `孩子改入${mxFamName(cx.man)}，記為嫡出。族裡有人嘀咕先有孩子後拜堂，可抱著孩子的長輩，笑得合不攏嘴。`, effect: c => { const f = mxFam(c.man); if (f) { mxRename(k, f); k.familyId = f.id; } k.role = "嫡支子女"; return "\n" + mxDue(c.man, "prestige", -1); } },
+          { label: "暫時留在母家，成親後再說", delta: 2, consequence: "孩子先跟著外祖家。等婚事辦了，再慢慢想怎麼記。" },
+          { label: "他家長輩嫌這孩子來路不正", delta: -7, consequence: "長輩看都不看孩子一眼。她抱著孩子站在廳上，第一次覺得這門親事可能成不了。" }] }; } },
+  { id: "cx-kid-other", pri: true, stages: ["議親", "定親", "婚前"], when: cx => mxUnwedKids(cx.woman).some(c => !(c.parentIds || []).includes(cx.man.id) && c.secretFather !== cx.man.id),
+    make: cx => { const k = mxUnwedKids(cx.woman).find(c => !(c.parentIds || []).includes(cx.man.id) && c.secretFather !== cx.man.id), d = mxDadOf(k, cx.woman);
+      return { title: "她生了別人的孩子", body: `${cx.woman.name}還沒出嫁，懷裡卻已經抱著${k.name}${d ? "——孩子的父親是" + d.name : ""}。這件事，${cx.man.name}是最後一個知道的。`,
+        choices: [{ label: "他說：孩子我也一起養", dynamicDelta: dyn(.6, { delta: 6, consequence: `${cx.man.name}抱過孩子看了很久，說了一句：「眉眼像妳，挺好。」她哭了。孩子日後跟著她進門，族譜上仍記著生父。` }, { delta: -2, consequence: "話是說出口了，可他抱孩子的手，一直是僵的。" }) },
+          { label: "孩子留在她娘家", delta: -2, consequence: "她答應了。只是每回提到孩子，兩人都會沉默一會兒。" },
+          { label: "因此退婚", delta: -35, consequence: `${mxFamName(cx.man)}把婚書退了回去，什麼也沒說。`, effect: c => "\n" + mxDue(c.woman, "prestige", -2) }] }; } },
+  { id: "cx-pastlover", adult: true, stages: ["提親", "議親"], when: cx => { const m = state.harem; return !!((m && m.lv) || []).some(l => (l.b === cx.woman.id && l.a !== cx.man.id) || (l.a === cx.man.id && l.b !== cx.woman.id)); },
+    make: cx => { const m = state.harem, l = m.lv.find(l => l.b === cx.woman.id && l.a !== cx.man.id) || m.lv.find(l => l.a === cx.man.id && l.b !== cx.woman.id), hers = l.b === cx.woman.id, o = mxP(hers ? l.a : l.b), who = hers ? cx.woman : cx.man;
+      return { title: "從前那段情", body: `議親之前，${who.name}跟${o ? o.name : "某人"}之間，有過一段沒有名分的情${l.end ? "，早就斷了" : "，到現在還沒斷乾淨"}。這件事，${hers ? cx.man.name : cx.woman.name}還不知道。`,
+        choices: [{ label: "趁議親前坦白", dynamicDelta: dyn(.55, { delta: 3, consequence: "說出來以後，對方沉默了很久，最後說：「從前的事，我不問。」" }, { delta: -6, consequence: "對方聽完，臉色一點一點變了。婚事沒退，只是多了一道疙瘩。" }) },
+          { label: "瞞著不說", delta: 0, consequence: "這件事被壓在心底最深的地方。只要那個人不出現，大概就不會有事。" },
+          { label: "被媒人打聽出來了", delta: -5, consequence: "媒人嘴上說不要緊，轉頭就跟兩家長輩說了。議親的氣氛一下子冷了。", effect: c => "\n" + mxDue(who, "prestige", -1) }] }; } },
+  { id: "cx-widower", stages: ["提親"], when: cx => (cx.man.spouseRelations || []).some(r => mxP(r.id) && mxP(r.id).deceased && ["婚配", "正妻", "正室", "繼室"].includes(r.type)) && !mxMainWife(cx.man),
+    make: cx => { const r = (cx.man.spouseRelations || []).find(r => mxP(r.id) && mxP(r.id).deceased && ["婚配", "正妻", "正室", "繼室"].includes(r.type)), d = mxP(r.id);
+      return { title: "鰥夫續弦", body: `${cx.man.name}的原配${d.name}去世以後，他一直沒有再娶。如今媒人上門，他沉默了一會兒，說要先去${d.name}的靈前說一聲。`,
+        choices: [{ label: "帶著新人的庚帖，去亡妻靈前上香", delta: 6, consequence: `他在靈前站了很久。回來時，他對媒人說：「就這家吧。」女家聽說了這件事，反倒覺得他是個長情的人。` },
+          { label: "讓新人知道，她是續弦", delta: 2, consequence: `${cx.woman.name}聽了，只問了一句：「她的牌位，往後我也一起祭嗎？」` },
+          { label: "家中子女不願意", dynamicDelta: () => mxKids(cx.man).length ? { delta: -5, consequence: `${cx.man.name}的孩子們聽說爹要續弦，一個個都不吭聲。新人還沒進門，就已經有了心結。` } : { delta: 1, consequence: "府裡沒有孩子反對，倒是老僕們都鬆了一口氣。" } }] }; } },
+  // ----- 18禁：再嫁之夜 -----
+  { id: "cx-wed-again", adult: true, pri: true, stages: ["成婚", "入府"], when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18 && mxExRels(cx.woman).length > 0,
+    make: cx => { const ex = mxExOf(cx.woman);
+      return { title: "再嫁之夜", body: `這是${cx.woman.name}第二回坐在新房裡。紅燭、喜帳、合巹酒，都和${ex && ex.p ? ex.p.name : "那人"}那時候差不多，可她的心境，已經完全不一樣了。`,
+        choices: [{ label: "她先開口：「我不是頭一回了，你不用顧忌」", delta: 7, consequence: `${cx.man.name}愣了一下，隨即笑了。她不再是那個縮在床角發抖的新婦，替他解衣、引他的手，每一步都從容。可到了最後，她卻把臉埋進他懷裡，小聲說：「這一回，我想好好過。」`, effect: postWed },
+          { label: "他溫柔地問起她從前的事", delta: 4, consequence: `她說了一點，又不說了。他便不再問，只是吻了吻她的額頭，把她摟進懷裡。那一夜很慢，慢得像是要把她從前受過的委屈，一點一點熨平。`, effect: postWed },
+          { label: "她想起了從前，忽然哭了", delta: 2, consequence: `他什麼也沒做，就這麼抱著她，等她哭完。後半夜她睡著了，手還攥著他的衣襟。直到天快亮時，她才醒來，主動吻了他。`, effect: postWed }] }; } }
+);
+
+
+// ====================================================================
+// v11：年紀懸殊、妾室成群、男方在外有私生子、新婚夜發現非完璧
+// ====================================================================
+const mxConcs = man => (man.spouseRelations || []).filter(r => !r.endYear && r.matchStage !== "已離異" && ["妾", "側室", "平妻"].includes(r.type) && mxP(r.id) && !mxP(r.id).deceased).map(r => mxP(r.id));
+// 男方在外的孩子：父母欄有他（或記為生父），但母親不是他現任或曾經的妻妾
+const mxOutsideKids = man => { const wed = new Set((man.spouseRelations || []).filter(r => r.type !== "訂婚").map(r => r.id));
+  return state.persons.filter(c => !c.deceased && ((c.parentIds || []).includes(man.id) || c.secretFather === man.id) && !(c.parentIds || []).some(id => wed.has(id))); };
+// 頭一回出嫁、但先前與別的男人有過：同房紀錄、私情、或未婚所生的孩子
+function mxPastMen(w, man) {
+  if (mxExRels(w).length) return [];
+  const m = state.harem, ids = new Set();
+  Object.values((m && m.bedWith && m.bedWith[w.id]) || {}).forEach(id => { if (id !== man.id) ids.add(id); });
+  ((m && m.lv) || []).forEach(l => { if (l.b === w.id && l.a !== man.id) ids.add(l.a); });
+  mxKids(w).forEach(c => { const d = mxDadOf(c, w); if (d && d.id !== man.id) ids.add(d.id); });
+  return [...ids].map(mxP).filter(Boolean);
+}
+MATCH_CTX_EVENTS.push(
+  { id: "cx-oldman", pri: true, stages: ["提親", "納妾前"], when: cx => (mxAge(cx.man) ?? 0) - (mxAge(cx.woman) ?? 0) >= 15,
+    make: cx => { const g = mxAge(cx.man) - mxAge(cx.woman);
+      return { title: "老夫少妻", body: `${cx.man.name}今年${mxAge(cx.man)}歲，${cx.woman.name}才${mxAge(cx.woman)}歲，整整差了${g}歲。媒人說著吉祥話，${cx.woman.name}的母親卻一直低著頭絞帕子。`,
+        choices: [{ label: "男方多下聘禮，表明會疼惜她", delta: 4, consequence: "聘禮抬進門那天，左鄰右舍都說這丫頭命好。只有她自己知道，嫁過去的那個人，比她爹小不了幾歲。", effect: c => "\n" + mxDue(c.man, "wealth", -2) },
+          { label: "問她本人願不願意", dynamicDelta: () => Math.random() < .45 ? { delta: 5, consequence: `她說：「年紀大些的，懂得疼人。」這話一出口，母親愣住了。` } : { delta: -6, consequence: `她什麼也沒說，只是當著媒人的面紅了眼眶。` } },
+          { label: "坊間笑話一樹梨花壓海棠", delta: -3, consequence: "閒話傳得很難聽，兩家的長輩都裝作沒聽見。", effect: c => "\n" + mxDue(c.man, "prestige", -1) }] }; } },
+  { id: "cx-oldwife", pri: true, stages: ["提親"], when: cx => (mxAge(cx.woman) ?? 0) - (mxAge(cx.man) ?? 0) >= 10,
+    make: cx => { const g = mxAge(cx.woman) - mxAge(cx.man);
+      return { title: "女大男小", body: `${cx.woman.name}比${cx.man.name}大了${g}歲。媒人笑說女大三抱金磚，可大了${g}歲，這磚抱得有點沉。`,
+        choices: [{ label: "男方說：她懂事，我就要她", delta: 6, consequence: `${cx.man.name}的話傳到女家，${cx.woman.name}在屏風後頭笑了。` },
+          { label: "男方長輩嫌她年紀大，怕子嗣艱難", delta: -6, consequence: "這話說得直白，女家當場就變了臉。" },
+          { label: "請算命先生看看八字", dynamicDelta: dyn(.6, { delta: 4, consequence: "算命先生說，這是姐弟相扶的好命。" }, { delta: -3, consequence: "算命先生搖頭晃腦，說了一堆聽不懂的話，兩家都更不安了。" }) }] }; } },
+  { id: "cx-manyconcs", pri: true, stages: ["議親", "納妾前"], when: cx => mxConcs(cx.man).filter(c => c.id !== cx.woman.id).length >= 3,
+    make: cx => { const cs = mxConcs(cx.man).filter(c => c.id !== cx.woman.id);
+      return { title: "妻妾成群", body: `${cx.man.name}府裡已經有${cs.length}房妾室：${cs.slice(0, 4).map(c => c.name).join("、")}${cs.length > 4 ? "……" : ""}。${cx.woman.name}的娘家人聽了，臉色很難看：女兒嫁過去，是要去跟這麼多人爭嗎？`,
+        choices: [{ label: "男方保證她進門後的地位", delta: 4, consequence: `${cx.man.name}當著媒人的面許了話：院落、份例，都比照最好的給。` },
+          { label: "女家要求先打發幾房妾室", dynamicDelta: () => Math.random() < .35 ? { delta: 6, consequence: "男方竟真的打發了兩房不得寵的妾。女家這才鬆了口，城裡卻多了幾段閒話。" } : { delta: -8, consequence: `${cx.man.name}冷冷回了一句：「我府裡的事，不勞費心。」議親差點當場談崩。` } },
+          { label: "她本人說：人多才熱鬧", delta: 2, consequence: "這話不知是真心還是賭氣，娘家人聽了都嘆氣。" }] }; } },
+  { id: "cx-outsidekid", pri: true, stages: ["議親", "定親"], when: cx => !mxMainWife(cx.man) && mxOutsideKids(cx.man).length > 0,
+    make: cx => { const k = mxOutsideKids(cx.man)[0], mom = (k.parentIds || []).map(mxP).find(p => p && p.gender === "女");
+      return { title: "他在外頭有孩子", body: `議到一半，${mxFamName(cx.woman)}打聽到一件事：${cx.man.name}還沒娶妻，外頭卻已經有個孩子——${k.name}，今年${mxAge(k) ?? "?"}歲${mom ? "，母親是" + mom.name : ""}。`,
+        choices: [{ label: "他坦白，說孩子他會負責", dynamicDelta: dyn(.55, { delta: 3, consequence: `${cx.woman.name}沉默了很久，最後說：「敢認，總比不認強。」` }, { delta: -5, consequence: "女家覺得受了騙，婚事雖然還在議，條件卻一下子多了好幾條。" }) },
+          { label: "答應婚後把孩子接回府中", delta: -2, consequence: `${cx.woman.name}還沒進門，就要當人家的嫡母了。她娘家人不太高興，可也沒說不行。`, effect: c => { const f = mxFam(c.man); if (f && k.familyId !== f.id) { mxRename(k, f); k.familyId = f.id; k.role = "庶出子女"; mxDiary(k, `生父${c.man.name}議親時答應把他接回府中。`); } return "\n" + mxDue(c.man, "prestige", -1); } },
+          { label: "一口否認", delta: -7, consequence: "沒過幾天，有人抱著孩子找上門來。這下連否認都沒法否認了。", effect: c => "\n" + mxDue(c.man, "prestige", -2) }] }; } },
+  // ----- 18禁：新婚夜發現非完璧 -----
+  { id: "cx-notmaiden", adult: true, pri: true, stages: ["成婚", "入府"], when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18 && mxPastMen(cx.woman, cx.man).length > 0,
+    make: cx => { const ps = mxPastMen(cx.woman, cx.man);
+      return { title: "新婚之夜", body: `紅燭燒到一半，${cx.man.name}忽然停了下來。${cx.woman.name}也僵住了。有些事，在新婚的帳子裡是藏不住的——她不是第一次。`,
+        choices: [{ label: "他什麼也沒問，把她摟進懷裡", delta: 6, consequence: `她等著他發作，等來的卻是一個吻，落在她的眉心。「從前的事，我不問。往後，妳是我的人。」她哭了，哭完了，主動吻了回去。`, effect: postWed },
+          { label: "他沉默著做完，背過身去", delta: -6, consequence: `那一夜兩人都沒睡。天亮時，他起身穿衣，一句話也沒說。這道坎，不知道要多久才過得去。`, effect: c => { postWed(c); const m = mxHarem(); m._notMaiden = c.woman.id; return ""; } },
+          { label: "他追問那個人是誰", dynamicDelta: () => ({ delta: -8, consequence: `她咬著唇不肯說，他便一直問。最後她說了一個名字——${ps[0].name}。他的臉色變了。` }),
+            effect: c => { postWed(c); const m = state.harem; ((m && m.lv) || []).forEach(l => { if (l.b === c.woman.id && l.a !== c.man.id) l.end = mxAbs(); }); mxDiary(c.man, `新婚之夜，得知${c.woman.name}與${ps[0].name}的往事。`); return "\n" + mxDue(ps[0], "prestige", -1); } }] }; } }
+);
+
+
+// ====================================================================
+// v12：激烈的洞房、入府（兩情相願）
+// ====================================================================
+MATCH_CTX_EVENTS.push(
+  { id: "cx-wed-fierce", adult: true, stages: ["成婚"], when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "烈性子的新娘", body: `${cx.woman.name}自己掀了蓋頭，看著${cx.man.name}說：「聽說你在外頭說，娶了我得好好管教？」她站起身，一步一步走過來，眼睛亮得像要燒起來。`,
+      choices: [{ label: "那就看看誰管教誰", delta: 7, consequence: `她一把扯住他的衣領，他扣住她的腰，兩人從桌邊纏到床邊，撞翻了一壺合巹酒。嫁衣的繫帶是被扯斷的，她在他肩上咬出了血，他也沒讓她好過。那不像洞房，倒像一場誰也不肯讓的仗，打到最後，她伏在他胸口喘著氣，咬牙說：「這回，算你贏。」說完自己先笑了。`, effect: postWed },
+        { label: "說那是別人亂傳的", delta: 3, consequence: `她瞇起眼看了他一會兒，忽然笑了，伸手解開了他的衣帶：「我不管是誰傳的。今夜，我說了算。」`, effect: postWed }] }) },
+  { id: "cx-cs-eager", adult: true, stages: ["入府"], when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => ({ title: "等不及", body: `${cx.man.name}盼這個人進門盼了很久。轎子剛到側門，他就從書房出來了；${cx.woman.name}剛跨進屋裡，他已經把門反手閂上。`,
+      choices: [{ label: "她也等了很久", delta: 7, consequence: `她沒有半點新人的羞怯，轉過身就迎了上來。他把她抵在門板上，她勾著他的脖子，連釵環都沒卸，就被他抱上了床。帳子放下來的時候，她的頭髮已經散了一枕。那一夜燈沒熄，第二天府裡的人都說，新姨娘院子裡的動靜，隔著兩道牆都聽得見。`, effect: postWed },
+        { label: "她說：先讓我喘口氣", delta: 3, consequence: `他停了下來，替她卸了釵環。她喝了口茶，抬眼看他，自己先笑了：「好了。」然後是她主動吹熄了燈。`, effect: postWed }] }) }
+);
+
+
+// ====================================================================
+// v13：異族通婚（家族的「異族」欄位：北境草原、西域諸國、東海外邦、南疆部族、其他異族）
+// ====================================================================
+const mxFo = p => { const f = mxFam(p); return f && f.foreign && f.foreign !== "無" ? f.foreign : ""; };
+const mxFoShort = fo => /草原/.test(fo) ? "草原" : /西域/.test(fo) ? "西域" : /東海/.test(fo) ? "東海" : /南疆/.test(fo) ? "南疆" : fo ? "異族" : "";
+const mxRoyal = p => { const f = mxFam(p); return !!(f && f.origin === "皇室貴族"); };
+// 一方是異族、另一方不是（或兩邊是不同的異族）
+const mxMixed = cx => mxFo(cx.man) !== mxFo(cx.woman);
+const mxFoSide = cx => mxFo(cx.woman) ? cx.woman : cx.man;   // 異族那一方（兩邊都是時取女方）
+const MX_FO = {
+  草原: { wedM: "新郎要把新娘抱著繞氈帳三圈，再一路抱進帳裡，中途不許放下", gift: "三十匹好馬、一百頭牛羊", wine: "馬奶酒", home: "草原上的氈帳", wed: "搶婚", wedTxt: "照草原的規矩，新郎得先「搶」到新娘——她騎著馬在前頭跑，他在後頭追", song: "長調", ware: "狼皮褥子", look: "眉眼深、身量高，笑起來帶著風沙的爽利" },
+  西域: { wedM: "新郎要親手為新娘揭下面紗，再餵她喝一口葡萄酒", gift: "一匣寶石、十匹波斯錦", wine: "葡萄酒", home: "綠洲的城", wed: "胡旋", wedTxt: "照西域的規矩，新娘要在洞房裡為新郎跳一支胡旋舞，跳完了，才肯讓他碰", song: "西域小調", ware: "金線織的毯子", look: "眼睛是淺褐色的，鼻樑挺，髮間編著細細的金鍊" },
+  東海: { wedM: "新人要對飲三三九度的清酒，再由新郎親手解開新娘的腰帶", gift: "一對螺鈿漆盒、十匹唐衣絹", wine: "清酒", home: "海那邊的島國", wed: "三三九度", wedTxt: "照東瀛的規矩，新人要先對飲三三九度的清酒——三只酒盞，每盞三口，一口都不能少", song: "和歌", ware: "一層又一層的單衣", look: "膚色白皙，黑髮長及腰，說話輕聲細語" },
+  南疆: { wedM: "新人要隔著竹簾對歌，對上了，簾子才掀得開", gift: "一整套銀飾、十匹織錦", wine: "米酒", home: "山裡的竹樓", wed: "對歌", wedTxt: "照南疆的規矩，新人要隔著竹簾對歌，對上了，簾子才掀得開", song: "山歌", ware: "一身叮噹作響的銀飾", look: "膚色微深，頸上手上戴著銀圈，一走動就叮噹響" },
+  異族: { wedM: "洞房前要行一套大周人看不懂的禮", gift: "族裡最好的東西", wine: "家鄉的酒", home: "遠方的故土", wed: "家鄉的禮", wedTxt: "照她族裡的規矩，洞房前要行一套大周人看不懂的禮", song: "家鄉的歌", ware: "家鄉帶來的織物", look: "眉眼和大周人不大一樣" }
+};
+const mxFoInfo = p => MX_FO[mxFoShort(mxFo(p))] || MX_FO.異族;
+const mxFoLabel = p => { const s = mxFoShort(mxFo(p)); return s === "草原" ? "北境草原" : s === "西域" ? "西域" : s === "東海" ? "東海外邦" : s === "南疆" ? "南疆" : "異族"; };
+
+MATCH_CTX_EVENTS.push(
+  // ---- 和親：一方皇室、一方異族 ----
+  { id: "cx-fo-heqin", pri: true, stages: ["提親", "議親"], when: cx => mxMixed(cx) && (mxRoyal(cx.man) || mxRoyal(cx.woman)),
+    make: cx => { const f = mxFoSide(cx), o = f === cx.man ? cx.woman : cx.man, I = mxFoInfo(f);
+      return { title: "和親", body: `這不只是兩個人的婚事。鴻臚寺的官員親自來了，說${mxFoLabel(f)}遣使入朝，願以${f.name}${f === cx.woman ? "許配" : "求娶"}${mxRoyal(o) ? "皇族" : mxFamName(o)}的${o.name}，兩邊從此修好。使者帶來的聘禮單上寫著：${I.gift}。`,
+        choices: [{ label: "以國禮相待，風風光光地議", delta: 8, consequence: `朝中上下都說這是一樁美事。${o.name}站在殿上，遠遠看了${f.name}一眼，對方也正看著${o.gender === "女" ? "她" : "他"}。`, effect: () => "\n" + mxDue(o, "prestige", 2) },
+          { label: "先問兩人自己的意思", dynamicDelta: () => Math.random() < .6 ? { delta: 6, consequence: `兩人隔著屏風說了幾句話，言語不大通，卻都笑了。` } : { delta: -3, consequence: `${o.name}私下哭了一場，說不想遠嫁、也不想跟一個話都說不通的人過一輩子。可國事當前，這門親事還是得議下去。` } },
+          { label: "朝中有人反對", delta: -5, consequence: `幾位老臣上書，說異族之心難測，和親不如備兵。婚議拖了一陣子，才勉強往下走。` }] }; } },
+  // ---- 提親：長輩的顧忌 ----
+  { id: "cx-fo-elders", pri: true, stages: ["提親", "納妾前"], when: cx => mxMixed(cx) && !mxRoyal(cx.man) && !mxRoyal(cx.woman),
+    make: cx => { const f = mxFoSide(cx), o = f === cx.man ? cx.woman : cx.man, I = mxFoInfo(f);
+      return { title: "異族之婚", body: `媒人說完，${mxFamName(o)}的長輩臉色就變了：「${mxFoLabel(f)}來的？」${f.name}${I.look}。族裡的老人說，跟異族結親，族譜上要記一筆，家風也要折損。`,
+        choices: [{ label: `${o.name}說：我就要這個人`, delta: 6, consequence: `${o.name}在祠堂裡跪了一下午，長輩們終於鬆了口：「你自己選的，往後別後悔。」\n（與異族通婚，兩家家風每年各 −5。）` },
+          { label: "請媒人多說說對方家裡的好處", dynamicDelta: () => { const st = (mxFam(f) || {}).standing || "尋常人家"; return /上品|中品/.test(st) ? { delta: 4, consequence: `媒人說${mxFamName(f)}在${mxFoLabel(f)}也是數得上的人家，聘禮是${I.gift}。長輩們互相看了一眼，沒再說話。` } : { delta: -3, consequence: "媒人說了半天，長輩們還是搖頭：異族就算了，門第也不高。" }; } },
+          { label: "長輩堅決不允", delta: -10, consequence: `「我們家從沒娶過、嫁過異族。」老族長只說了這一句，便讓人送客。` }] }; } },
+  // ---- 議親：禮俗之爭 ----
+  { id: "cx-fo-custom", stages: ["議親", "定親"], when: cx => mxMixed(cx),
+    make: cx => { const f = mxFoSide(cx), I = mxFoInfo(f);
+      return { title: "兩邊的規矩", body: `議到婚禮怎麼辦，兩家吵了起來。${mxFamName(f)}說，照${mxFoLabel(f)}的規矩要${I.wed}，喝${I.wine}，聘禮是${I.gift}；${mxFamName(f === cx.man ? cx.woman : cx.man)}說，嫁娶自有大周的六禮，哪有這些名堂。`,
+        choices: [{ label: "依大周六禮", delta: 2, consequence: `禮數周全，挑不出錯。只是${f.name}那邊的親戚坐在席上，個個都有些拘束。` },
+          { label: `依${mxFoLabel(f)}的規矩`, delta: 4, consequence: `大周這邊的賓客看得目瞪口呆，回去傳了好一陣子。${mxFamName(f)}卻很高興，說這是把他們當自家人。`, effect: () => "\n" + mxDue(cx.man === f ? cx.woman : cx.man, "prestige", -1) },
+          { label: "兩邊各辦一場", delta: 7, consequence: `前一日在${mxFamName(cx.woman)}依${mxFo(cx.woman) ? mxFoLabel(cx.woman) + "的禮" : "大周的禮"}，後一日在${mxFamName(cx.man)}依${mxFo(cx.man) ? mxFoLabel(cx.man) + "的禮" : "大周的禮"}。花費多了一倍，兩邊卻都有了面子。`, effect: () => "\n" + mxDue(cx.man, "wealth", -3) }] }; } },
+  // ---- 定親、婚前：學話與改名 ----
+  { id: "cx-fo-lang", stages: ["定親", "婚前"], when: cx => mxMixed(cx),
+    make: cx => { const f = mxFoSide(cx), o = f === cx.man ? cx.woman : cx.man, I = mxFoInfo(f);
+      return { title: "學話", body: `${f.name}的大周話說得磕磕絆絆。婚期定下以後，${f.gender === "女" ? "她" : "他"}托人捎來一封信，字寫得歪歪扭扭，有幾個字還寫錯了，信末畫了一朵花。`,
+        choices: [{ label: `${o.name}回信時，學寫了一句${mxFoLabel(f)}話`, delta: 7, consequence: `${o.name}找了個${mxFoLabel(f)}商人，學了半個月，才學會寫一句「我等你」。信送過去，聽說${f.name}捧著信笑了一整天。` },
+          { label: "請先生去教大周話", delta: 3, consequence: `先生教得很用心，${f.name}也學得很快。只是先生回來說，人家私下唱的還是${I.song}。` },
+          { label: `${o.name}家要求改個大周名字`, dynamicDelta: () => Math.random() < .5 ? { delta: 1, consequence: `${f.name}點頭答應了，只是那天夜裡，把家鄉帶來的${I.ware}抱在懷裡坐了很久。` } : { delta: -6, consequence: `${f.name}當場就沉了臉：「我的名字是阿娘取的。」這件事，兩家不歡而散。` } }] }; } },
+  // ---- 納妾前：異族女子入府 ----
+  { id: "cx-fo-cs", stages: ["納妾前"], when: cx => !!mxFo(cx.woman) && !mxFo(cx.man),
+    make: cx => { const I = mxFoInfo(cx.woman), wf = mxMainWife(cx.man);
+      return { title: `${mxFoLabel(cx.woman)}女子`, body: `${cx.man.name}要納的是${mxFoLabel(cx.woman)}來的${cx.woman.name}。消息傳回府裡，${wf ? `正室${wf.name}只問了一句：「會說大周話嗎？」` : "下人們都擠在門口想看看異族女子長什麼樣。"}`,
+        choices: [{ label: "風風光光抬進門", delta: 5, consequence: `轎子進府那天，${cx.woman.name}一身${I.ware}，${I.look}。滿府的人都看呆了。`, effect: () => "\n" + [mxWifeFav(cx, -4), mxDue(cx.man, "prestige", -1)].filter(Boolean).join("、") },
+          { label: "低調些，從側門進", delta: 2, consequence: `她從側門進來，什麼也沒說。只是院子裡從此常常飄出${I.song}的調子。`, effect: () => { const t = mxWifeFav(cx, -1); return t ? "\n" + t : ""; } }] }; } }
+);
+// ---- 18禁：異族的洞房與入府 ----
+MATCH_CTX_EVENTS.push(
+  { id: "cx-fo-wed", adult: true, pri: true, stages: ["成婚"], when: cx => mxMixed(cx) && (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => { const f = mxFoSide(cx), I = mxFoInfo(f), s = mxFoShort(mxFo(f)), she = cx.woman, he = cx.man;
+      const fierce = s === "草原" ? `她跑得飛快，他追到河邊才把她從馬背上抱下來。她笑著在他懷裡掙，掙到後來反把他壓進了草裡，扯開他的衣領，說：「搶到了，就是你的。」\n氈帳的簾子放下來時，兩人身上都是草屑。她身上有一股陽光和${I.wine}的味道，咬人也毫不客氣。那一夜帳外的風呼呼地刮，帳裡的狼皮褥子被揉得不成樣子。`
+        : s === "西域" ? `燭火下，她赤著足旋轉，裙擺像一朵開到極盛的花，髮間的金鍊叮噹作響。一曲跳完，她喘著氣跌坐進他懷裡，眼睛亮得驚人，自己先解開了腰間的繫帶。\n她教他喝${I.wine}，酒從唇邊流下來，她便低頭去舔。那一夜，毯子上的金線磨得兩人身上都是紅印，誰也沒有在意。`
+        : s === "東海" ? `九口酒喝完，她跪坐著，背對他，讓他去解腰帶。單衣一層一層滑落，像花瓣落了一地，她始終沒有回頭，只有耳根一點一點紅透了。\n最後一層落下時，她才轉過身來。人前她連笑都用袖子遮著，此刻卻攀著他的肩，咬著唇也壓不住聲音。天快亮時，她伏在他胸口，輕聲唸了一首和歌，說是她們那裡新婚的女子，要在第一夜唸給丈夫聽的。`
+        : s === "南疆" ? `她隔著竹簾唱了一句，他磕磕絆絆地接，接錯了好幾回，她在簾後笑得直不起腰。最後一句對上時，簾子一掀，她已經撲了上來。\n她身上的銀飾一件一件卸下來，丟了滿地，每卸一件就響一聲。到後來沒有銀飾可卸了，屋裡的聲音卻一直沒停。`
+        : `那套禮他看不懂，只是由著她牽著他的手，一步一步做完。最後一步，她抬起頭，吻住了他。\n後來的事，就不需要誰教誰了。`;
+      return { title: `${mxFoLabel(f)}的洞房`, body: f === she ? `大婚之夜，${f.name}沒有乖乖坐在床邊等著掀蓋頭。${I.wedTxt}。` : `大婚之夜，${he.name}沒有照大周的規矩來。照${mxFoLabel(he)}的規矩，${I.wedM}。${she.name}坐在床邊，紅著臉不知道該怎麼辦。`,
+        choices: [{ label: `照${mxFoLabel(f)}的規矩來`, delta: 8, consequence: (f === she ? fierce : `他照著家鄉的規矩一步一步做完，最後一步，他低頭看著她，用生硬的大周話說：「現在，你是我的了。」她紅著臉點頭，他便再也沒讓她有喘息的餘地。\n他的懷抱很熱，力氣很大，抱她時卻小心得像捧著什麼易碎的東西。到後半夜，倒是她先不肯放過他了。`), effect: postWed },
+          { label: "說入境隨俗，依大周的禮", delta: 2, consequence: `${f.name}愣了一下，有點失落，還是乖乖坐了回去。掀了蓋頭，喝了合巹酒，燭火熄了以後，${f.gender === "女" ? "她" : "他"}在黑暗裡小聲說了一句家鄉話，${f === she ? he.name : she.name}沒聽懂，卻聽出了溫柔。`, effect: postWed }] }; } },
+  { id: "cx-fo-ent", adult: true, stages: ["入府"], when: cx => !!mxFo(cx.woman) && !mxFo(cx.man) && (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => { const I = mxFoInfo(cx.woman);
+      return { title: "異鄉人的第一夜", body: `${cx.woman.name}進府的第一夜，${cx.man.name}推門進去，看見她把${I.ware}鋪在了床上，正低聲唱著${I.song}。她回過頭，用不大標準的大周話說：「你來了。」`,
+        choices: [{ label: "讓她教他一句家鄉話", delta: 7, consequence: `她教他念一個詞，他念錯了，她笑；念對了，她就吻他一下。念到第十遍，她不肯再教了，把他拉倒在${I.ware}上。\n她的熱情不像大周女子那樣含蓄，想要什麼就伸手去拿。他後來才知道，她教的那個詞，意思是「再來」。`, effect: postWed },
+          { label: "吹熄燈，不說話", delta: 3, consequence: `黑暗裡兩人言語不通，倒也不需要言語。她的手很燙，呼吸裡有${I.wine}的甜味。`, effect: postWed }] }; } }
+);
+
 window.zongzuOnExternalSave = function () { try { loadState(); renderAll(); } catch (e) { console.warn(e); } };

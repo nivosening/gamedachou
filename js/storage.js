@@ -221,6 +221,10 @@ function loadState() {
     state.namePool = (data.namePool && typeof data.namePool === "object") ? data.namePool : null;
   state.harem = (data.harem && typeof data.harem === "object") ? data.harem : null;
   state.festival = (data.festival && typeof data.festival === "object") ? data.festival : null;
+  // 說書人茶館、俸祿、議親近況：以前重新整理頁面會遺失，這裡補上
+  state.gossip = (data.gossip && typeof data.gossip === "object") ? data.gossip : null;
+  state.salary = (data.salary && typeof data.salary === "object") ? data.salary : null;
+  state.matchRecent = Array.isArray(data.matchRecent) ? data.matchRecent : [];
   state.gameMeta = (data.gameMeta && typeof data.gameMeta === "object") ? data.gameMeta : null;
     state.chronicle = Array.isArray(data.chronicle) ? data.chronicle : [];
 

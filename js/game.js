@@ -106,7 +106,7 @@
   function presInfo(f) {
     const s = stats(f), base = s.prestige, ms = members(f).filter(p => !p.deceased), emp = emperor(), items = [];
     // 私生子：父母俱在冊、但兩人並無婚姻名分
-    const bastards = ms.filter(p => { const ps = (p.parentIds || []).map(P).filter(Boolean); const d = ps.find(x => x.gender === "男"), m = ps.find(x => x.gender === "女"); return d && m && !wed(d, m); });
+    const bastards = ms.filter(p => { const ps = (p.parentIds || []).map(P).filter(Boolean); const ds = ps.filter(x => x.gender === "男"), m = ps.find(x => x.gender === "女"); return ds.length && m && !ds.some(d => wed(d, m)); }); // 有一位父親與母親有婚姻名分（名義父），就不算私生
     if (bastards.length) items.push({ label: "私生子女", detail: bastards.map(p => p.name).join("、"), n: bastards.length, d: -bastards.length });
     // 妾室超過五名：每多一名 −1（皇帝除外）
     const concs = [];
@@ -288,14 +288,29 @@
     const d = standIdx(fa) - standIdx(fb);
     bump(fa, "prestige", d > 0 ? 2 : 1); bump(fb, "prestige", d < 0 ? 2 : 1);
     recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `定親：${a.name} × ${b.name}`, actors: { person1Id: a.id, person2Id: b.id } });
+    matchLog(a, b, "定親", "名帖・定親", `${a.name}與${b.name}定下親事，寫入族譜。`, "定親");
     saveState(); closeGame(); refresh(); toast(`${famLabel(fa)}與${famLabel(fb)}定下親事：${a.name}與${b.name}。`);
   }
   const fiance = p => { const r = (p.spouseRelations || []).find(r => !r.endYear && (r.type === "訂婚" || r.matchStage === "婚期籌備")); return r ? P(r.id) : null; };
   function canWed(p) { const o = fiance(p); return o && !p.deceased && !o.deceased && (age(p) ?? 0) >= 18 && (age(o) ?? 0) >= 18; }
+  // 名帖上直接定親、成婚：議親室的案卷與合適度紀錄一起更新
+  function matchLog(a, b, title, label, text, stage) {
+    state.matchChapters = state.matchChapters || [];
+    state.matchChapters.unshift({ title: `${title}:${a.name} × ${b.name}`, actionLabel: label, immediate: text, next: "", hint: "由名帖直接辦理。", reactions: [], kind: "action", year: Y(), aId: a.id, bId: b.id, pair: `${a.name} × ${b.name}` });
+    const k = [a.id, b.id].sort((x, y) => x - y).join("__"), pd = (state.pairScores = state.pairScores || {})[k];
+    if (pd) { delete pd.oral; delete pd.paused; pd.stagesDone = pd.stagesDone || [];
+      (stage === "成婚" ? ["提親", "議親", "定親", "婚前", "成婚"] : ["提親", "議親"]).forEach(s => { if (!pd.stagesDone.includes(s)) pd.stagesDone.push(s); });
+      if (stage === "成婚") { pd.flags = (pd.flags || []).filter(f => f.name !== "圓滿成親" && f.name !== "勉強成親"); if (pd.score >= 70) pd.flags.push({ name: "圓滿成親", year: Y(), duration: null }); else if (pd.score >= 40) pd.flags.push({ name: "勉強成親", year: Y(), duration: null }); } }
+    return pd;
+  }
+  // 門第：女方沒有家族，或家世比男方低兩級以上，只能為妾
+  const wedTypeFor = (man, w) => { const fw = F(w.familyId), fm = F(man.familyId); if (!fw || standIdx(fw) - standIdx(fm) >= 2) return "妾"; return hasWife(man) ? "平妻" : "婚配"; };
   function doWedding(id) {
     const p = P(id), o = fiance(p); if (!canWed(p)) return;
-    const man = p.gender === "男" ? p : o, w = man === p ? o : p;
-    pushRel(man, w, hasWife(man) ? "平妻" : "婚配"); normalizeRelations();
+    const man = p.gender === "男" ? p : o, w = man === p ? o : p, type = wedTypeFor(man, w);
+    pushRel(man, w, type); normalizeRelations();
+    { const pd = matchLog(man, w, "擇吉成婚", "名帖・擇吉成婚", `${man.name}與${w.name}擇吉成婚，名分記為${type === "婚配" ? "正配" : type}。`, "成婚");
+      const hm = state.harem; if (hm && hm.fav && hm.fav[w.id] == null) hm.fav[w.id] = Math.max(0, Math.min(100, Math.round(35 + (pd ? pd.score : 50) * .45))); }
     bump(F(man.familyId), "wealth", -Math.min(stats(F(man.familyId)).wealth, [20, 12, 6, 3][standIdx(F(w.familyId))]));
     recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `成婚：${man.name} × ${w.name}`, actors: { person1Id: man.id, person2Id: w.id } });
     saveState(); refresh(); toast(`${man.name}與${w.name}擇吉成婚。`);
@@ -395,16 +410,18 @@
     for (let i = r - 1; i >= 1; i--) { const q = Number(hp[i].quota) || 0; if (!q || holders(hp[i]).length < q) return i; }
     return -1;
   }
+  // 好感：以 50 為準，每高 10 點 +5%、每低 10 點 −5%
+  const favFor = p => { try { return window.zongzuHarem && window.zongzuHarem.favOf ? window.zongzuHarem.favOf(p) : 50; } catch (e) { return 50; } };
   function promoteChance(p) {
     const f = F(p.familyId);
-    return Math.min(.9, 0.3 + ((f && pres(f)) || 40) / 250 + (p.childIds || []).length * 0.05 + (looksOf(p) - 50) / 200);
+    return Math.max(.05, Math.min(.9, 0.3 + ((f && pres(f)) || 40) / 250 + (p.childIds || []).length * 0.05 + (looksOf(p) - 50) / 200 + (favFor(p) - 50) / 200));
   }
   function openPromote(id) {
     const p = P(id), r = consortRank(p), hp = haremPositions();
     if (r >= 99 || r === 0) return;
     const to = promoteTarget(p), done = p.promoteYear === Y();
     gameBox(`<div class="g-box-k">求晉位</div><h3>${esc(p.name)}</h3>
-      <p class="hint">現為${esc(hp[r].position)}・${esc(famLabel(F(p.familyId)))}・膝下子女 ${(p.childIds || []).length}・容貌 ${looksOf(p)}（${looksWord(looksOf(p))}）</p>
+      <p class="hint">現為${esc(hp[r].position)}・${esc(famLabel(F(p.familyId)))}・膝下子女 ${(p.childIds || []).length}・容貌 ${looksOf(p)}（${looksWord(looksOf(p))}）・聖眷（好感）${favFor(p)}</p>
       ${done ? `<p>今年已經求過晉位，明年再議。</p>` : to < 0 ? `<p>${esc(hp[r - 1].position)}以上的位子都已滿，暫無可晉之位。</p>` :
         `<p>若晉位成功，將晉為<b>${esc(hp[to].position)}</b>，母家家聲 +2。成算約 <b>${Math.round(promoteChance(p) * 100)}%</b>；若未成，宮中會有閒話，母家家聲 −1。一年只能求一次。</p>
          <div class="g-kinds"><button data-g-pro-go="${p.id}">上奏求晉</button><button data-close-game>暫且作罷</button></div>`}`);
@@ -507,7 +524,7 @@
   }
   // ---------- 天下大事記 ----------
   // 同一年依記錄先後倒排（最新的在最上面）；出生寫出父母與日期，人名可點開名帖修改。
-  const CR_KIND = { marriage: "婚事", appoint: "名位", preg: "有喜", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
+  const CR_KIND = { gossip: "奇聞", marriage: "婚事", appoint: "名位", preg: "有喜", palace: "後宮", festival: "節令", academy: "書院", goal: "家業", game: "說書", conflict: "內鬥", alliance: "結盟", disaster: "災異", inheritance: "繼承", birth: "誕生" };
   // 婚事紀錄跟著名帖走：改了結婚年份，大事記的年份一起改（舊年份的婚事自然退出「最近十件」）；
   // 婚姻關係被刪掉或改回訂婚，這筆成婚紀錄就拿掉。只處理成婚類，定親、退親等紀錄不動。
   function syncMarriages() {
@@ -598,16 +615,12 @@
     ${cur ? `<section class="g-home">
       <h2 class="g-sh"><span>貳</span>你正在看的家族<em>聲勢第 ${rk} 名</em></h2>
       <div class="g-famhead"><h2>${esc(famLabel(cur))}</h2><button class="g-link" data-hook="fam" data-id="${cur.id}">看族譜</button></div>
-      <div class="g-stats">
-        <div><span>家聲</span><b><button class="g-presbtn" data-g-pres="${cur.id}">${pres(cur)}</button></b><small>點數字看計算</small></div>
-        <div><span>財帛</span><b>${stats(cur).wealth}</b></div>
-        <div><span>恩寵</span><b>${favor(cur)}</b></div>
-        <div><span>人丁</span><b>${pop(cur)}</b></div>
-      </div>
+      ${statsHtml(cur)}
       <div class="g-goals">${goals(cur).map(g => `<div class="g-goal${g.ok ? " ok" : ""}"><span>${esc(g.text)}</span><span class="hint">${esc(g.prog)}${g.ok ? "・年末結算" : ""}</span></div>`).join("") || `<p class="hint">目標都已達成。</p>`}</div>
     </section>` : ""}
     <section class="g-chron">
       <h2 class="g-sh"><span>參</span>天下大事記<em>${showAllChron ? "全部" : "最近十件"}・點人名可開名帖</em></h2>
+      ${(() => { try { return window.zongzuGossip ? window.zongzuGossip.html() : ""; } catch (e) { console.error(e); return ""; } })()}
       ${chronHtml()}
     </section>
     <section class="g-rank">
@@ -642,6 +655,9 @@
     // 請太醫・同房：只給一夫一妻的人家；丈夫有兩位以上妻妾的，同房一律走「後宮」
     const husOne = q => { const h = livingSpouses(q).map(r => P(r.id)).find(x => x && x.gender === "男"); return h && livingSpouses(h).length === 1 ? h : null; };
     if (!p.deceased && p.gender === "女" && husOne(p) && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫・同房<span>看可受孕日期，安排夫妻同房</span></button>`);
+    // 多妻妾人家的女子：名帖上也能直接安排侍寢（男子那邊仍要到「後宮」翻牌子）
+    const husMany = q => { const h = livingSpouses(q).map(r => P(r.id)).find(x => x && x.gender === "男"); return h && livingSpouses(h).length > 1 ? h : null; };
+    if (!p.deceased && p.gender === "女" && husMany(p) && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫・侍寢<span>看可受孕日期，安排${esc(husMany(p).name)}今夜過來</span></button>`);
     // 男子：與妻妾同房（後宮名單以外的人家也能安排；在後宮的妃妾仍照後宮翻牌子）
     if (!p.deceased && p.gender === "男" && (age(p) ?? 0) >= 18 && livingSpouses(p).length === 1) livingSpouses(p).map(r => P(r.id)).filter(w => w && w.gender === "女" && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 50).forEach(w => acts.push(`<button data-g="doctor" data-id="${w.id}">請太醫・同房<span>與${esc(w.name)}，看她的宜孕日</span></button>`));
     const r = consortRank(p);
@@ -654,7 +670,69 @@
   function closeGame() { document.getElementById("gameSheet").classList.remove("on"); }
   function refresh() { if (window.zongzuRedraw) window.zongzuRedraw(); renderGame(); }
 
-  window.zongzuGame = { presInfo, pres, presHtml, openPres, foreignOf, emperor, consortRank, haremPositions, bump, stats, spendInk, looksOf, looksWord, favor, headOf, power, refresh: () => refresh() };
+
+  // ---------- 俸祿：有現任職務者每月發放，歸入本人家族財帛 ----------
+  // 俸祿表在 salary.js（名位卷宗共用）
+  const monthlyPay = pos => window.zongzuSalary ? window.zongzuSalary.monthlyPay(pos) : 0;
+  const byMarriage = pos => window.zongzuSalary ? window.zongzuSalary.byMarriage(pos) : false;
+  function husbandFam(p) {
+    const h = (p.spouseRelations || []).filter(r => r.type !== "訂婚" && r.matchStage !== "已離異").map(r => P(r.id)).find(x => x && x.gender !== p.gender);
+    return h && h.familyId ? h.familyId : null;
+  }
+  function payrollOf() {
+    const pos = new Map((state.positions || []).map(x => [x.id, x])), byFam = new Map();
+    const add = (fid, v) => { if (fid && v) byFam.set(fid, (byFam.get(fid) || 0) + v); };
+    state.persons.forEach(p => { if (p.deceased) return; activeAppts(p).forEach(a => {
+      const ps = pos.get(a.positionId), v = monthlyPay(ps); if (!v) return;
+      const own = p.familyId || null, hus = byMarriage(ps) ? husbandFam(p) : null;
+      if (hus && own && hus !== own) { add(own, v / 2); add(hus, v / 2); }
+      else add(own || hus, v);
+    }); });
+    return byFam;
+  }
+  // monthAbs = 年×12 + 月（0 起算）。把上次發到現在之間的每個月都補發。
+  function paySalary(monthAbs) {
+    const S = state.salary = state.salary || { last: null, acc: {}, log: [] };
+    if (S.last == null) S.last = monthAbs - 1;
+    const n = monthAbs - S.last; if (n <= 0) return null;
+    S.last = monthAbs;
+    const out = []; let total = 0;
+    payrollOf().forEach((v, fid) => {
+      const f = F(fid); if (!f) return;
+      const amt = v * Math.min(n, 24), acc = (S.acc[fid] || 0) + amt, whole = Math.floor(acc + 1e-9);
+      S.acc[fid] = +(acc - whole).toFixed(3);
+      if (whole > 0) { bump(f, "wealth", whole); total += whole; }
+      out.push([f, whole, +amt.toFixed(2), S.acc[fid]]);
+    });
+    out.sort((a, b) => b[2] - a[2]);
+    const res = { months: n, total, fams: out };
+    S.log.unshift([monthAbs, n, total, out.slice(0, 8).map(([f, w]) => [f.id, w])]); S.log = S.log.slice(0, 36);
+    try { saveState(); } catch (e) {}
+    return res;
+  }
+  // 每家寫出這次的俸祿（含零頭）、實際入帳的整數、留到下個月的零頭
+  const num = x => (Math.round(x * 100) / 100).toString();
+  const salaryLine = (r, max = 6) => r && r.fams.length ? `發放${r.months > 1 ? " " + r.months + " 個月" : "本月"}俸祿：${r.fams.slice(0, max).map(([f, w, amt, left]) => `${famLabel(f)} ${num(amt)}（入帳 +${w}${left > 0 ? "・零頭 " + num(left) + " 留待下月" : ""}）`).join("、")}${r.fams.length > max ? `……等 ${r.fams.length} 家` : ""}` : "";
+  // 家聲／財帛／恩寵／人丁一列（天下與族譜共用）
+  function statsHtml(f) {
+    if (!f) return "";
+    return `<div class="g-stats">
+        <div><span>家聲</span><b><button class="g-presbtn" data-g-pres="${f.id}">${pres(f)}</button></b><small>點數字看計算</small></div>
+        <div><span>財帛</span><b>${stats(f).wealth}</b></div>
+        <div><span>恩寵</span><b>${favor(f)}</b></div>
+        <div><span>人丁</span><b>${pop(f)}</b></div>
+      </div>`;
+  }
+  // 說書等劇情用：把一位女子送入宮中，封在指定位分（找不到就封最低一級）
+  function admitPalace(w, name) {
+    const emp = emperor(); if (!emp || !w) return null;
+    const hp = haremPositions(); let idx = hp.findIndex(h => (h.position || "").includes(name || "貴人")); if (idx < 0) idx = hp.length - 1;
+    pushRel(emp, w, "妾"); appoint(w, idx); w.residence = "皇宮"; w.occupation = "妃嬪";
+    bump(F(w.familyId), "prestige", 3); normalizeRelations();
+    recordChronicle({ year: Y(), kind: "event", eventKind: "palace", decision: `${w.name}入宮，封${hp[idx].position}`, actors: { person1Id: w.id } });
+    saveState(); return hp[idx].position;
+  }
+  window.zongzuGame = { admitPalace, statsHtml, paySalary, salaryLine, monthlyPay, payrollOf, presInfo, pres, presHtml, openPres, foreignOf, emperor, consortRank, haremPositions, bump, stats, spendInk, looksOf, looksWord, favor, headOf, power, refresh: () => refresh() };
   document.addEventListener("zongzu:quick", e => renderQuickGame(e.detail.id));
   document.addEventListener("DOMContentLoaded", () => {
     // 在 tree.js 與 init.js 之後執行
@@ -665,6 +743,8 @@
     }, 0);
     // 回到「天下」時重畫，大事記才會帶上後宮、名位卷宗、節日剛發生的事
     document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "game") { try { renderGame(); } catch (err) {} } });
+    const tv = document.getElementById("treeView");
+    if (tv) tv.addEventListener("click", e => { const gp = e.target.closest("[data-g-pres]"); if (gp) { e.stopPropagation(); openPres(F(gp.dataset.gPres)); } });
     document.getElementById("gameView").addEventListener("click", e => {
       const gp = e.target.closest("[data-g-pres]"); if (gp) return openPres(F(gp.dataset.gPres));
       const cf = e.target.closest("[data-cr-f]"); if (cf) { chronFilter = cf.dataset.crF; showAllChron = false; renderGame(); return; }
