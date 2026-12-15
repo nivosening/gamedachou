@@ -9,12 +9,14 @@
 
   // ---------- IndexedDB（失敗時就只存在記憶體裡） ----------
   let dbp = null;
+  // 有些環境（手機 App 內嵌視窗）的 IndexedDB 會卡住不回應：一律限時，逾時就當作沒有
+  const within = (p, ms, dflt) => Promise.race([p, new Promise(r => setTimeout(() => r(dflt), ms))]);
   const db = () => dbp || (dbp = new Promise((res, rej) => {
     try { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
     catch (e) { rej(e); }
   }));
-  const persist = () => db().then(d => new Promise(res => { const t = d.transaction(STORE, "readwrite"); t.objectStore(STORE).put(stack, "stack"); t.oncomplete = t.onerror = t.onabort = () => res(); })).catch(() => {});
-  const restore = () => db().then(d => new Promise(res => { const r = d.transaction(STORE).objectStore(STORE).get("stack"); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); })).catch(() => []);
+  const persist = () => within(db().then(d => new Promise(res => { const t = d.transaction(STORE, "readwrite"); t.objectStore(STORE).put(stack, "stack"); t.oncomplete = t.onerror = t.onabort = () => res(); })).catch(() => {}), 500);
+  const restore = () => within(db().then(d => new Promise(res => { const r = d.transaction(STORE).objectStore(STORE).get("stack"); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); })).catch(() => []), 1500, []);
 
   // ---------- 記錄是哪個按鈕造成的變動，當作這一步的名稱 ----------
   document.addEventListener("click", e => {
@@ -23,16 +25,21 @@
     const first = (b.childNodes[0] && b.childNodes[0].nodeType === 3 ? b.childNodes[0].textContent : b.textContent).trim().replace(/\s+/g, " ");
     clickSeq++; clickLabel = first.slice(0, 18); clickAt = Date.now();
   }, true);
+  document.addEventListener("change", e => {
+    const t = e.target; if (!t || !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+    const lab = (t.closest("label") && t.closest("label").textContent.trim()) || t.getAttribute("aria-label") || t.placeholder || "欄位";
+    clickSeq++; clickLabel = "修改" + lab.replace(/\s+/g, " ").slice(0, 12); clickAt = Date.now();
+  }, true);
   const label = () => Date.now() - clickAt < 4000 && clickLabel ? clickLabel : "修改";
 
   const bootAt = Date.now();
   function push(prev, ext) {
     if (restoring || !prev) return;
     const now = Date.now();
-    if (now - bootAt < 3000) return;   // 剛打開頁面時的自動整理存檔不算一步
-    // 同一次點擊、或一秒半內連續存檔，算同一步（內嵌頁的點擊看不到，只看時間）
-    const same = (!ext && clickSeq === lastPushClick && now - lastPushAt < 8000) || now - lastPushAt < 1500;
-    lastPushAt = now; lastPushClick = clickSeq;
+    if (now - bootAt < 3000 && clickSeq === 0) return;   // 剛打開頁面、還沒操作前的自動整理存檔不算一步
+    // 同一次點擊引起的連續存檔算同一步；內嵌頁（議親室等）的點擊這裡看不到，只把半秒內的連續存檔併成一步
+    const same = ext ? now - lastPushAt < 500 && lastPushClick === -2 : clickSeq === lastPushClick && now - lastPushAt < 8000;
+    lastPushAt = now; lastPushClick = ext ? -2 : clickSeq;
     if (same && stack.length) return;
     let year = null; try { year = JSON.parse(prev).gameYear; } catch (e) {}
     stack.push({ json: prev, label: ext ? ext : label(), at: now, year });
@@ -66,8 +73,21 @@
       if (!go) return;
       stack.pop(); restoring = true;
       try { localStorage.setItem(STORAGE_KEY, s.json); } catch (e) { restoring = false; return toast("復原失敗：瀏覽器無法寫入存檔。"); }
-      try { sessionStorage.setItem("zongzu_undone", s.label); } catch (e) {}
-      persist().then(() => location.reload());
+      // 直接在畫面上換回舊存檔（不重新整理，記憶體裡的復原紀錄才不會不見）
+      try {
+        document.querySelectorAll(".sh-sheet.on").forEach(e => e.classList.remove("on"));
+        loadState();
+        try { window.zongzuOnExternalSave && window.zongzuOnExternalSave(); } catch (e) {}
+        ["updateYearViews", "renderFamilies", "renderFamilyDetail", "renderPersonDetail", "renderRegions", "renderOptionOverview"].forEach(f => { try { typeof window[f] === "function" && window[f](); } catch (e) {} });
+        try { const t = document.querySelector(".sh-nav button.on"); t && t.click(); } catch (e) {}
+        notifyOtherPages();
+      } catch (e) {
+        try { sessionStorage.setItem("zongzu_undone", s.label); } catch (e2) {}
+        return persist().then(() => location.reload(), () => location.reload());
+      }
+      // 內嵌頁收到通知會重新讀檔，可能順手再存一次：這段時間的存檔不算新的一步
+      setTimeout(() => { try { known = localStorage.getItem(STORAGE_KEY); } catch (e) {} restoring = false; }, 1500);
+      persist(); paint(); toast(`已復原：${s.label}`);
     });
   }
 
@@ -111,5 +131,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 
   window.zongzuAsk = ask;
-  window.zongzuUndo = { undo, ask, toast, size: () => stack.length, last: () => stack[stack.length - 1] };
+  window.zongzuUndo = { get _stack() { return stack; }, undo, ask, toast, size: () => stack.length, last: () => stack[stack.length - 1] };
 })();

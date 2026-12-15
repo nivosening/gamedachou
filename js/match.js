@@ -1908,10 +1908,13 @@ function renderPairFlags() {
 function ongoingCases() {
   const seen = new Set(), out = [];
   const add = (a, b, stage) => { if (!a || !b || a.deceased || b.deceased) return; const k = pairKey(a.id, b.id); if (seen.has(k)) return; seen.add(k); out.push({ a: a.gender === "男" ? a : b, b: a.gender === "男" ? b : a, stage }); };
-  state.persons.forEach(p => (p.spouseRelations || []).forEach(r => { if (!r.endYear && !r.dissolved && r.matchStage !== "已離異" && (r.type === "訂婚" || r.matchStage === "婚期籌備" || r.matchStage === "已定親")) add(p, findPerson(r.id), r.matchStage === "婚期籌備" ? "婚期籌備" : "已定親"); }));
+  // 已經成親的不算：關係類型已是婚配／妾等、有成婚年份、或兩人之間另有一筆婚姻關係（舊的訂婚紀錄沒清掉）
+  const wedTypes = ["婚配", "正妻", "正室", "繼室", "平妻", "側室", "妾", "入贅", "夫"];
+  const wedded = (p, id) => (p.spouseRelations || []).some(r => r.id === id && !r.endYear && r.matchStage !== "已離異" && (r.marryYear || r.matchStage === "已婚" || wedTypes.includes(r.type)));
+  state.persons.forEach(p => (p.spouseRelations || []).forEach(r => { if (!r.endYear && !r.dissolved && r.matchStage !== "已離異" && (r.type === "訂婚" || r.matchStage === "婚期籌備" || r.matchStage === "已定親") && !wedded(p, r.id)) { const o = findPerson(r.id); if (o && wedded(o, p.id)) return; add(p, o, r.matchStage === "婚期籌備" ? "婚期籌備" : "已定親"); } }));
   const all = state.pairScores || {};
   Object.keys(all).forEach(k => { const pd = all[k]; if (!pd || (!pd.oral && pd.paused == null)) return; const [x, y] = k.split("__").map(Number), a = findPerson(x), b = findPerson(y); if (!a || !b) return;
-    if ((a.spouseRelations || []).some(r => r.id === b.id && !r.endYear && r.matchStage === "已婚")) return;
+    if (wedded(a, b.id) || wedded(b, a.id)) return;
     add(a, b, (pd.oral || "口頭說定") + (pd.paused != null ? "・暫緩中" : "")); });
   return out;
 }
