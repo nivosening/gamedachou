@@ -143,8 +143,10 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-  $("yearMinusBtn").addEventListener("click", () => regressYear());
-  $("yearPlusBtn").addEventListener("click", () => advanceYear());
+  // 過一年、退一年都先問一聲
+  const askYear = (o, fn) => (window.zongzuAsk ? window.zongzuAsk(o) : Promise.resolve(confirm(o.body))).then(ok => { if (ok) fn(); });
+  $("yearMinusBtn").addEventListener("click", () => askYear({ title: "退回一年", body: `要從星曆 ${state.gameYear} 年退回 ${Math.max(1, state.gameYear - 1)} 年嗎？\n這只會把年份減一，人物的生死、婚嫁、出生都不會改回來。想撤銷剛才「過一年」的結算，請改按「↶ 復原」。`, ok: "退回一年" }, regressYear));
+  $("yearPlusBtn").addEventListener("click", () => askYear({ title: "過一年", body: `要從星曆 ${state.gameYear} 年過到 ${state.gameYear + 1} 年嗎？\n這一年的壽終、出生、有孕、俸祿、書院考試都會一起結算。過完後若要反悔，可以按「↶ 復原」。`, ok: "過一年" }, advanceYear));
 
   $("exportBtn").addEventListener("click", exportGame);
   $("importBtn").addEventListener("click", () => $("importFile").click());
