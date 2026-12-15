@@ -760,3 +760,34 @@ button.g-pn:hover { color: var(--r) !important; text-decoration-color: var(--r);
 .zz-ask-btns .zz-yes { background: var(--k); color: var(--soft); }
 .zz-toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 10px); background: var(--k); color: var(--soft); padding: 10px 16px; font-size: 14px; z-index: 410; opacity: 0; transition: .25s; pointer-events: none; }
 .zz-toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* 書院：學識與體能兩條進度 */
+.a-bars { display: flex; flex-direction: column; gap: 4px; }
+.a-bar.a-bar-ph i { background: var(--g); }
+.a-num small { display: block; font-size: 12px; font-weight: 400; color: var(--g); }
+.a-acts { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 960px) { .a-row .a-bars { grid-column: 1 / -1; grid-row: 2; } }
+/* 輔佐官分布圖 */
+.adv-chart { border-top: 1px solid var(--ln); margin: 4px 0 10px; padding-top: 6px; }
+.adv-chart .ac-sub { font-size: 13px; color: var(--k2); margin: 2px 0 6px; }
+.adv-chart .ac-key { font-size: 12px; color: var(--k3); margin: 0 0 6px; display: flex; align-items: center; gap: 4px; }
+.adv-chart .ac-key i { display: inline-block; width: 12px; height: 8px; }
+.adv-chart .ac-row { display: grid; grid-template-columns: 6.2em 1fr 4.6em; gap: 8px; align-items: center; width: 100%; background: none; border: 0; padding: 4px 0; text-align: left; font-size: 13px; color: var(--k2); cursor: pointer; }
+.adv-chart .ac-row:disabled { cursor: default; opacity: .55; }
+.adv-chart .ac-row:not(:disabled):hover .ac-bar { background: var(--ln); }
+.adv-chart .ac-bar { display: flex; height: 14px; background: var(--soft); border-bottom: 1px solid var(--ln); }
+.adv-chart .ac-bar i { display: block; height: 100%; }
+.adv-chart .ac-m { background: var(--g); }
+.adv-chart .ac-f { background: var(--r); }
+.adv-chart .ac-n { text-align: right; color: var(--k); font-variant-numeric: tabular-nums; }
+.adv-chart .ac-n small { display: block; font-size: 10px; color: var(--k3); line-height: 1.1; }
+.adv-chart .ac-note { font-size: 12px; color: var(--k3); margin: 6px 0 0; }
+.adv-chart-menu { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.adv-chart-menu button { background: none; border: 1px solid var(--ln); padding: 5px 12px; font-size: 13px; color: var(--k); }
+.g-past { color: var(--r) !important; }
+.s-rite .a-who span + span { margin-top: 2px; color: var(--k2); }
+/* 輔佐官最上面的 18禁開關 */
+.adv-adult { margin: 0 0 16px; }
+.adv-adult-btn { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; background: var(--soft); border: 1px solid var(--ln); border-left: 3px solid var(--k3); padding: 10px 12px; color: var(--k2); font-size: 12px; cursor: pointer; }
+.adv-adult-btn b { font-size: 15px; color: var(--k); }
+.adv-adult-btn.on { border-left-color: var(--r); }
+.adv-adult-btn.on b { color: var(--r); }
