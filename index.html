@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <title>宗族之書</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="css/style.css?v=20261215u" />
-  <link rel="stylesheet" href="css/shell.css?v=20261215u" />
-  <link rel="stylesheet" href="css/dark.css?v=20261215u" />
+  <link rel="stylesheet" href="css/style.css?v=20261216n" />
+  <link rel="stylesheet" href="css/shell.css?v=20261216n" />
+  <link rel="stylesheet" href="css/dark.css?v=20261216n" />
   <script>try{if(localStorage.getItem("zongzu_theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body class="shell">
@@ -27,6 +27,7 @@
   <button data-tab="harem"><span>後宮</span></button>
   <button data-tab="hosp"><span>太醫院</span></button>
   <button data-tab="academy"><span>書院</span></button>
+  <button data-tab="shrine"><span>神社</span></button>
   <button data-tab="match"><span>議親</span></button>
   <button data-tab="dazhou" class="nav-x"><span>名位卷宗</span></button>
   <button data-tab="roster" class="nav-x"><span>家族名冊</span></button>
@@ -52,6 +53,7 @@
   <main class="sh-pane" data-pane="harem"><div id="haremView"></div></main>
   <main class="sh-pane" data-pane="hosp"><div id="hospView"></div></main>
   <main class="sh-pane" data-pane="academy"><div id="academyView"></div></main>
+  <main class="sh-pane" data-pane="shrine"><div id="shrineView"></div></main>
   <main class="sh-pane" data-pane="codex"><div id="codexView"></div></main>
 
   <!-- 家族名冊（原本的家族列表與家族詳情） -->
@@ -73,6 +75,7 @@
   <main class="sh-pane" data-pane="world">
     <div class="sh-world">
       <section>
+        <div id="advAdult" class="adv-adult"></div>
         <h2 class="sh-h">輔佐官</h2>
         <div class="sh-formrow"><input type="text" id="advisorSearchName" placeholder="輸入姓名調取人物" /><button id="advisorSearchBtn" class="btn btn-small">調取人物</button></div>
         <div class="sh-formrow"><select id="advisorLocation"></select><button id="advisorLocationBtn" class="btn btn-small">調取地點資料</button></div>
@@ -293,39 +296,42 @@
 <div class="sh-sheet" id="gameSheet"><div class="sh-box" id="gameBox"></div></div>
 <div class="sh-toast" id="shToast"></div>
 
-<script src="js/theme.js?v=20261215u"></script>
-<script src="js/constants.js?v=20261215u"></script>
-<script src="js/state.js?v=20261215u"></script>
-<script src="js/utils.js?v=20261215u"></script>
-<script src="js/relations.js?v=20261215u"></script>
-<script src="js/storage.js?v=20261215u"></script>
-<script src="js/undo.js?v=20261215u"></script>
-<script src="js/time.js?v=20261215u"></script>
-<script src="js/options.js?v=20261215u"></script>
-<script src="js/overview.js?v=20261215u"></script>
-<script src="js/family.js?v=20261215u"></script>
-<script src="js/render-list.js?v=20261215u"></script>
-<script src="js/render-person.js?v=20261215u"></script>
-<script src="js/render-regions.js?v=20261215u"></script>
-<script src="js/io.js?v=20261215u"></script>
-<script src="js/events.js?v=20261215u"></script>
-<script src="js/advisor.js?v=20261215u"></script>
-<script src="js/dazhou.js?v=20261215u"></script>
-<script src="js/init.js?v=20261215u"></script>
-<script src="js/tree.js?v=20261215u"></script>
-<script src="js/salary.js?v=20261215u"></script>
-<script src="js/game.js?v=20261215u"></script>
-<script src="js/festival.js?v=20261215u"></script>
-<script src="js/gossip.js?v=20261215u"></script>
-<script src="js/quickadd.js?v=20261215u"></script>
-<script src="js/adult.js?v=20261215u"></script>
-<script src="js/harem.js?v=20261215u"></script>
-<script src="js/academy.js?v=20261215u"></script>
-<script src="js/storybook.js?v=20261215u"></script>
-<script src="js/codex.js?v=20261215u"></script>
-<script src="js/naming.js?v=20261215u"></script>
-<script src="js/advisor-plus.js?v=20261215u"></script>
-<script src="js/advisor-delete.js?v=20261215u"></script>
+<script src="js/theme.js?v=20261216n"></script>
+<script src="js/constants.js?v=20261216n"></script>
+<script src="js/state.js?v=20261216n"></script>
+<script src="js/utils.js?v=20261216n"></script>
+<script src="js/relations.js?v=20261216n"></script>
+<script src="js/storage.js?v=20261216n"></script>
+<script src="js/undo.js?v=20261216n"></script>
+<script src="js/time.js?v=20261216n"></script>
+<script src="js/options.js?v=20261216n"></script>
+<script src="js/overview.js?v=20261216n"></script>
+<script src="js/family.js?v=20261216n"></script>
+<script src="js/render-list.js?v=20261216n"></script>
+<script src="js/render-person.js?v=20261216n"></script>
+<script src="js/render-regions.js?v=20261216n"></script>
+<script src="js/io.js?v=20261216n"></script>
+<script src="js/events.js?v=20261216n"></script>
+<script src="js/advisor.js?v=20261216n"></script>
+<script src="js/dazhou.js?v=20261216n"></script>
+<script src="js/init.js?v=20261216n"></script>
+<script src="js/tree.js?v=20261216n"></script>
+<script src="js/salary.js?v=20261216n"></script>
+<script src="js/game.js?v=20261216n"></script>
+<script src="js/festival.js?v=20261216n"></script>
+<script src="js/gossip.js?v=20261216n"></script>
+<script src="js/quickadd.js?v=20261216n"></script>
+<script src="js/adult.js?v=20261216n"></script>
+<script src="js/harem.js?v=20261216n"></script>
+<script src="js/academy.js?v=20261216n"></script>
+<script src="js/shrine.js?v=20261216n"></script>
+<script src="js/physique.js?v=20261216n"></script>
+<script src="js/storybook.js?v=20261216n"></script>
+<script src="js/codex.js?v=20261216n"></script>
+<script src="js/naming.js?v=20261216n"></script>
+<script src="js/advisor-plus.js?v=20261216n"></script>
+<script src="js/advisor-delete.js?v=20261216n"></script>
+<script src="js/advisor-chart.js?v=20261216n"></script>
 
 <div id="parentSelectDialog">
   <div id="parentSelectText">選擇另一位父母:</div>
