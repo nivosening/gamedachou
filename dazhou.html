@@ -5,28 +5,28 @@
 <title>大周名位卷宗｜宗族之書</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261213g" />
+<link rel="stylesheet" href="css/style.css?v=20261215r" />
 <style>
 /* ============================================================
    大周名位卷宗 — 紙感美學樣式 (沿用 dazhouonly 設計語言)
    ============================================================ */
 :root{
   /* 與宗族之書其他頁面一致：墨＋朱＋紙色 */
-  --dz-ink:#2A241D;
-  --dz-paper:#F4EFE6;
-  --dz-paper-deep:#EAE2D4;
-  --dz-paper-light:#FBF8F2;
-  --dz-paper-shadow:#D6CCBB;
-  --dz-vermilion:#A8321E;
+  --dz-ink:var(--c-2a241d, #2A241D);
+  --dz-paper:var(--c-f4efe6, #F4EFE6);
+  --dz-paper-deep:var(--c-eae2d4, #EAE2D4);
+  --dz-paper-light:var(--c-fbf8f2, #FBF8F2);
+  --dz-paper-shadow:var(--c-d6ccbb, #D6CCBB);
+  --dz-vermilion:var(--c-a8321e, #A8321E);
   --dz-vermilion-soft:rgba(168,50,30,.07);
-  --dz-gold:#8F8270;
-  --dz-gold-dim:#5E5244;
-  --dz-rule:#D6CCBB;
-  --dz-rule-solid:#2A241D;
-  --dz-muted:#6E6455;
-  --dz-green:#3D6B45;
-  --dz-blue:#2F4A6B;
-  --dz-gray:#8F8270;
+  --dz-gold:var(--c-8f8270, #8F8270);
+  --dz-gold-dim:var(--c-5e5244, #5E5244);
+  --dz-rule:var(--c-d6ccbb, #D6CCBB);
+  --dz-rule-solid:var(--c-2a241d, #2A241D);
+  --dz-muted:var(--c-6e6455, #6E6455);
+  --dz-green:var(--c-3d6b45, #3D6B45);
+  --dz-blue:var(--c-2f4a6b, #2F4A6B);
+  --dz-gray:var(--c-8f8270, #8F8270);
 }
 
 body.dazhou-body {
@@ -149,7 +149,7 @@ body.dazhou-body {
 }
 .dz-btn:hover{background:var(--dz-paper-deep)}
 .dz-btn-primary{background:var(--dz-vermilion);color:var(--dz-paper-light);border-color:var(--dz-vermilion)}
-.dz-btn-primary:hover{background:#8A2818}
+.dz-btn-primary:hover{background:var(--c-8a2818, #8A2818)}
 .dz-btn-gold{background:var(--dz-gold);color:var(--dz-paper-light);border-color:var(--dz-gold-dim)}
 .dz-btn-gold:hover{background:var(--dz-gold-dim)}
 .dz-btn-danger{color:var(--dz-vermilion);border-color:var(--dz-vermilion)}
@@ -254,6 +254,8 @@ body.dazhou-body {
   background:var(--dz-paper);border:1px solid var(--dz-rule);
 }
 .dz-ps-rank{color:var(--dz-gold-dim);background:rgba(138,110,63,.08)}
+.dz-ps-pay{font-size:12px;color:var(--dz-gold-dim);letter-spacing:.04em;white-space:nowrap}
+.dz-ps-pay i{font-style:normal;opacity:.75;margin-left:6px}
 .dz-ps-occupants{
   font-size:.82rem;color:var(--dz-vermilion);font-weight:500;
   margin-left:.3rem;
@@ -274,7 +276,7 @@ body.dazhou-body {
 .dz-position-details{
   border-top:1px dashed var(--dz-rule);
   padding:.9rem;
-  background:rgba(255,255,255,.3);
+  background:rgba(var(--c-w, 255,255,255),.3);
 }
 .dz-detail-actions{
   display:flex;gap:.5rem;justify-content:flex-end;
@@ -437,6 +439,8 @@ button, select, summary, label, a { touch-action: manipulation; }
 .dz-dialog-content, .modal-inner, .modal-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 @media (max-width: 960px) { input, select, textarea { font-size: 16px !important; } }
 </style>
+  <link rel="stylesheet" href="css/dark.css?v=20261215r" />
+  <script>try{if(localStorage.getItem("zongzu_theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body class="dazhou-body">
 
@@ -543,13 +547,14 @@ button, select, summary, label, a { touch-action: manipulation; }
 </div>
 
 <!-- 依賴的 tome 模組 -->
-<script src="js/constants.js?v=20261213g"></script>
-<script src="js/state.js?v=20261213g"></script>
-<script src="js/utils.js?v=20261213g"></script>
-<script src="js/relations.js?v=20261213g"></script>
-<script src="js/storage.js?v=20261213g"></script>
-<script src="js/time.js?v=20261213g"></script>
-<script src="js/family.js?v=20261213g"></script>
-<script src="js/dazhou.js?v=20261213g"></script>
+<script src="js/constants.js?v=20261215r"></script>
+<script src="js/state.js?v=20261215r"></script>
+<script src="js/utils.js?v=20261215r"></script>
+<script src="js/relations.js?v=20261215r"></script>
+<script src="js/storage.js?v=20261215r"></script>
+<script src="js/time.js?v=20261215r"></script>
+<script src="js/family.js?v=20261215r"></script>
+<script src="js/salary.js?v=20261215r"></script>
+<script src="js/dazhou.js?v=20261215r"></script>
 </body>
 </html>
