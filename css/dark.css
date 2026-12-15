@@ -1,0 +1,91 @@
+/* dark.css — 深色模式（夜讀）
+   各檔案寫死的顏色都改成 var(--c-色碼, 原色)；淺色模式沿用原色，
+   深色模式由下面這張表換成對應的深色（明暗反轉、保留色相）。
+   這張表由工具依原色自動換算，要微調某個顏色可直接改這裡。 */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --c-w: 14, 12, 10;   /* 原本的白色半透明蒙層，深色模式改成極淡的暗層 */
+  --c-1a1410: #e3dfdd;
+  --c-2a241d: #dcd9d6;
+  --c-2b1d12: #e2dbd5;
+  --c-2f4a6b: #6486b1;
+  --c-3d6b45: #b9c8bc;
+  --c-444444: #c9c9c9;
+  --c-4a3f33: #d0ccc7;
+  --c-4a4036: #cecbc7;
+  --c-5a4428: #a78355;
+  --c-5a4632: #cfc8c0;
+  --c-5b7a3a: #98b778;
+  --c-5e5244: #c6c2be;
+  --c-6a5940: #c7c1b9;
+  --c-6b1d3a: #bf4471;
+  --c-6b3014: #c56334;
+  --c-6b5530: #b09465;
+  --c-6b5636: #ad946e;
+  --c-6b5b48: #c4beb8;
+  --c-6e6455: #bebbb6;
+  --c-7e2614: #d1553c;
+  --c-8a2818: #d25e4b;
+  --c-8a7355: #bbb4ab;
+  --c-8a7656: #bbb4ab;
+  --c-8b2a1f: #cd6357;
+  --c-8b6a2a: #c7a769;
+  --c-8b7355: #bbb4aa;
+  --c-8f8270: #afaca6;
+  --c-a08544: #cbbb94;
+  --c-a08b63: #b3ada1;
+  --c-a3491e: #d78a65;
+  --c-a39074: #ada69d;
+  --c-a68d60: #b4ac9e;
+  --c-a8321e: #d87868;
+  --c-a8341e: #d87a68;
+  --c-a89670: #afa89b;
+  --c-b19770: #625a4e;
+  --c-b45309: #e8914f;
+  --c-b8860b: #e7bd56;
+  --c-b8a989: #565147;
+  --c-c0a978: #5d5545;
+  --c-c9b07e: #595140;
+  --c-c9b48a: #544d3e;
+  --c-c9b88a: #544e3e;
+  --c-cccccc: #343434;
+  --c-cfbea0: #494338;
+  --c-d4c5a3: #474235;
+  --c-d6ccbb: #3c3831;
+  --c-d8c9a8: #453f32;
+  --c-d9c9a8: #443e32;
+  --c-d9cdb8: #3d3830;
+  --c-dcebc9: #2d3424;
+  --c-e0d4b8: #3c382c;
+  --c-e2c98c: #4f4733;
+  --c-e3bdb5: #3e2e2b;
+  --c-e6dec4: #363327;
+  --c-e6e1d8: #2c2a25;
+  --c-e8dec8: #343026;
+  --c-eae2d4: #2e2a23;
+  --c-ebe1cf: #312c23;
+  --c-ede0c5: #363023;
+  --c-ede3cc: #322e22;
+  --c-f0d4c4: #362922;
+  --c-f0e4c8: #342e21;
+  --c-f0e8d2: #302b20;
+  --c-f2dcd7: #2d211e;
+  --c-f4ede0: #29241c;
+  --c-f4efe6: #26221b;
+  --c-f5ead0: #2f2a1e;
+  --c-f6efd9: #2c281c;
+  --c-f7f1e3: #282319;
+  --c-fbf6e8: #242117;
+  --c-fbf8f2: #201d15;
+  --c-fdf8ee: #211d15;
+  --c-fdf9ed: #221f16;
+  --c-fdfaf0: #211e15;
+  --c-fef3c7: #2f2c1e;
+  --c-fef9ed: #211e15;
+  --c-fffcf3: #1f1c14;
+  --c-fffdf8: #1d1a13;
+  --c-ffffff: #161616;
+}
+html[data-theme="dark"] body { background-image: none; }
+html[data-theme="dark"] img { filter: brightness(.9); }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { color: var(--k, #ece3d3); }

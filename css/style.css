@@ -8,17 +8,17 @@
 
 :root {
   /* 紙與墨 */
-  --paper:        #f4ede0;        /* 主紙色:暖米白 */
-  --paper-deep:   #ebe1cf;        /* 深一階,用於分區/側邊 */
-  --paper-edge:   #d9c9a8;        /* 紙緣/裝幀色 */
-  --ink:          #2b1d12;        /* 主墨色,深棕,不是純黑 */
-  --ink-soft:     #5a4632;        /* 次要文字 */
-  --ink-faint:    #8a7355;        /* 提示/次次要 */
-  --vermilion:    #a8341e;        /* 朱砂 — 標題/印章/關鍵動作 */
-  --vermilion-deep:#7e2614;       /* 朱砂深 — hover */
-  --gold:         #8b6a2a;        /* 古銅金,輔助強調 */
-  --line:         #c9b48a;        /* 主線條色 */
-  --line-soft:    #d9c9a8;        /* 弱線 */
+  --paper:        var(--c-f4ede0, #f4ede0);        /* 主紙色:暖米白 */
+  --paper-deep:   var(--c-ebe1cf, #ebe1cf);        /* 深一階,用於分區/側邊 */
+  --paper-edge:   var(--c-d9c9a8, #d9c9a8);        /* 紙緣/裝幀色 */
+  --ink:          var(--c-2b1d12, #2b1d12);        /* 主墨色,深棕,不是純黑 */
+  --ink-soft:     var(--c-5a4632, #5a4632);        /* 次要文字 */
+  --ink-faint:    var(--c-8a7355, #8a7355);        /* 提示/次次要 */
+  --vermilion:    var(--c-a8341e, #a8341e);        /* 朱砂 — 標題/印章/關鍵動作 */
+  --vermilion-deep:var(--c-7e2614, #7e2614);       /* 朱砂深 — hover */
+  --gold:         var(--c-8b6a2a, #8b6a2a);        /* 古銅金,輔助強調 */
+  --line:         var(--c-c9b48a, #c9b48a);        /* 主線條色 */
+  --line-soft:    var(--c-d9c9a8, #d9c9a8);        /* 弱線 */
 
   --radius-sm: 2px;               /* 古籍幾乎沒有大圓角 */
   --radius-md: 4px;
@@ -256,7 +256,7 @@ textarea {
   padding: 8px 10px;
   border: none;
   border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(var(--c-w, 255,255,255), 0.35);
   color: var(--ink);
   font-size: 0.95rem;
   font-family: inherit;
@@ -269,14 +269,14 @@ textarea {
   resize: vertical;
   min-height: 60px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(var(--c-w, 255,255,255), 0.4);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--vermilion);
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(var(--c-w, 255,255,255), 0.6);
   box-shadow: 0 1px 0 0 var(--vermilion);
 }
 
@@ -408,7 +408,7 @@ select {
   overflow: auto;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(var(--c-w, 255,255,255), 0.2);
   border-radius: 0;
 }
 
@@ -466,7 +466,7 @@ select {
 .pill {
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(var(--c-w, 255,255,255), 0.4);
   color: var(--ink);
   padding: 4px 10px;
   font-size: 0.82rem;
@@ -493,7 +493,7 @@ select {
       rgba(139, 106, 42, 0.08) 27px,
       rgba(139, 106, 42, 0.08) 28px
     ),
-    rgba(255, 255, 255, 0.35);
+    rgba(var(--c-w, 255,255,255), 0.35);
   padding: 10px 14px;
   font-size: 0.92rem;
   line-height: 1.85;
@@ -624,7 +624,7 @@ select {
   padding: 12px 14px;
   margin-bottom: 10px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(var(--c-w, 255,255,255), 0.3);
 }
 .item-block h3 {
   margin: 0 0 6px;
@@ -833,11 +833,11 @@ button, input, select, textarea {
 .pair-flag-chip {
   display: inline-block;
   padding: 2px 8px;
-  background: #ede0c5;
-  border: 1px solid #c9b07e;
+  background: var(--c-ede0c5, #ede0c5);
+  border: 1px solid var(--c-c9b07e, #c9b07e);
   border-radius: 10px;
   font-size: 0.78rem;
-  color: #4a3f33;
+  color: var(--c-4a3f33, #4a3f33);
   line-height: 1.4;
 }
 
@@ -944,7 +944,7 @@ button, input, select, textarea {
 .member-body {
   padding: 4px 14px 14px 24px;
   border-top: 1px dotted var(--line-soft);
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(var(--c-w, 255,255,255), 0.25);
 }
 .member-relations {
   display: grid;
@@ -1300,7 +1300,7 @@ button, input, select, textarea {
   margin-bottom: 0.3rem;
   background: rgba(255, 252, 246, 0.5);
   border: 1px solid var(--line, rgba(107,85,48,.25));
-  border-left: 3px solid var(--vermilion, #8b2a1f);
+  border-left: 3px solid var(--vermilion, var(--c-8b2a1f, #8b2a1f));
   font-size: 0.88rem;
   line-height: 1.55;
   display: flex;
@@ -1315,15 +1315,15 @@ button, input, select, textarea {
 }
 .appt-pos {
   font-weight: 600;
-  color: var(--vermilion, #8b2a1f);
+  color: var(--vermilion, var(--c-8b2a1f, #8b2a1f));
 }
 .appt-year {
   font-size: 0.78rem;
-  color: var(--muted, #6a5940);
+  color: var(--muted, var(--c-6a5940, #6a5940));
   letter-spacing: 0.05em;
 }
 .appt-note {
   font-style: italic;
-  color: var(--muted, #6a5940);
+  color: var(--muted, var(--c-6a5940, #6a5940));
   font-size: 0.82rem;
 }
