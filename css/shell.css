@@ -747,3 +747,16 @@ button.g-pn:hover { color: var(--r) !important; text-decoration-color: var(--r);
 .h-lvbtns button.g-sub { border-color: var(--ln); color: var(--k3); }
 .sh-lv { padding: 10px 16px 4px; border-top: 1px solid var(--ln); }
 .sh-lv .h-yrow { display: flex; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--ln); font-size: 14px; }
+
+/* 復原、確認框 */
+.shell .sh-undo { display: inline-flex !important; align-items: center; justify-content: center; flex: none; font-size: 17px; }
+.shell .sh-undo:disabled { opacity: .35; cursor: default; }
+.zz-ask { position: fixed; inset: 0; z-index: 400; background: rgba(20,16,12,.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.zz-ask-box { background: var(--soft); color: var(--k); border: 1px solid var(--k); max-width: 380px; width: 100%; padding: 20px 20px 16px; }
+.zz-ask-box h3 { margin: 0 0 10px; font-size: 18px; }
+.zz-ask-box p { margin: 0 0 18px; line-height: 1.75; white-space: pre-line; color: var(--k2); font-size: 15px; }
+.zz-ask-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.zz-ask-btns button { padding: 9px 16px; font-size: 15px; border: 1px solid var(--k); background: none; color: var(--k); }
+.zz-ask-btns .zz-yes { background: var(--k); color: var(--soft); }
+.zz-toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 10px); background: var(--k); color: var(--soft); padding: 10px 16px; font-size: 14px; z-index: 410; opacity: 0; transition: .25s; pointer-events: none; }
+.zz-toast.on { opacity: 1; transform: translate(-50%, 0); }
