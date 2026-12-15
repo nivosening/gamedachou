@@ -116,13 +116,23 @@
   window.zongzuAcademy = { schoolRule, catchUp, married, checkMarried };
 
   function leave(id) { const p = P(id); if (p.study) p.study.on = false; saveState(); render(); say(`${p.name}離開書院。`); }
+  const physOf = p => { try { return window.zongzuPhys ? window.zongzuPhys.of(p) : null; } catch (e) { return null; } };
+  // 延請武師：體能 +5 到 +9，每人每年一次（與文師分開算）
+  function coach(id) {
+    const p = P(id);
+    if (p.study.coachYear === Y()) return say(`${p.name}今年已請過武師。`);
+    p.study.coachYear = Y();
+    const g = 5 + Math.floor(Math.random() * 5), v = physOf(p);
+    if (v != null) p.phys = Math.min(100, v + g);
+    saveState(); render(); say(`延請武師教${p.name}騎射拳腳，體能 +${g}。`);
+  }
   function tutor(id) {
     const p = P(id);
     if (p.study.tutorYear === Y()) return say(`${p.name}今年已請過名師。`);
     p.study.tutorYear = Y();
     const g = 8 + Math.floor(Math.random() * 6);
     p.study.learn = Math.min(100, learning(p) + g);
-    saveState(); render(); say(`延請名師指點${p.name}，學識 +${g}。`);
+    saveState(); render(); say(`延請文師指點${p.name}，學識 +${g}。`);
   }
 
   // ---------- 過一年：學識增長與考試 ----------
@@ -177,17 +187,17 @@
       <div class="a-pick"><label>家族<select id="aFam">${fams.map(x => `<option value="${x.id}"${f && x.id === f.id ? " selected" : ""}>${esc(famLabel(x))}${cnt(x) ? `（在學 ${cnt(x)}）` : ""}</option>`).join("")}</select></label>
         <span class="a-scope"><button data-a-scope="fam" class="${scope === "fam" ? "on" : ""}">只看此家</button><button data-a-scope="all" class="${scope === "all" ? "on" : ""}">天下各家在學</button></span></div>
       <section class="a-sec"><h3>在學・${students.length} 人</h3>
-        ${students.map(p => `<div class="a-row"><button class="a-who" data-a-pick="${p.id}"><b>${esc(p.name)}</b><span>${age(p)}歲・${esc(famLabel(F(p.familyId)))}${p.degree ? "・" + esc(p.degree) : ""}・學識 ${learning(p)}</span></button>
-          <span class="a-bar"><i style="width:${learning(p)}%"></i></span><span class="a-num">${learning(p)}</span>
-          <span class="a-acts"><button data-a-tutor="${p.id}"${p.study.tutorYear === Y() ? " disabled" : ""}>${p.study.tutorYear === Y() ? "今年已請" : "延請名師"}</button><button data-a-leave="${p.id}">退學</button></span></div>`).join("") || `<p class="hint">目前沒有人在書院讀書。</p>`}
+        ${students.map(p => `<div class="a-row"><button class="a-who" data-a-pick="${p.id}"><b>${esc(p.name)}</b><span>${age(p)}歲・${esc(famLabel(F(p.familyId)))}${p.degree ? "・" + esc(p.degree) : ""}・學識 ${learning(p)}${physOf(p) != null ? "・體能 " + physOf(p) : ""}</span></button>
+          <span class="a-bars"><span class="a-bar" title="學識"><i style="width:${learning(p)}%"></i></span><span class="a-bar a-bar-ph" title="體能"><i style="width:${physOf(p) ?? 0}%"></i></span></span><span class="a-num">${learning(p)}<small>${physOf(p) ?? ""}</small></span>
+          <span class="a-acts"><button data-a-tutor="${p.id}"${p.study.tutorYear === Y() ? " disabled" : ""}>${p.study.tutorYear === Y() ? "文師已請" : "請文師・學識"}</button><button data-a-coach="${p.id}"${p.study.coachYear === Y() ? " disabled" : ""}>${p.study.coachYear === Y() ? "武師已請" : "請武師・體能"}</button><button data-a-leave="${p.id}">退學</button></span></div>`).join("") || `<p class="hint">目前沒有人在書院讀書。</p>`}
       </section>
       ${f ? `<section class="a-sec"><h3>${esc(famLabel(f))}可入學・${can.length} 人</h3>
-        ${can.map(p => `<div class="a-row"><button class="a-who" data-a-pick="${p.id}"><b>${esc(p.name)}</b><span>${age(p)}歲・${esc(p.gender || "")}${p.degree ? "・" + esc(p.degree) : ""}${learning(p) ? "・學識 " + learning(p) : ""}</span></button><span class="a-acts"><button class="pri" data-a-enroll="${p.id}">入學・財帛 −2</button></span></div>`).join("") || `<p class="hint">族中暫無適齡的人（6–20 歲）。</p>`}
+        ${can.map(p => `<div class="a-row"><button class="a-who" data-a-pick="${p.id}"><b>${esc(p.name)}</b><span>${age(p)}歲・${esc(p.gender || "")}${p.degree ? "・" + esc(p.degree) : ""}${learning(p) ? "・學識 " + learning(p) : ""}${physOf(p) != null ? "・體能 " + physOf(p) : ""}</span></button><span class="a-acts"><button class="pri" data-a-enroll="${p.id}">入學・財帛 −2</button></span></div>`).join("") || `<p class="hint">族中暫無適齡的人（6–20 歲）。</p>`}
       </section>` : ""}
       <section class="a-sec"><h3>功名榜・天下</h3>
         ${honors.map(p => `<div class="a-row"><button class="a-who" data-a-pick="${p.id}"><b>${esc(p.name)}</b><span>${esc(famLabel(F(p.familyId)))}・${p.degreeYear ? p.degreeYear + " 年" : ""}</span></button><span class="a-deg">${esc(p.degree)}</span></div>`).join("") || `<p class="hint">還沒有人考取功名。</p>`}
       </section>
-      <p class="hint">延請名師每人每年一次，學識立刻 +8 到 +13。超過二十四歲會自動離開書院。</p>`;
+      <p class="hint">延請名師分文師與武師，每人每年各一次：文師學識 +8 到 +13，武師體能 +5 到 +9。在書院的人體能每年也長得比較快（+3 到 +6）。兩條進度條上為學識、下為體能。超過二十四歲會自動離開書院。</p>`;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -201,6 +211,7 @@
       if (b.dataset.aEnroll) return enroll(Number(b.dataset.aEnroll));
       if (b.dataset.aLeave) return leave(Number(b.dataset.aLeave));
       if (b.dataset.aTutor) return tutor(Number(b.dataset.aTutor));
+      if (b.dataset.aCoach) return coach(Number(b.dataset.aCoach));
       if (b.dataset.aPick && window.zongzuSelect) return window.zongzuSelect(Number(b.dataset.aPick));
     });
     const adv = window.advanceYear;

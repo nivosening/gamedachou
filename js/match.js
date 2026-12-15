@@ -130,8 +130,10 @@ function pairKey(x, y) { return [x, y].sort((a,b) => a - b).join("__"); }
 
 // 節令緣分 → 議親加分（festival.js 有同一張表，兩邊要一起改）
 // 兩人在節日裡結下的緣分越深，議親時合適度越高；進展會寫進「本案進展紀錄」。
-const FEST_STAGE = { glimpse: ["一面之緣", 4], met: ["節日相識", 6], buried: ["心事深埋", 5], longing: ["舊情難忘", 6], denied: ["親事曾被拒", 3], caught: ["私會被撞破", 8], token: ["互贈信物", 10], tryst: ["私下相會", 12], betrothed: ["節日定情", 12] };
-function festThread(aId, bId) { const ts = (state.festival && state.festival.threads) || []; return ts.find(t => (t.a === aId && t.b === bId) || (t.a === bId && t.b === aId)) || null; }
+const FEST_STAGE = { glimpse: ["一面之緣", 4], met: ["節日相識", 6], buried: ["心事深埋", 5], longing: ["舊情難忘", 6], denied: ["親事曾被拒", 3], caught: ["私會被撞破", 8], token: ["互贈信物", 10], tryst: ["私下相會", 12], betrothed: ["節日定情", 12], rite: ["祭典同帳", 12] };
+function festThread(aId, bId) { const ts = (state.festival && state.festival.threads) || []; const t = ts.find(t => (t.a === aId && t.b === bId) || (t.a === bId && t.b === aId)) || null; if (t && t.stage === "tryst" && (t.hist || []).some(h => /春社|秋社|社神|穀場|桃花|學禮/.test(h[1] || ""))) t.stage = "rite"; return t; }
+// 緣分的分類：春社、秋社是「祭典緣分」，其餘是「節日緣分」
+function festKind(t) { return t && t.stage === "rite" ? "祭典緣分" : "節日緣分"; }
 function festBonus(t) { return t && FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][1] : 0; }
 function festChain(t) { return (t.hist || []).map(h => `${h[0]}年${h[1]}`).join(" → "); }
 function syncFestToPair(pd, aId, bId) {
@@ -139,7 +141,7 @@ function syncFestToPair(pd, aId, bId) {
   const want = festBonus(t), have = pd.festApplied || 0; if (want === have) return false;
   const d = want - have;
   pd.score = Math.max(0, Math.min(100, (pd.score || 0) + d)); pd.festApplied = want;
-  (pd.history = pd.history || []).push({ stage: "節令", eventId: "festival", eventTitle: FEST_STAGE[t.stage][0], choiceLabel: festChain(t), delta: d,
+  (pd.history = pd.history || []).push({ stage: "節令", eventId: "festival", eventTitle: t.stage === "rite" ? "祭典緣分：" + FEST_STAGE[t.stage][0] : FEST_STAGE[t.stage][0], choiceLabel: festChain(t), delta: d,
     consequence: d > 0 ? "兩人在節日裡結下的緣分，讓這門親事多了幾分把握。" : "節日裡生出的波折，讓這門親事添了變數。", year: state.gameYear });
   return true;
 }
@@ -1145,7 +1147,7 @@ function suggestMatchesFor(target) {
       // 節令緣分：排序時加分，並寫明緣由
       const ft = festThread(target.id, c.id);
       let festPts = 0;
-      if (ft && FEST_STAGE[ft.stage]) { festPts = Math.ceil(festBonus(ft) / 3); score += festPts; reasons.push(`節日緣分：${FEST_STAGE[ft.stage][0]}`); }
+      if (ft && FEST_STAGE[ft.stage]) { festPts = Math.ceil(festBonus(ft) / 3); score += festPts; reasons.push(`${festKind(ft)}：${FEST_STAGE[ft.stage][0]}`); }
 
       // 死者不行(理論上池子已過濾)
       if (c.deceased) { concerns.push("已逝"); score -= 99; }
@@ -1628,7 +1630,7 @@ function renderPairScoreBox(a, b) {
   const pd = getPairData(a.id, b.id);
   const ftc = festThread(a.id, b.id);
   if (!pd) {
-    box.innerHTML = `<div class="pair-score-empty">尚未開始議親推進，合適度暫未紀錄。${ftc && FEST_STAGE[ftc.stage] ? `<br>兩人有節日緣分（${festChain(ftc)}），開始議親時合適度 +${festBonus(ftc)}。` : ""}</div>`;
+    box.innerHTML = `<div class="pair-score-empty">尚未開始議親推進，合適度暫未紀錄。${ftc && FEST_STAGE[ftc.stage] ? `<br>兩人有${festKind(ftc)}（${festChain(ftc)}），開始議親時合適度 +${festBonus(ftc)}。` : ""}</div>`;
     return;
   }
   if (syncFestToPair(pd, a.id, b.id)) { try { saveState(); } catch (e) {} }
@@ -4600,7 +4602,7 @@ function willOf(p, q) {
   const why = []; let v = 50 + Math.round((Math.random() - .5) * 16);
   const lk = mxLooks(q); v += Math.round((lk - 55) / 2); if (lk >= 75) why.push(`聽說${q.name}${mxLooksWord(lk)}`); else if (lk < 40) why.push(`嫌${q.name}${mxLooksWord(lk)}`);
   const ap = mxAge(p), aq = mxAge(q); if (ap != null && aq != null) { const g = Math.abs(ap - aq); if (g > 10) { v -= 15; why.push(`嫌年紀差了${g}歲`); } else if (g > 5) v -= 6; }
-  const t = typeof festThread === "function" ? festThread(p.id, q.id) : null; if (t) { v += festBonus(t) * 2; why.push(`節日裡${FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][0] : "有過一面之緣"}`); }
+  const t = typeof festThread === "function" ? festThread(p.id, q.id) : null; if (t) { v += festBonus(t) * 2; why.push(t.stage === "rite" ? `社祭時同過帳` : `節日裡${FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][0] : "有過一面之緣"}`); }
   if ((q.degree || "") !== "") { v += 6; why.push(`${q.name}有${q.degree}功名`); }
   if (typeof mxFo === "function" && mxFo(p) !== mxFo(q)) { v -= 8; why.push(mxFo(q) ? `顧忌${q.name}是${mxFoLabel(q)}來的` : `怕自己是異族，對方家裡看不上`); }
   if (MX_ADULT()) {
@@ -4627,6 +4629,9 @@ function mxCtx(a, b) {
 const MATCH_CTX_EVENTS = [
   { id: "cx-fest", stages: ["提親", "議親"], when: cx => !!festThread(cx.a.id, cx.b.id),
     make: cx => { const t = festThread(cx.a.id, cx.b.id), what = FEST_STAGE[t.stage] ? FEST_STAGE[t.stage][0] : "舊緣";
+      if (t.stage === "rite") return { title: "祭典舊緣：社神牽的線", body: `媒人一開口，${cx.woman.name}就紅了臉。兩人在社祭時同過紗帳——${festChain(t) || what}。鄉里都說，社神選過的緣分，是老天早就牽好的線。`,
+        choices: [{ label: "請媒人把社祭的緣分說給兩家長輩聽", delta: 8, consequence: "長輩們聽了，有人笑說是社神作媒，有人咳了一聲轉開話題，但親事議得格外順利。" },
+          { label: "社祭是社祭，不提舊事", delta: 3, consequence: "兩家照規矩一步步議。兩個年輕人倒是心照不宣，每回見面都先紅了臉。" }] };
       return { title: `節令舊緣：${what}`, body: `媒人一開口，${cx.woman.name}就紅了臉。原來兩人早在節日裡見過——${festChain(t) || what}。這門親事，倒像是老天早就牽好了線。`,
         choices: [{ label: "順水推舟，請媒人把這段緣分說給兩家長輩聽", delta: 8, consequence: "長輩們聽了都笑，說這是天作之合，議起來格外順利。" },
           { label: "不提舊事，照規矩一步步議", delta: 3, consequence: "禮數周全，只是少了幾分人情味。兩個年輕人倒是心照不宣。" }] }; } },
@@ -4691,7 +4696,7 @@ function elderOf(p) { const L = state.persons.filter(x => !x.deceased && x !== p
 // 挑事件：情境事件優先（約七成），其次一般事件；最近幾案用過的事件先不出
 function pickStageEvent(stageKey, kind, usedIds, a, b) {
   const recent = state.matchRecent = state.matchRecent || [];
-  const cx = a && b ? mxCtx(a, b) : null;
+  const cx = a && b ? mxCtx(a, b) : null; if (cx) cx.stage = stageKey;
   const ctxDefs = cx ? MATCH_CTX_EVENTS.filter(d => d.stages.includes(stageKey) && (!d.adult || cx.adult) && !(usedIds || []).includes(d.id) && (() => { try { return d.when(cx); } catch (e) { return false; } })()) : [];
   // 優先：再嫁、帶子、婚前得子、有孕等標了 pri 的，其次 18禁與節令舊緣
   const top = ctxDefs.filter(d => d.pri), pri = top.length ? top : ctxDefs.filter(d => d.adult || d.id === "cx-fest"), soft = ctxDefs.filter(d => !pri.includes(d));
@@ -5050,4 +5055,64 @@ MATCH_CTX_EVENTS.push(
           { label: "吹熄燈，不說話", delta: 3, consequence: `黑暗裡兩人言語不通，倒也不需要言語。她的手很燙，呼吸裡有${I.wine}的甜味。`, effect: postWed }] }; } }
 );
 
+
+// ====================================================================
+// v14：曾為春社神女的女子議親
+// ====================================================================
+MATCH_CTX_EVENTS.push(
+  { id: "cx-phys-man", stages: ["提親", "議親"], when: cx => cx.man && cx.man.phys != null && (cx.man.phys >= 80 || cx.man.phys < 30),
+    make: cx => { const m = cx.man, strong = m.phys >= 80;
+      return strong ? { title: "好身板", body: `媒人誇起${m.name}，頭一句就是：「騎得了烈馬，拉得開硬弓，一年到頭連個噴嚏都不打。」${mxFamName(cx.woman)}的長輩聽了，臉上都有了笑意。`,
+          choices: [{ label: "長輩說：這樣的身子骨，子孫有福", delta: 5, consequence: `老人家最看重這個。${cx.woman.name}在屏風後頭聽著，偷偷抿了抿嘴。` }, { label: `${cx.woman.name}嫌他是個粗人`, delta: -2, consequence: `「身子再好，也得會說兩句人話。」${cx.woman.name}這話傳了出去，媒人好不尷尬。` }] }
+        : { title: "藥罐子", body: `打聽回來的消息說，${m.name}自小體弱，三天兩頭就要請大夫，一年裡倒有半年在喝藥。`,
+          choices: [{ label: "長輩擔心子嗣與壽數", delta: -5, consequence: `「這門親，怕是要誤了姑娘一輩子。」${mxFamName(cx.woman)}的老夫人搖了搖頭。` }, { label: `${cx.woman.name}說：我照顧得來`, delta: 3, consequence: `她說得輕描淡寫，長輩們面面相覷，倒也不好再說什麼。` }] }; } },
+  { id: "cx-phys-woman", stages: ["議親", "納妾前"], when: cx => cx.woman && cx.woman.phys != null && (cx.woman.phys >= 80 || cx.woman.phys < 30),
+    make: cx => { const w = cx.woman, strong = w.phys >= 80;
+      return strong ? { title: "身強體健的姑娘", body: `${w.name}自小跟著兄長騎馬，身子骨比尋常閨秀結實得多。${mxFamName(cx.man)}的老夫人說：「這樣的媳婦，生養不愁。」`,
+          choices: [{ label: "男方長輩很滿意", delta: 5, consequence: `老夫人當場就從腕上褪下一隻玉鐲。` }, { label: "有人嫌她不夠嬌柔", delta: -2, consequence: `背後有人嘀咕，說哪有姑娘家這樣舞刀弄馬的。` }] }
+        : { title: "弱柳扶風", body: `${w.name}身子單薄，走幾步路就要歇一歇，一到冬天便咳個不停。`,
+          choices: [{ label: "男方長輩擔心生養", delta: -5, consequence: `「娶進門來，怕是要拿藥當飯吃。」話說得難聽，媒人也只能陪笑。` }, { label: `${cx.man.name}偏偏憐惜她`, delta: 4, consequence: `「身子弱，就好好養著。」${cx.man.name}托人送去了一支老參。` }] }; } },
+  { id: "cx-godson", pri: true, adult: true, stages: ["提親", "議親", "納妾前"], when: cx => !!(cx.man && cx.man.godsonYear) && (mxAge(cx.man) ?? 0) >= 18,
+    make: cx => { const w = cx.woman, m = cx.man, hers = (m.godsonWomen || []).includes(w.id);
+      return { title: "秋社神子", body: hers ? `${m.name}是星曆 ${m.godsonYear} 年的秋社神子。那年秋社，${w.name}正是他遞過新穗的姑娘之一。如今兩家議親，媒人笑說：「這是社神早就牽好的線。」` : `${m.name}是星曆 ${m.godsonYear} 年的秋社神子。${mxFamName(w)}的長輩聽說了，意見分成了兩派。`,
+        choices: hers ? [{ label: "舊情重提", delta: 10, consequence: `${w.name}聽說是他，低下頭去，耳根紅了一片。` }, { label: "她說那只是社神的事", delta: 2, consequence: `「秋社是秋社，」${w.name}說，「過日子是過日子。」說完，她還是把庚帖收下了。` }]
+          : [{ label: "視為福氣", delta: 6, consequence: `老人家說，神子是社神親選的，嫁過去必定子孫滿堂。` }, { label: "女方長輩介意", delta: -4, consequence: `嘴上沒說什麼，可${mxFamName(w)}議到嫁妝時，忽然變得斤斤計較。` }, { label: `${w.name}說不在乎`, delta: 4, consequence: `「他選過誰，是從前的事。」${w.name}只說了這一句，長輩們便不再提了。` }] }; } },
+  { id: "cx-goddess", pri: true, adult: true, stages: ["提親", "議親", "納妾前"], when: cx => !!(cx.woman && cx.woman.goddessYear) && (mxAge(cx.woman) ?? 0) >= 18,
+    make: cx => { const w = cx.woman, m = cx.man, hers = (w.goddessMen || []).includes(m.id);
+      return { title: "春社神女", body: hers ? `${w.name}是星曆 ${w.goddessYear} 年的春社神女。那年春社，${m.name}就是被她選進紗帳的人之一。如今他上門提親，媒人笑說：「這是社神牽的線。」` : `${w.name}是星曆 ${w.goddessYear} 年的春社神女。${mxFamName(m)}的長輩聽說了，意見分成了兩派。`,
+        choices: hers ? [{ label: "舊情重提", delta: 10, consequence: `${w.name}聽說是他，拿著團扇的手頓了一下，扇面後頭的臉紅了。` }, { label: "她說那只是社神的事", delta: 2, consequence: `「春社是春社，」${w.name}淡淡地說，「議親是議親。」話是這麼說，她還是收下了聘書。` }]
+          : [{ label: "視為福氣", delta: 6, consequence: `老人家說，神女是社神親選的，娶進門能旺家。${mxFamName(m)}上下都歡喜。` }, { label: "長輩心裡介意", delta: -4, consequence: `嘴上沒說什麼，可議到聘禮時，男方家一下子變得斤斤計較。` }, { label: `${m.name}說不在乎`, delta: 4, consequence: `「她選過誰，是她的事。」${m.name}只說了這一句，長輩們便不再提了。` }] }; } }
+);
+
 window.zongzuOnExternalSave = function () { try { loadState(); renderAll(); } catch (e) { console.warn(e); } };
+
+// ====================================================================
+// v15：曾在春社、秋社帳中的人，洞房與入府的專屬劇情
+// ====================================================================
+function mxFestPast(p) {
+  if (!p) return null;
+  if (p.goddessYear) return { k: "神女", y: p.goddessYear };
+  if (p.godsonYear) return { k: "神子", y: p.godsonYear };
+  const by = state.persons.find(q => p.gender === "男" ? (q.goddessMen || []).includes(p.id) : (q.godsonWomen || []).includes(p.id));
+  return by ? { k: p.gender === "男" ? "神女帳" : "神子帳", y: by.goddessYear || by.godsonYear, by, lead: p.gender === "男" ? (by.goddessMen || [])[0] === p.id : (by.godsonWomen || [])[0] === p.id } : null;
+}
+MATCH_CTX_EVENTS.push(
+  { id: "cx-fest-wed", adult: true, pri: true, stages: ["成婚", "入府"], when: cx => (mxAge(cx.man) ?? 0) >= 18 && (mxAge(cx.woman) ?? 0) >= 18 && !!(mxFestPast(cx.man) || mxFestPast(cx.woman)),
+    make: cx => {
+      const m = cx.man, w = cx.woman, fm = mxFestPast(m), fw = mxFestPast(w), night = cx.stage === "入府" ? "入府那一夜" : "洞房花燭夜";
+      const same = (fw && fw.k === "神女" && (w.goddessMen || []).includes(m.id)) || (fm && fm.k === "神子" && (m.godsonWomen || []).includes(w.id));
+      if (same) return { title: "社神牽的線", body: `${night}，蓋頭一揭開，先開口的卻是${w.name}：「那年${fw && fw.k === "神女" ? "春社，你在社場上比的是什麼，還記得嗎？" : "秋社，你遞給我的那束新穗，我還留著。"}」紗帳裡的一夜，到底成了一輩子。`,
+        choices: [{ label: "把那一年的事一件件說給她聽", delta: 9, consequence: `說到帳外的香、說到鄉老講到一半停下來的那句話，她紅著臉捂住了他的嘴：「那時候帳外有人聽著，今夜沒有了。」那一夜，兩人把當年收著的、沒敢出聲的，全都補了回來。`, effect: postWed },
+          { label: "說那一夜太短，記不清了", delta: 4, consequence: `她瞪了他一眼：「那就重新記一遍。」這一回沒有鄉老，也沒有守香的人。`, effect: postWed }] };
+      if (fw && (fw.k === "神女" || fw.k === "神子帳")) {
+        const tag = fw.k === "神女" ? `星曆 ${fw.y} 年的春社神女` : fw.lead ? `星曆 ${fw.y} 年秋社的祭祀女` : `星曆 ${fw.y} 年秋社進過神子${fw.by.name}帳子的姑娘`;
+        return { title: fw.k === "神女" ? "神女出嫁" : "穀場上學過的", body: `${w.name}是${tag}。${night}，她沒有像尋常新婦那樣垂著頭等，而是抬眼看著${m.name}，像在${fw.k === "神女" ? "社場的台階上" : "穀場上"}看著人。`,
+          choices: [{ label: "由她來", delta: 8, consequence: fw.k === "神女" ? `她牽著他走到床邊，像當年在社廟後殿那樣，一層一層放下帳子：「那時候是古禮，今夜是我自己的意思。」她知道怎麼讓人慌，也知道怎麼讓人安心。${m.name}起先有點不是滋味，後來就什麼也想不起來了。` : `她說她只學過一回，可她記得很清楚：先要慢，手要暖，要讓對方先開口。她一步一步照著做，認真得像在穀場上比刺繡。做到一半，她自己先笑了出來，後來就笑不出來了。`, effect: postWed },
+            { label: `${m.name}問起社場上的事`, delta: 0, consequence: `她的笑淡了一些，說：「那是社神的事。」說完吹熄了燈。黑暗裡她還是溫柔的，只是這一夜，兩人之間像隔著一層紗帳。`, effect: postWed }] };
+      }
+      const tag = fm.k === "神子" ? `星曆 ${fm.y} 年的秋社神子` : fm.lead ? `星曆 ${fm.y} 年春社的祭祀者` : `星曆 ${fm.y} 年春社被神女${fm.by.name}選進紗帳的人`;
+      return { title: fm.k === "神子" ? "神子娶親" : "社廟後殿學過的", body: `${m.name}是${tag}。${night}，${w.name}緊張得手都在抖，他卻一點也不急，像那年在${fm.k === "神子" ? "穀場上" : "社廟後殿"}一樣，慢慢等著。`,
+        choices: [{ label: "讓他帶著她", delta: 8, consequence: `他先跟她說話，再牽她的手，再一點一點靠近，每一步都等她點了頭。她起先還僵著，後來便軟了，再後來，是她拉著他不肯放。天快亮時她小聲問：「那年${fm.k === "神子" ? "秋社" : "春社"}，也是這樣嗎？」他說：「不一樣。那是社神的事，今夜是我的。」`, effect: postWed },
+          { label: "她心裡有些酸", delta: 1, consequence: `她背過身去不理他。他從後面抱住她，什麼也不說，只是很慢很慢地吻她的後頸，吻到她自己轉了回來。`, effect: postWed }] };
+    } }
+);

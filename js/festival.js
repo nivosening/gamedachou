@@ -7,11 +7,13 @@
 (function () {
   const FEST = [
     { key: "lantern", day: 14, name: "元宵", date: "正月十五" },
+    { key: "chunshe", day: 31, name: "春社", date: "二月初二" },
     { key: "qingming", day: 54, name: "清明", date: "二月廿五" },
     { key: "shangsi", day: 62, name: "上巳", date: "三月初三" },
     { key: "duanwu", day: 124, name: "端午", date: "五月初五" },
     { key: "qixi", day: 186, name: "七夕", date: "七月初七" },
     { key: "moon", day: 224, name: "中秋", date: "八月十五" },
+    { key: "qiushe", day: 230, name: "秋社", date: "八月廿一" },
     { key: "chongyang", day: 248, name: "重陽", date: "九月初九" },
     { key: "laba", day: 337, name: "臘八", date: "臘月初八" },
     { key: "eve", day: 359, name: "除夕", date: "臘月三十" }
@@ -51,6 +53,8 @@
   function S() {
     if (!state.festival || typeof state.festival !== "object") state.festival = { played: {}, threads: [], log: [] };
     const s = state.festival; s.played = s.played || {}; s.threads = s.threads || []; s.log = s.log || [];
+    // 舊存檔：春社、秋社的緣分原本記成「私下相會」，改記為祭典緣分
+    s.threads.forEach(t => { if (t.stage === "tryst" && (t.hist || []).some(h => /春社|秋社|社神|穀場|桃花|學禮/.test(h[1] || ""))) t.stage = "rite"; });
     return s;
   }
   const played = (key, y) => (S().played[y ?? Y()] || []).includes(key);
@@ -76,6 +80,8 @@
     t.stage = stage; t.hist.push([Y(), note || stage]);
     return t;
   }
+  // 祭典的劇情留在緣分線上，神社「祭典緣分」點進去可以重看
+  function keepStory(a, b, title, lines) { const t = a && b && thread(a, b); if (!t) return; (t.story = t.story || []).push([Y(), title, (lines || []).filter(x => typeof x === "string" && x).slice(0, 12)]); t.story = t.story.slice(-8); }
   function favBump(w, d) { try { if (window.zongzuHarem) window.zongzuHarem.bumpFav(w, d); } catch (e) {} }
 
   // ---------- 選角工具 ----------
@@ -838,7 +844,434 @@
     };
   }
 
+  // =====================================================================
+  // 春社・神女祭（18禁開啟時）：每年春社選出神女與祭祀者，兩人行祭之後，
+  // 七日之內，男子各憑本事爭取，由神女親自挑選。全員年滿十八。
+  // =====================================================================
+  const GD_ADULT = () => !!(window.ZONGZU_ADULT && window.ZONGZU_ADULT.on());
+  const looks = p => { try { return G().looksOf ? G().looksOf(p) : 55; } catch (e) { return 55; } };
+  const presOf = p => { const f = F(p && p.familyId); try { return f && G().pres ? G().pres(f) : 30; } catch (e) { return 30; } };
+  const bumpFam = (p, k, d, L, why) => { const f = F(p && p.familyId); if (!f || !G().bump) return; G().bump(f, k, d); if (L) L.push(`${famLabel(f)}${k === "prestige" ? "家聲" : "財帛"} ${d > 0 ? "+" : "−"}${Math.abs(d)}${why ? "（" + why + "）" : ""}`); };
+  const pregNow = p => { const h = state.harem; return !!(h && h.preg && h.preg[p.id]); };
+  const momGoddess = p => { const mo = mother(p) || (p.parentIds || []).map(P).find(x => x && x.gender === "女"); return !!(mo && mo.goddessYear); };
+  // 依「容貌＋家聲」排序，越高越容易被抽中；神女所生的女兒優先
+  function weighted(L, score) {
+    const s = L.map(p => ({ p, w: Math.max(1, score(p)) ** 2 })), tot = s.reduce((a, x) => a + x.w, 0);
+    let r = Math.random() * tot; for (const x of s) { if ((r -= x.w) <= 0) return x.p; } return s.length ? s[s.length - 1].p : null;
+  }
+  const gdWomen = skip => living().filter(p => p.gender === "女" && free(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 28 && !banned(p) && !p.goddessYear && !pregNow(p) && !(skip || []).includes(p.id));
+  const gdMen = (w, skip) => living().filter(p => p.gender === "男" && free(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 35 && !banned(p) && !kin(p, w) && !(skip || []).includes(p.id));
+  const wScore = p => looks(p) + presOf(p) + physOf(p) / 2 + (momGoddess(p) ? 60 : 0) + (p.riteBorn ? 30 : 0);
+  const mScore = p => looks(p) + presOf(p) + physOf(p) / 2;
+  const physOf = p => { try { return window.zongzuPhys ? window.zongzuPhys.of(p) : 50; } catch (e) { return 50; } };
+  const learnOf = p => (p.study && p.study.learn) || 30;
+  // 比試項目：體能好的比武藝、學識好的比文墨；體能太差的武藝會失手
+  const PHY_FEAT = /騎射|角力|擊鞠|舞劍|跳舞|投壺|鬥草/;
+  function featFor(p, pool) {
+    const ph = physOf(p), body = pool.filter(f => PHY_FEAT.test(f[0])), mind = pool.filter(f => !PHY_FEAT.test(f[0]));
+    const f = (ph >= learnOf(p) ? body : mind)[Math.floor(Math.random() * (ph >= learnOf(p) ? body : mind).length)] || pick(pool);
+    if (PHY_FEAT.test(f[0]) && ph < 40) return [f[0], "使盡了力氣，卻沒能贏過旁人，引得一陣鬨笑"];
+    return f;
+  }
+  const FEATS = [["騎射", "三箭都正中靶心"], ["對詩", "當場和了她一首詩，滿座叫好"], ["鬥酒", "連飲九碗，面不改色"], ["角力", "一連摔倒了四個對手"], ["撫琴", "一曲彈罷，廟前鴉雀無聲"], ["擊鞠", "在社場上獨進三球"], ["舞劍", "劍光如雪，收勢時一片花瓣都沒碰落"], ["猜謎", "把鄉老出的十道謎全猜中了"]];
+  const NIGHT = [
+    w => `社廟後殿垂著七重紗帳。照古禮，帳外有鄉老與待嫁、待娶的年輕男女守著香，聽鄉老低聲講夫妻之道；帳裡的事，他們只看得見燭影。`,
+    w => `${w.name}今夜換了一身素紗，髮上只簪一枝桃花。她掀開紗帳，向他伸出手，那是她自己的選擇。`,
+    w => `鼓聲停了，帳外的人屏住了呼吸。燭影交疊，起先很慢，後來像春雷過後的雨，一陣急過一陣。`,
+    w => `${w.name}已經不像頭一夜那樣羞怯。她拉著他倒進錦褥裡，笑聲從紗帳裡漏出來，帳外學禮的少年們都紅了臉。`,
+    w => `這一夜的燭火燒得格外久。帳外的鄉老講到一半就停了，只說了一句：「剩下的，你們自己去學。」`,
+    w => `${w.name}今夜沒有戴神冠，只在鬢邊簪了白天那枝桃花。花瓣掉了一路，從帳門一直掉到錦褥上。`,
+    w => `帳外落起了春雨，雨聲蓋住了帳裡的聲音。守香的年輕人說，社神大概也害臊了。`
+  ];
+  // ---------- 祭典的人選限制、比試判定、依人物不同的帳中劇情 ----------
+  // 皇帝與后妃不得參與春社、秋社（主祭、祭祀者、比試者都不行）
+  const banned = p => !p || p === emperorP() || isConsort(p);
+  // 人物的身分類別：武（行伍）、貴（宗室王侯）、文（有功名或在朝為官）、醫、商、民
+  function roleOf(p) {
+    const t = `${p.occupation || ""}${p.role || ""}${p.name || ""}`;
+    try { if (window.zongzuPhys && window.zongzuPhys.military(p)) return "武"; } catch (e) {}
+    const f = F(p.familyId);
+    if (/王|世子|郡主|公主|縣主|翁主|宗室/.test(t) || (f && /宗室|皇族/.test(`${f.standing || ""}${f.origin || ""}`))) return "貴";
+    if (p.degree || /官|吏|學士|侍郎|尚書|御史|知府|知縣|主簿|翰林|大人|參政/.test(t)) return "文";
+    if (/醫|大夫|郎中/.test(t)) return "醫";
+    if (/商|掌櫃|東家/.test(t)) return "商";
+    return "民";
+  }
+  const ROLE_NAME = { 武: "行伍", 貴: "宗室", 文: "仕宦", 醫: "醫家", 商: "商家", 民: "" };
+  // 比試分數：比武藝看體能、比文墨看學識，容貌加一點台風，再加臨場運氣
+  const contestScore = (p, feat) => (PHY_FEAT.test(feat[0]) ? physOf(p) : learnOf(p)) + looks(p) / 4 + Math.random() * 25 - (/失手/.test(feat[1]) ? 40 : 0);
+  // 入帳的人：依身分開場（他／她的作風），依年紀寫過程，依兩人體能寫這一夜多長，容貌另有一句
+  const NM = { // 神女帳中的男子
+    武: [m => `${m.name}卸甲似的脫下外袍，肩背上還有操練留下的淤青。他把她抱起來的時候，像抱起一張弓那樣穩。`, m => `${m.name}是行伍出身，進帳時先單膝跪下，照軍中的規矩向神女行了禮。她笑著把他拉起來，說帳裡不是校場。`],
+    貴: [m => `${m.name}身上的錦袍繡著暗紋，連腰帶的玉扣都是內造的。可解到最後一顆扣子時，他的手和尋常少年一樣在發抖。`, m => `${m.name}從小被人伺候慣了，進了帳才發現，今夜得自己解衣。她看著他手忙腳亂，終於忍不住伸手幫了他。`],
+    文: [m => `${m.name}進帳前還在心裡默背一首詩，進了帳卻一個字也想不起來。她說不用念詩，他便改用指尖，在她背上一筆一畫地寫。`, m => `${m.name}斯斯文文，連解她的衣帶都先問一聲「可以嗎」。她被問得臉紅，乾脆自己牽著他的手放了上去。`],
+    醫: [m => `${m.name}是學醫的，指尖先按在她的腕上聽了聽脈，才笑著說：「跳得太快了。」她說：「那你還不快些。」`, m => `${m.name}隨身帶著一小瓶藥油，說是舒筋活血的。他替她揉肩，揉著揉著，帳裡就只剩下藥油的香氣和兩個人的呼吸。`],
+    商: [m => `${m.name}跑過南北，說得一口好聽的話，哄得她在帳裡笑個不停。笑聲停下來的時候，帳外的人就知道該紅臉了。`, m => `${m.name}進帳前，往她手裡塞了一枚南海的珠子，說是見面禮。她笑他把社祭當成了做買賣，他說：「這筆買賣，我認賠。」`],
+    民: [m => `${m.name}是個實在人，進帳後不知道手該往哪裡放，乾脆說了實話：「我沒做過。」她說：「我知道，所以才選你。」`, m => `${m.name}在社場上流了一身汗，進帳前特地去溪邊洗過，頭髮還濕著。她伸手替他擰乾髮梢的水，水珠落在她手腕上，他低頭吻掉了。`, m => `${m.name}話不多，只是一直看著她，看得她先不好意思了，伸手去遮他的眼睛。他就著她的手心，輕輕親了一下。`, m => `${m.name}一身好力氣，抱她的時候卻輕得像怕碰壞一枝桃花。`]
+  };
+  const NW = { // 神子帳中的女子
+    武: [w => `${w.name}是將門出身，腕上有挽弓磨出的繭。她進帳時沒有低頭，直直看著他，像在校場上打量對手。`, w => `${w.name}說，她在家裡跟兄長們摔角從來沒輸過。說完一把將他按倒，自己先笑了：「看，又贏了。」`],
+    貴: [w => `${w.name}出身宗室，進帳時身後還跟著兩個嬤嬤。她在帳門口把人遣走，自己卸了釵環，一件也沒讓他動手。`, w => `${w.name}的衣裳是宮樣的，繫法繁複。他解了半天，她在一旁看著，終於矜持不住，笑出了聲。`],
+    文: [w => `${w.name}是讀書人家的女兒，進帳時袖裡還藏著一頁詩稿。她說是寫給他的，念到第二句就念不下去了。`, w => `${w.name}讀過不少書，偏偏沒讀過帳裡的事。她小聲問他：「書上說的『雲雨』，到底是怎樣的？」他說：「我教妳。」`],
+    醫: [w => `${w.name}家裡世代行醫，她進帳後先替他把了脈，說他心跳得太快。他說：「那妳來治。」`, w => `${w.name}知道人身上每一處穴位。她的指尖從他的肩井按到背心，按得他渾身發軟，才笑著說：「這是醫家的本事。」`],
+    商: [w => `${w.name}是商家女，見過世面，進帳時一點也不怯，反倒先替他斟了一杯酒，說：「神子大人，今夜可別讓我虧了本。」`, w => `${w.name}帶來一匹自家鋪子裡最好的軟緞，鋪在稻草褥上。她說：「穀場上的草扎人，你別嫌我嬌氣。」`],
+    民: [w => `${w.name}不懂帳裡那些規矩，只知道把自己最好的一件衣裳穿來了，進帳時還緊張得把衣角攥出了褶子。`, w => `${w.name}在穀場上唱山歌唱得最響，進了帳卻一聲也不敢出，直到他先吻了她。`, w => `${w.name}一進帳就吹熄了燈，說：「不許看。」黑暗裡她的手卻比誰都大膽。`]
+  };
+  const AGE_LINES = {
+    初: (a, b) => [`兩人都年輕，起先手忙腳亂，碰了鼻子、撞了額頭，笑作一團。帳外的鄉老咳了一聲，他們才想起外頭還有人，羞得把臉埋進錦褥裡。`, `${a.name}的動作很生澀，${b.name}便一點一點地引著。帳外的鄉老正講到「要溫存」，帳裡的人好像真的聽進去了。`],
+    壯: (a, b) => [`${a.name}正當年，不急也不躁，懂得先讓${b.name}放鬆下來。燭影從一臂遠慢慢靠近，最後疊成了一個。`, `${a.name}和${b.name}都不是頭一回見這種場面的年紀，彼此都不裝。帳外的鄉老講到一半，聽見裡頭的笑聲，搖搖頭不講了。`],
+    長: (a, b) => [`${a.name}年紀比${b.name}大上不少，帳裡的事不必誰教。${a.gender === "女" ? "她" : "他"}知道什麼時候該慢、什麼時候該急，帳外的鄉老聽了半夜，嘆說這才叫言傳身教。`]
+  };
+  const STAMINA2 = {
+    hi: (a, b) => `兩個人都像有使不完的力氣。帳外守香的人換了兩班，帳裡的動靜還沒停；鄉老最後索性把香一插，說：「今年的春雨，怕是要下足了。」`,
+    one: (a, b, s) => `${s.name}一點也不累，另一個人卻早已軟成一團。${s.name}只好放慢了，抱著人一下一下地哄，哄到天亮。`,
+    lo: (a, b) => `兩人都不經累，一回下來就相擁著喘氣，誰也不肯先說累。最後是兩人一起笑出了聲，就這麼抱著睡著了。`,
+    mid: (a, b) => `燭火燃盡時，兩人剛剛好倦了。帳外的雞叫了頭遍，${a.name}枕著${b.name}的手臂，說這一夜像做了一場很長的夢。`
+  };
+  const STAMINA = {
+    hi: (a, b) => `兩人的體能都好，這一夜帳裡的燭火換了三回。天亮時鄉老掀開帳門，兩人才剛剛睡著。帳外守香的年輕人說，這一夜他們學到的，比鄉老講十年還多。`,
+    one: (a, b, s) => `${s.name}的體力好得驚人，另一個人到後來連手指都抬不起來，還被${s.name}笑著摟進懷裡，又纏了一回。`,
+    lo: (a, b) => `兩人都不是強健的身子，沒過多久就累了，相擁著躺在錦褥裡喘氣。倒是說了一整夜的話，說到天亮。`,
+    mid: (a, b) => `燭火燃到一半，帳裡的動靜才漸漸歇了。兩人並肩躺著，聽帳外的鄉老還在講夫妻之道，忍不住相視一笑。`
+  };
+  // 回傳 { lines, fx }：fx 是額外的判定結果（家聲、好感）
+  function festNight(lead, x) {
+    const pool = (x.gender === "男" ? NM : NW)[roleOf(x)] || (x.gender === "男" ? NM : NW).民;
+    const ax = age(x) ?? 25, ab = ax <= 21 ? "初" : ax <= 34 ? "壯" : "長";
+    const older = (age(lead) ?? 25) > ax + 8 ? lead : ax > (age(lead) ?? 25) + 8 ? x : null;
+    const lines = [pick(pool)(x)];
+    lines.push(older ? pick(AGE_LINES.長(older, older === lead ? x : lead)) : pick(AGE_LINES[ab](x, lead)));
+    const pa = physOf(lead), pb = physOf(x), fx = [];
+    const ST = Math.random() < .5 ? STAMINA : STAMINA2;
+    if (pa >= 70 && pb >= 70) { lines.push(ST.hi(lead, x)); bumpFam(x, "prestige", 1, fx, "帳中傳為美談"); }
+    else if (Math.max(pa, pb) >= 75 && Math.min(pa, pb) < 55) lines.push(ST.one(lead, x, pa >= pb ? lead : x));
+    else if (pa < 40 && pb < 40) lines.push(ST.lo(lead, x));
+    else lines.push(ST.mid(lead, x));
+    // 異族：主祭或入帳的人是異族，各有一句家鄉的作風
+    const fx2 = foG(x), fl2 = foG(lead);
+    if (fx2 && FO_RITE[fx2]) lines.push(FO_RITE[fx2].guest(x, lead));
+    else if (fl2 && FO_RITE[fl2] && Math.random() < .6) lines.push(FO_RITE[fl2].host(lead, x));
+    const lk = looks(x);
+    if (lk >= 85) { lines.push(`燭光下，${x.name}的容貌好看得讓${lead.name}一時忘了規矩。${lead.gender === "女" ? "她" : "他"}後來對人說，那一夜的燭火，是為${x.name}點的。`); favBump(lead.gender === "女" ? lead : x, 2); diary(lead, `${festName(lead)}那夜，對${x.name}念念不忘。`); }
+    else if (lk <= 40) lines.push(`旁人都不懂，${lead.name}為什麼偏偏選了相貌平平的${x.name}。帳裡的人知道，有些好處是燭光照不出來的。`);
+    return { lines, fx };
+  }
+  // 當日比試：算出分數，最高的是魁首
+  function markBest(L) { L.forEach(x => { x.sc = contestScore(x.p, x.feat); }); const top = L.reduce((b, x) => !b || x.sc > b.sc ? x : b, null); if (top && L.length > 1) top.best = true; return L; }
+  const suitorLine = x => `<p class="h-p"><b>${esc(x.p.name)}</b>（${esc(famOf(x.p))}・${age(x.p)}歲${ROLE_NAME[roleOf(x.p)] ? "・" + ROLE_NAME[roleOf(x.p)] : ""}・容貌 ${looks(x.p)}・體能 ${physOf(x.p)}${x.wed ? "・已婚" : ""}）——比${esc(x.feat[0])}，${esc(x.feat[1])}。${x.best ? "<b>今日魁首。</b>" : ""}</p>`;
+  const autoPick = L => L.map(x => looks(x.p) + physOf(x.p) / 2 + (x.best ? 25 : 0) + (x.wed ? -20 : 0) + Math.random() * 40).reduce((bi, v, k, a) => v > a[bi] ? k : bi, 0);
+  // ---------- 異族神女、神子：各族的作風 ----------
+  const foG = p => { const f = F(p && p.familyId), fo = f && f.foreign && f.foreign !== "無" ? f.foreign : ""; return !fo ? "" : /草原/.test(fo) ? "草原" : /西域/.test(fo) ? "西域" : /東海/.test(fo) ? "東海" : /南疆/.test(fo) ? "南疆" : "異族"; };
+  const FO_RITE = {
+    草原: { lead: p => `${p.name}是草原來的。${p.gender === "女" ? "她" : "他"}說，草原上選人不比繡花寫詩，要比騎馬、摔角、射箭。今年的社場上，多了一圈臨時圍起來的跑馬道。`,
+      rite: p => `${p.name}不肯在紗帳裡等，說草原上的人是在星空底下成親的。鄉老拗不過，只好把後殿的窗全打開了。夜風吹得燭火亂晃，像草原上的篝火。`,
+      host: (p, x) => `${p.name}像草原上的風一樣，不給人喘息的餘地。${x.name}後來說，那一夜像被一匹野馬帶著跑了一整夜。`,
+      guest: (x, p) => `${x.name}是草原來的，進帳時身上還帶著馬奶酒的味道。他（她）不懂大周的規矩，想要就伸手去拿，笑聲響得帳外都聽得見。`.replace("他（她）", x.gender === "女" ? "她" : "他"),
+      feats: [["賽馬", "繞著社場跑了三圈，第一個衝過終點"], ["摔角", "草原上的摔法，連摔三人"], ["射箭", "馬背上回身一箭，正中鵠心"]] },
+    西域: { lead: p => `${p.name}是西域來的，眉眼深、鼻樑挺。社廟前擺上了葡萄酒，鄉老說今年的社祭，倒像是在綠洲上過節。`,
+      rite: p => `${p.name}在祭禮前跳了一支胡旋，${p.gender === "女" ? "裙擺轉成一朵花" : "衣襬轉成一朵花"}。跳完了，${p.gender === "女" ? "她" : "他"}赤著腳走進紗帳，腳踝上的金鈴一路響。`,
+      host: (p, x) => `${p.name}教${x.name}喝葡萄酒，酒從唇邊流下來，便低頭去接。帳裡的金鈴響了一夜。`,
+      guest: (x, p) => `${x.name}是西域來的，腳踝上繫著金鈴。帳裡的燭影晃一下，金鈴就響一聲，帳外守香的人數到後來，數亂了。`,
+      feats: [["胡旋", "一口氣轉了七十圈，裙擺都沒落下"], ["鬥酒", "葡萄酒喝了一罈，臉都沒紅"], ["彈琵琶", "彈的是龜茲的曲子，滿場都跟著打拍子"]] },
+    東海: { lead: p => `${p.name}是東海來的，說話輕聲細語，行禮時腰彎得極低。可鄉老說，東海的人看著安靜，心裡比誰都有主意。`,
+      rite: p => `${p.name}照東海的規矩，把衣裳一層一層疊好放在帳邊，才轉過身來。人前那麼拘禮的人，帳裡卻連呼吸都是燙的。`,
+      host: (p, x) => `${p.name}在帳裡始終輕聲細語，連喘息都壓得很低。可${x.name}後來說，那是他（她）這輩子最難忘的一夜。`.replace("他（她）", x.gender === "女" ? "她" : "他"),
+      guest: (x, p) => `${x.name}是東海來的，進帳後先跪坐行了一禮。禮行完了，才抬起眼來，眼神一點也不拘禮。`,
+      feats: [["和歌", "吟了一首東海的短歌，聽得人心裡發酸"], ["採珠", "跳進社廟前的池子，摸上來一顆珠子"], ["插花", "一枝桃花插在瓦罐裡，竟插出了一整個春天"]] },
+    南疆: { lead: p => `${p.name}是南疆來的，身上的銀飾叮噹作響。照南疆的規矩，選人要對山歌，對不上的人連社場都進不了。`,
+      rite: p => `${p.name}進紗帳前，把銀飾一件一件卸在帳外，叮噹聲響了好一會兒。帳外的人說，數銀飾的聲音就知道她（他）卸到哪一件了。`.replace("她（他）", p.gender === "女" ? "她" : "他"),
+      host: (p, x) => `${p.name}唱了一句山歌，${x.name}接錯了。罰是要罰的，罰得很重，帳外的人聽了一夜的笑聲和別的聲音。`,
+      guest: (x, p) => `${x.name}是南疆來的，在帳裡還哼著家鄉的山歌，哼著哼著就斷了調子，再也接不上。`,
+      feats: [["對山歌", "一連對了十八句，句句押韻"], ["爬竹竿", "三兩下爬上了三丈高的竹竿"], ["鬥雞", "一隻蘆花雞連勝五場"]] },
+    異族: { lead: p => `${p.name}是異族人，說大周話還帶著口音。鄉老說，社神不問出身，只看緣分。`,
+      rite: p => `${p.name}照家鄉的禮，在帳前行了一套大周人看不懂的禮。禮行完了，紗帳才放下來。`,
+      host: (p, x) => `${p.name}在帳裡用家鄉話說了很多句話，${x.name}一句也聽不懂，卻句句都聽懂了。`,
+      guest: (x, p) => `${x.name}是異族人，帳裡說的是家鄉話。燭影裡沒有誰需要翻譯。`,
+      feats: [["家鄉的歌", "唱了一首家鄉的歌，沒人聽得懂，卻都聽紅了眼"]] }
+  };
+  // 社場每天的小插曲
+  const DAY_FX = [
+    () => `一早下了場小雨，比試改在社廟的長廊底下。圍觀的人擠得水洩不通。`,
+    () => `有兩家的年輕人為了排在誰前面上場，差點打起來，被鄉老一人敲了一拐杖。`,
+    () => `社場邊來了個賣糖人的，捏的是今年主祭的模樣，一個時辰就賣光了。`,
+    () => `幾個姑娘躲在樹後頭偷看，被人發現了，笑著一哄而散。`,
+    () => `鄉老說今天的日子好，社神會格外靈驗。`,
+    () => `昨夜入帳的人一早被同伴圍住了問東問西，紅著臉一句也不肯說。`,
+    () => ``
+  ];
+  const festName = p => p.gender === "女" ? "春社" : "秋社";
+  let gd = null;
+  function gdStart(fest) {
+    markPlayed(fest.key);
+    gd = { fest, skipW: [], skipM: [], day: 0, chosen: [], notes: [] };
+    gdPick();
+  }
+  function gdPick() {
+    // 神社撫養的社神子：成年那一年直接是神女；不只一位時，選數值（容貌＋家聲＋體能）最高的
+    const W = gdWomen(gd.skipW), raised = W.filter(p => p.shrineRaised && age(p) === 18).sort((a, b) => wScore(b) - wScore(a));
+    const w = raised[0] || (W.length ? weighted(W, wScore) : null); gd.raised = !!raised[0];
+    const M = w ? gdMen(w, gd.skipM) : []; const m = M.length ? weighted(M, mScore) : null;
+    if (!w || !m) return gdQuiet("今年各家適齡的未婚男女不夠，春社只祭了土地神，沒有選出神女。");
+    gd.w = w; gd.m = m;
+    box(`${gdHead()}<h3>春社・選神女</h3>
+      <div class="fe-cast"><span>${esc(w.name)}<i>${esc(famOf(w))}・${age(w)}歲・容貌 ${looks(w)}・體能 ${physOf(w)}${momGoddess(w) ? "・神女之女" : ""}${w.shrineRaised ? "・神社撫養" : ""}</i></span><span>${esc(m.name)}<i>${esc(famOf(m))}・${age(m)}歲・容貌 ${looks(m)}・體能 ${physOf(m)}・祭祀者</i></span></div>
+      <p class="h-p">${gd.raised ? `春社這天，社廟前擺滿了五穀與社酒。今年不必抽籤：在神社長大的社神子${esc(w.name)}今年滿十八，照規矩就是今年的神女。與她一同主祭的，是${esc(famOf(m))}的${esc(m.name)}。` : `春社這天，社廟前擺滿了五穀與社酒。鄉老捧著籤筒，依各家的門第、容貌與體魄，搖出了今年的神女——${esc(famOf(w))}的${esc(w.name)}；與她一同主祭的，是${esc(famOf(m))}的${esc(m.name)}。`}</p>
+      ${FO_RITE[foG(w)] ? `<p class="h-p">${esc(FO_RITE[foG(w)].lead(w))}</p>` : ""}
+      <p class="h-p">照古禮，神女與祭祀者行過祭禮之後，七日之內，天下的男子都可以來社廟前比試，由神女親自挑選入帳的人；只有天子與後宮不入社場，這是古禮。帳外有鄉老守著香，教年輕人夫妻之道。這是榮耀，可接與不接，由她自己決定。</p>
+      <div class="h-opts">
+        <button data-gd="accept">${esc(w.name)}接下神冠<span>${[F(w.familyId) ? `${esc(famOf(w))}家聲 +3` : "", F(m.familyId) ? `${esc(famOf(m))}家聲 +2` : ""].filter(Boolean).join("・") || "兩人同房行祭"}</span></button>
+        <button data-gd="declineW">${esc(w.name)}推辭了<span>改請下一位</span></button>
+        <button data-gd="declineM">${esc(m.name)}推辭了<span>改請下一位祭祀者</span></button>
+        <button data-gd="none">今年不設神女<span>春社照常祭土地神</span></button>
+      </div>`);
+  }
+  const gdHead = () => `<div class="h-k">星曆 ${Y()} 年・${gd.day ? `春社後　第 ${gd.day}／7 日` : `${gd.fest.date}・春社`}</div>`;
+  function gdQuiet(text) {
+    box(`${gdHead()}<h3>春社</h3><p class="h-p">${esc(text)}</p><div class="h-opts"><button data-h-close>回到後宮</button></div>`);
+    const s = S(); s.log.unshift([Y(), "chunshe", text.slice(0, 30)]); gd = null; try { saveState(); } catch (e) {}
+  }
+  const intimate = (w, man) => { try { return window.zongzuHarem.intimate(w, man, "春社") || {}; } catch (e) { return {}; } };
+  const passDay = () => { try { return window.zongzuHarem.passDay(); } catch (e) { return null; } };
+  function gdAct(code) {
+    if (!gd) return;
+    const w = gd.w, m = gd.m;
+    if (code === "declineW") { gd.skipW.push(w.id); diary(w, `星曆 ${Y()} 年春社被抽為神女，推辭了。`); return gdPick(); }
+    if (code === "declineM") { gd.skipM.push(m.id); return gdPick(); }
+    if (code === "none") return gdQuiet("今年春社沒有選神女，各村只祭了土地神，社酒喝了一整天。");
+    if (code === "accept") {
+      const L = []; bumpFam(w, "prestige", 3, L, "神女"); bumpFam(m, "prestige", 2, L, "祭祀者");
+      w.goddessYear = Y(); w.goddessMen = [m.id]; try { window.zongzuHarem.rec(w, `春社受封神女，與${m.name}主祭`); } catch (e) {} w.notes = ((w.notes || "") + `星曆 ${Y()} 年春社神女。`).trim();
+      diary(w, `星曆 ${Y()} 年春社，受封為神女。`); diary(m, `星曆 ${Y()} 年春社，與神女${w.name}主祭。`);
+      chron(`春社神女：${w.name}；祭祀者：${m.name}`, w, m);
+      gd.day = 0; gd.L0 = L;
+      return box(`${gdHead()}<h3>祭禮之夜</h3>
+        <p class="h-p">${esc(w.name)}戴上了桃枝編的神冠。祭過土地神，鄉老把兩人送進社廟後殿，紗帳一層層放了下來。</p>
+        <p class="h-p">${esc(FO_RITE[foG(w)] ? FO_RITE[foG(w)].rite(w) : NIGHT[0](w))}</p>
+        <div class="h-opts"><button data-gd="rite:0">依古禮行祭<span>兩人同房・受孕照常判定</span></button><button data-gd="rite:1">兩人先說了很久的話<span>同房・彼此情意更深</span></button></div>`);
+    }
+    if (code.startsWith("rite:")) {
+      const deep = code === "rite:1", r = intimate(w, m), L = gd.L0 || [];
+      try { setThread(m, w, "rite", "春社主祭同帳"); } catch (e) {}
+      try { favBump(w, deep ? 6 : 3); } catch (e) {}
+      gd.notes.push(`祭祀者${m.name}`);
+      const t = deep ? [`他們隔著燭火說了很久的話——說小時候的春社、說今年的雨水、說彼此其實早就見過。`, `後來，是${w.name}先伸手解開了他的衣帶。燭影搖了一夜，像兩株在春風裡糾纏的桃枝。`]
+        : [`祭詞念完，${m.name}執起她的手。紗帳裡的燭影慢慢疊在了一起，鼓聲在帳外一下一下地敲，像心跳。`, `天亮時，社廟的鐘響了。帳外守香的年輕人都說，今年的春雨一定來得早。`];
+      const nt = festNight(w, m), out = [...t, ...nt.lines.slice(2), r.hit ? "說書人知道：這一夜，她懷上了。" : "", ...L, ...nt.fx];
+      keepStory(m, w, "春社祭禮之夜", out);
+      return gdShow("祭禮之夜", out, "七日之會開始");
+    }
+    if (code === "next") return gdDay();
+    if (code === "auto") return gdAuto();
+    if (code.startsWith("pick:")) return gdChoose(Number(code.slice(5)));
+    if (code === "rest") { gd.notes.push(`第${gd.day}日歇息`); return gdShow(`第 ${gd.day} 日`, [`這一天，${w.name}誰也沒選。她在社廟後的溪邊坐了一下午，把腳泡在水裡。`], gd.day >= 7 ? "七日已滿" : "下一日"); }
+    if (code === "end") return gdEnd();
+  }
+  function gdShow(title, lines, nextLabel) {
+    try { saveState(); } catch (e) {}
+    box(`${gdHead()}<h3>${esc(title)}</h3><div class="h-res">${lines.filter(Boolean).map(t => `<p class="h-night">${esc(t)}</p>`).join("")}</div>
+      <div class="h-opts"><button data-gd="${gd.day >= 7 ? "end" : "next"}">${esc(nextLabel)}</button>${gd.day < 7 ? `<button data-gd="auto">剩下的日子由她隨心挑選<span>不再逐日詢問</span></button>` : ""}</div>`);
+  }
+  function suitors() {
+    const w = gd.w, used = new Set([...gd.chosen, gd.m && gd.m.id]);
+    const un = shuffle(living().filter(p => p.gender === "男" && free(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 45 && !banned(p) && !kin(p, w) && !used.has(p.id)));
+    const wed = shuffle(living().filter(p => p.gender === "男" && married(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 50 && !kin(p, w) && !used.has(p.id) && !banned(p)));
+    const L = un.slice(0, 3); if (wed.length && Math.random() < .35) L.splice(Math.min(2, L.length), 0, wed[0]);
+    const fo = FO_RITE[foG(w)], pool = fo && Math.random() < .6 ? fo.feats.concat(FEATS.slice(0, 2)) : FEATS;
+    return markBest(L.slice(0, 3).map(p => ({ p, feat: featFor(p, pool), wed: married(p) })));
+  }
+  function gdDay() {
+    passDay(); gd.day += 1;
+    if (gd.day > 7) return gdEnd();
+    gd.su = suitors();
+    if (!gd.su.length) { gd.notes.push(`第${gd.day}日無人`); return gdShow(`第 ${gd.day} 日`, ["這一天，社廟前冷冷清清，沒有人來比試。"], gd.day >= 7 ? "七日已滿" : "下一日"); }
+    const w = gd.w;
+    box(`${gdHead()}<h3>第 ${gd.day} 日・社場比試</h3>
+      <p class="h-p">天一亮，社廟前就聚滿了人。${esc(pick(DAY_FX)())}今日上場的有：</p>
+      ${gd.su.map(suitorLine).join("")}
+      <p class="h-p">${esc(w.name)}坐在社廟的台階上，手裡轉著一枝桃花。</p>
+      <div class="h-opts">${gd.su.map((x, i) => `<button data-gd="pick:${i}">她把桃花遞給${esc(x.p.name)}<span>${[x.best ? "魁首・家聲再 +1" : "", x.wed ? "已婚・他的妻子會不快" : "未婚"].filter(Boolean).join("・")}</span></button>`).join("")}<button data-gd="rest">今日誰也不選</button></div>`);
+  }
+  // 被選中的那一夜（回傳要顯示的文字）
+  function doChoose(i) {
+    const w = gd.w, x = gd.su[i]; if (!x) return null;
+    const man = x.p, L = [], r = intimate(w, man);
+    gd.chosen.push(man.id); (w.goddessMen = w.goddessMen || []).push(man.id);
+    bumpFam(man, "prestige", 1, L, "得神女青睞"); if (x.best) bumpFam(man, "prestige", 1, L, "比試奪魁");
+    if (x.wed) spouses(man).map(s => P(s.id)).filter(q => q && q.gender === "女").forEach(q => { favBump(q, -5); diary(q, `丈夫${man.name}去社廟爭神女，被選中了。`); L.push(`${q.name}好感 −5`); });
+    diary(w, `春社第${gd.day}日，選了${man.name}入帳。`); diary(man, `春社第${gd.day}日，被神女${w.name}選中。`);
+    try { setThread(man, w, "rite", `春社第${gd.day}日入神女帳`); } catch (e) {}
+    gd.notes.push(`第${gd.day}日・${man.name}`);
+    const nt = festNight(w, man), lines = [`比${x.feat[0]}，${x.feat[1]}。`, `${w.name}走下台階，把桃花插在了${man.name}的衣襟上。社場上一片起鬨聲。`, NIGHT[1 + (gd.day % (NIGHT.length - 1))](w), ...nt.lines, r.hit ? "說書人知道：這一夜，她懷上了。" : "", ...L, ...nt.fx];
+    keepStory(man, w, `春社第${gd.day}日・入神女帳`, lines);
+    return { man, lines: lines.slice(1) };
+  }
+  function gdChoose(i) {
+    const r = doChoose(i); if (!r) return gdAct("rest");
+    return gdShow(`第 ${gd.day} 日・${r.man.name}`, r.lines, gd.day >= 7 ? "七日已滿" : "下一日");
+  }
+  // 剩下的日子一次過完，由她隨心挑選
+  function gdAuto() {
+    const out = [];
+    while (gd.day < 7) {
+      passDay(); gd.day += 1; gd.su = suitors();
+      if (!gd.su.length || Math.random() < .12) { gd.notes.push(`第${gd.day}日歇息`); out.push(`第 ${gd.day} 日：她誰也沒選。`); continue; }
+      const i = autoPick(gd.su);
+      const r = doChoose(i); out.push(`第 ${gd.day} 日：${r.man.name}（比${gd.su[i].feat[0]}）。` + r.lines.filter(t => /懷上|好感|家聲/.test(t)).join("　"));
+    }
+    return gdShow("七日之會", out, "七日已滿");
+  }
+  function gdEnd() {
+    const w = gd.w, L = [];
+    const s = S(); s.log.unshift([Y(), "chunshe", `神女${w.name}・${gd.notes.join("、")}`]); s.log = s.log.slice(0, 80);
+    try { if (state.harem) state.harem.log.unshift([state.harem.year * 360 + state.harem.day, `春社・神女${w.name}`]); } catch (e) {}
+    const picked = gd.chosen.map(P).filter(Boolean);
+    box(`${gdHead()}<h3>春社過了</h3>
+      <div class="h-res"><p>今年的神女：${esc(w.name)}（${esc(famOf(w))}）</p><p>祭祀者：${esc(gd.m.name)}</p>${picked.length ? `<p>七日裡被她選中的：${picked.map(p => esc(p.name)).join("、")}</p>` : ""}</div>
+      <p class="hint">她與這些人之間的情意，會留在私情與議親裡；日後有人向她提親，議親室會有專屬劇情。她若生下女兒，那孩子日後也會優先被選為神女。</p>
+      <div class="h-opts"><button data-h-close>回到後宮</button></div>`);
+    gd = null;
+    try { saveState(); } catch (e) {}
+    try { window.zongzuHarem && window.zongzuHarem.render(); } catch (e) {}
+    try { window.zongzuRedraw && window.zongzuRedraw(); } catch (e) {}
+  }
+
+  // =====================================================================
+  // 秋社・神子祭（18禁開啟時）：每年秋社選出神子與祭祀女，兩人行祭之後，
+  // 七日之內，女子各憑本事爭取，由神子親自挑選。全員年滿十八。
+  // =====================================================================
+  const dadGodson = p => { const fa = father(p) || (p.parentIds || []).map(P).find(x => x && x.gender === "男"); return !!(fa && fa.godsonYear); };
+  const gsMen = skip => living().filter(p => p.gender === "男" && free(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 28 && !p.godsonYear && !banned(p) && !(skip || []).includes(p.id));
+  const gsWomen = (m, skip) => living().filter(p => p.gender === "女" && free(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 30 && !banned(p) && !pregNow(p) && !kin(p, m) && !(skip || []).includes(p.id));
+  const FEATS_F = [["刺繡", "繡出的並蒂蓮，連花瓣上的露水都看得見"], ["對詩", "接了他一句上聯，對得滿座叫好"], ["撫琴", "一曲彈罷，社場上鴉雀無聲"], ["跳舞", "長袖一甩，像一陣風捲過了穀場"], ["茶藝", "點的茶湯，咬盞三刻不散"], ["投壺", "十矢全中"], ["鬥草", "一根車前草，連鬥了七個人都沒斷"], ["唱山歌", "一開嗓，遠處田裡割稻的人都直起了腰"]];
+  const NIGHT_M = [
+    m => `社廟後殿的紗帳垂了七重。照古禮，帳外有鄉老與待嫁、待娶的年輕男女守著香，聽鄉老講夫妻之道；帳裡的事，他們只看得見燭影。`,
+    m => `她掀開紗帳走進來時，${m.name}正坐在燈下。她解下腰間的穗子放在他手心——那是她自己的選擇。`,
+    m => `穀場上的鼓聲停了。紗帳裡的燭影先是隔著一臂遠，後來越靠越近，像秋風吹低了一整片稻穗。`,
+    m => `她比他還大膽，把他推倒在新曬的稻草褥上，笑聲從帳子裡漏出來，帳外學禮的姑娘們都捂住了臉。`,
+    m => `這一夜帳裡的燭火燒了很久。帳外的鄉老講到一半，只搖搖頭說：「剩下的，你們自己去學。」`,
+    m => `秋夜涼了，帳裡卻熱得連燭火都蔫了。她把他的外袍蓋在兩個人身上，外袍底下的事，帳外的人只能猜。`,
+    m => `這一夜月亮很圓，照得紗帳透亮。帳外守香的姑娘們不敢抬頭，只盯著自己的鞋尖，臉一個比一個紅。`
+  ];
+  let gs = null;
+  function gsStart(fest) { markPlayed(fest.key); gs = { fest, skipM: [], skipW: [], day: 0, chosen: [], notes: [] }; gsPick(); }
+  const gsHead = () => `<div class="h-k">星曆 ${Y()} 年・${gs.day ? `秋社後　第 ${gs.day}／7 日` : `${gs.fest.date}・秋社`}</div>`;
+  function gsQuiet(text) {
+    box(`${gsHead()}<h3>秋社</h3><p class="h-p">${esc(text)}</p><div class="h-opts"><button data-h-close>回到後宮</button></div>`);
+    const s = S(); s.log.unshift([Y(), "qiushe", text.slice(0, 30)]); gs = null; try { saveState(); } catch (e) {}
+  }
+  function gsPick() {
+    const msc = p => looks(p) + presOf(p) + physOf(p) / 2 + (dadGodson(p) ? 60 : 0) + (p.riteBorn ? 30 : 0);
+    const M = gsMen(gs.skipM), raised = M.filter(p => p.shrineRaised && age(p) === 18).sort((a, b) => msc(b) - msc(a));
+    const m = raised[0] || (M.length ? weighted(M, msc) : null); gs.raised = !!raised[0];
+    const W = m ? gsWomen(m, gs.skipW) : [], w = W.length ? weighted(W, p => looks(p) + presOf(p) + physOf(p) / 2) : null;
+    if (!m || !w) return gsQuiet("今年各家適齡的未婚男女不夠，秋社只謝了土地神，沒有選出神子。");
+    gs.m = m; gs.w = w;
+    box(`${gsHead()}<h3>秋社・選神子</h3>
+      <div class="fe-cast"><span>${esc(m.name)}<i>${esc(famOf(m))}・${age(m)}歲・容貌 ${looks(m)}・體能 ${physOf(m)}${dadGodson(m) ? "・神子之子" : ""}${m.shrineRaised ? "・神社撫養" : ""}</i></span><span>${esc(w.name)}<i>${esc(famOf(w))}・${age(w)}歲・容貌 ${looks(w)}・體能 ${physOf(w)}・祭祀女</i></span></div>
+      <p class="h-p">${gs.raised ? `秋收過了，社廟前堆滿了新穀。今年不必抽籤：在神社長大的社神子${esc(m.name)}今年滿十八，照規矩就是今年的神子。與他一同主祭的，是${esc(famOf(w))}的${esc(w.name)}。` : `秋收過了，社廟前堆滿了新穀。鄉老依各家的門第、容貌與體魄搖出了今年的神子——${esc(famOf(m))}的${esc(m.name)}；與他一同主祭的，是${esc(famOf(w))}的${esc(w.name)}。`}</p>
+      ${FO_RITE[foG(m)] ? `<p class="h-p">${esc(FO_RITE[foG(m)].lead(m))}</p>` : ""}
+      <p class="h-p">照古禮，兩人行過祭禮之後，七日之內，天下的女子都可以來穀場上比試，由神子親自挑選入帳的人；只有天子與後宮不入社場，這是古禮。帳外有鄉老守著香，教年輕人夫妻之道。這是榮耀，接與不接，由他自己決定。</p>
+      <div class="h-opts">
+        <button data-gs="accept">${esc(m.name)}接下神冠<span>${[F(m.familyId) ? `${esc(famOf(m))}家聲 +3` : "", F(w.familyId) ? `${esc(famOf(w))}家聲 +2` : ""].filter(Boolean).join("・") || "兩人同房行祭"}</span></button>
+        <button data-gs="declineM">${esc(m.name)}推辭了<span>改請下一位</span></button>
+        <button data-gs="declineW">${esc(w.name)}推辭了<span>改請下一位祭祀女</span></button>
+        <button data-gs="none">今年不設神子<span>秋社照常謝土地神</span></button>
+      </div>`);
+  }
+  function gsShow(title, lines, nextLabel) {
+    try { saveState(); } catch (e) {}
+    box(`${gsHead()}<h3>${esc(title)}</h3><div class="h-res">${lines.filter(Boolean).map(t => `<p class="h-night">${esc(t)}</p>`).join("")}</div>
+      <div class="h-opts"><button data-gs="${gs.day >= 7 ? "end" : "next"}">${esc(nextLabel)}</button>${gs.day < 7 ? `<button data-gs="auto">剩下的日子由他隨心挑選<span>不再逐日詢問</span></button>` : ""}</div>`);
+  }
+  const gsIntimate = (w, man) => { try { return window.zongzuHarem.intimate(w, man, "秋社") || {}; } catch (e) { return {}; } };
+  function gsSuitors() {
+    const m = gs.m, used = new Set([...gs.chosen, gs.w && gs.w.id]);
+    const un = shuffle(living().filter(p => p.gender === "女" && free(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 40 && !banned(p) && !kin(p, m) && !used.has(p.id)));
+    const wed = shuffle(living().filter(p => p.gender === "女" && married(p) && (age(p) ?? 0) >= 18 && (age(p) ?? 99) <= 45 && !banned(p) && !kin(p, m) && !used.has(p.id)));
+    const L = un.slice(0, 3); if (wed.length && Math.random() < .35) L.splice(Math.min(2, L.length), 0, wed[0]);
+    const fo = FO_RITE[foG(m)], pool = fo && Math.random() < .6 ? fo.feats.concat(FEATS_F.slice(0, 2)) : FEATS_F;
+    return markBest(L.slice(0, 3).map(p => ({ p, feat: featFor(p, pool), wed: married(p) })));
+  }
+  function gsDo(i) {
+    const m = gs.m, x = gs.su[i]; if (!x) return null;
+    const w = x.p, L = [], r = gsIntimate(w, m);
+    gs.chosen.push(w.id); (m.godsonWomen = m.godsonWomen || []).push(w.id);
+    if (x.wed) { spouses(w).map(s => P(s.id)).filter(h => h && h.gender === "男").forEach(h => { bumpFam(h, "prestige", -1, L, "妻子入神子帳"); diary(h, `妻子${w.name}去秋社爭神子，被選中了。`); }); favBump(w, -3); L.push(`${w.name}對丈夫的好感 −3（心思飛遠了）`); }
+    else bumpFam(w, "prestige", 1, L, "得神子青睞");
+    if (x.best) bumpFam(w, "prestige", 1, L, "比試奪魁");
+    diary(w, `秋社第${gs.day}日，被神子${m.name}選中。`); diary(m, `秋社第${gs.day}日，選了${w.name}入帳。`);
+    try { setThread(m, w, "rite", `秋社第${gs.day}日入神子帳`); } catch (e) {}
+    gs.notes.push(`第${gs.day}日・${w.name}`);
+    const nt = festNight(m, w), lines = [`比${x.feat[0]}，${x.feat[1]}。`, `${m.name}從台上走下來，把一束新穗遞給了${w.name}。穀場上一片起鬨聲。`, NIGHT_M[1 + (gs.day % (NIGHT_M.length - 1))](m), ...nt.lines, r.hit ? `說書人知道：這一夜，${w.name}懷上了。` : "", ...L, ...nt.fx];
+    keepStory(m, w, `秋社第${gs.day}日・入神子帳`, lines);
+    return { w, lines: lines.slice(1) };
+  }
+  function gsAct(code) {
+    if (!gs) return;
+    const m = gs.m, w = gs.w;
+    if (code === "declineM") { gs.skipM.push(m.id); diary(m, `星曆 ${Y()} 年秋社被抽為神子，推辭了。`); return gsPick(); }
+    if (code === "declineW") { gs.skipW.push(w.id); return gsPick(); }
+    if (code === "none") return gsQuiet("今年秋社沒有選神子，各村只謝了土地神，新米酒喝了一整天。");
+    if (code === "accept") {
+      const L = []; bumpFam(m, "prestige", 3, L, "神子"); bumpFam(w, "prestige", 2, L, "祭祀女");
+      m.godsonYear = Y(); m.godsonWomen = [w.id]; try { window.zongzuHarem.rec(w, `秋社與神子${m.name}主祭`); } catch (e) {} m.notes = ((m.notes || "") + `星曆 ${Y()} 年秋社神子。`).trim();
+      diary(m, `星曆 ${Y()} 年秋社，受封為神子。`); diary(w, `星曆 ${Y()} 年秋社，與神子${m.name}主祭。`);
+      chron(`秋社神子：${m.name}；祭祀女：${w.name}`, m, w);
+      gs.day = 0; gs.L0 = L;
+      return box(`${gsHead()}<h3>祭禮之夜</h3>
+        <p class="h-p">${esc(m.name)}戴上了稻穗編的神冠。謝過土地神，鄉老把兩人送進社廟後殿，紗帳一層層放了下來。</p>
+        <p class="h-p">${esc(FO_RITE[foG(m)] ? FO_RITE[foG(m)].rite(m) : NIGHT_M[0](m))}</p>
+        <div class="h-opts"><button data-gs="rite:0">依古禮行祭<span>兩人同房・受孕照常判定</span></button><button data-gs="rite:1">兩人先說了很久的話<span>同房・彼此情意更深</span></button></div>`);
+    }
+    if (code.startsWith("rite:")) {
+      const deep = code === "rite:1", r = gsIntimate(w, m), L = gs.L0 || [];
+      try { setThread(m, w, "rite", "秋社主祭同帳"); } catch (e) {}
+      try { favBump(w, deep ? 6 : 3); } catch (e) {}
+      gs.notes.push(`祭祀女${w.name}`);
+      const t = deep ? [`他們隔著燭火說了很久的話——說今年的收成、說小時候在穀堆裡捉迷藏，說彼此其實早就見過。`, `後來，是${w.name}先吹熄了一盞燈。剩下的那盞，搖了一整夜。`]
+        : [`祭詞念完，${m.name}執起她的手。紗帳裡的燭影慢慢疊在了一起，帳外的鼓一下一下地敲，像秋夜裡的心跳。`, `天亮時，社廟的鐘響了。守香的年輕人都說，明年一定又是個豐年。`];
+      const nt = festNight(m, w), out = [...t, ...nt.lines.slice(2), r.hit ? `說書人知道：這一夜，${w.name}懷上了。` : "", ...L, ...nt.fx];
+      keepStory(m, w, "秋社祭禮之夜", out);
+      return gsShow("祭禮之夜", out, "七日之會開始");
+    }
+    if (code === "next") {
+      passDay(); gs.day += 1; gs.su = gsSuitors();
+      if (!gs.su.length) { gs.notes.push(`第${gs.day}日無人`); return gsShow(`第 ${gs.day} 日`, ["這一天，穀場上冷冷清清，沒有人來比試。"], gs.day >= 7 ? "七日已滿" : "下一日"); }
+      return box(`${gsHead()}<h3>第 ${gs.day} 日・穀場比試</h3>
+        <p class="h-p">天一亮，穀場上就圍滿了人。${esc(pick(DAY_FX)())}今日上場的姑娘有：</p>
+        ${gs.su.map(suitorLine).join("")}
+        <p class="h-p">${esc(m.name)}坐在穀堆上，手裡拿著一束新穗。</p>
+        <div class="h-opts">${gs.su.map((x, i) => `<button data-gs="pick:${i}">他把新穗遞給${esc(x.p.name)}<span>${[x.best ? "魁首・家聲再 +1" : "", x.wed ? "已婚・她夫家家聲會降" : "未婚"].filter(Boolean).join("・")}</span></button>`).join("")}<button data-gs="rest">今日誰也不選</button></div>`);
+    }
+    if (code.startsWith("pick:")) { const r = gsDo(Number(code.slice(5))); if (!r) return gsAct("rest"); return gsShow(`第 ${gs.day} 日・${r.w.name}`, r.lines, gs.day >= 7 ? "七日已滿" : "下一日"); }
+    if (code === "rest") { gs.notes.push(`第${gs.day}日歇息`); return gsShow(`第 ${gs.day} 日`, [`這一天，${m.name}誰也沒選。他在田埂上坐了一下午，看人收最後一批稻子。`], gs.day >= 7 ? "七日已滿" : "下一日"); }
+    if (code === "auto") {
+      const out = [];
+      while (gs.day < 7) {
+        passDay(); gs.day += 1; gs.su = gsSuitors();
+        if (!gs.su.length || Math.random() < .12) { gs.notes.push(`第${gs.day}日歇息`); out.push(`第 ${gs.day} 日：他誰也沒選。`); continue; }
+        const i = autoPick(gs.su);
+        const r = gsDo(i); out.push(`第 ${gs.day} 日：${r.w.name}（比${gs.su[i].feat[0]}）。` + r.lines.filter(t => /懷上|好感|家聲/.test(t)).join("　"));
+      }
+      return gsShow("七日之會", out, "七日已滿");
+    }
+    if (code === "end") {
+      const s = S(); s.log.unshift([Y(), "qiushe", `神子${m.name}・${gs.notes.join("、")}`]); s.log = s.log.slice(0, 80);
+      try { if (state.harem) state.harem.log.unshift([state.harem.year * 360 + state.harem.day, `秋社・神子${m.name}`]); } catch (e) {}
+      const picked = gs.chosen.map(P).filter(Boolean);
+      box(`${gsHead()}<h3>秋社過了</h3>
+        <div class="h-res"><p>今年的神子：${esc(m.name)}（${esc(famOf(m))}）</p><p>祭祀女：${esc(w.name)}</p>${picked.length ? `<p>七日裡被他選中的：${picked.map(p => esc(p.name)).join("、")}</p>` : ""}</div>
+        <p class="hint">他與這些人之間的情意，會留在私情與議親裡；日後他議親時，議親室有專屬劇情。他的兒子日後也會優先被選為神子。同房都記在太醫院，標為「秋社」。</p>
+        <div class="h-opts"><button data-h-close>回到後宮</button></div>`);
+      gs = null; try { saveState(); } catch (e) {}
+      try { window.zongzuHarem && window.zongzuHarem.render(); } catch (e) {}
+      try { window.zongzuRedraw && window.zongzuRedraw(); } catch (e) {}
+    }
+  }
+
   const SCRIPTS = {
+    chunshe: [],
+    qiushe: [],
     lantern: [[lanternLost, lanternReunion, lanternMeet], [lanternMeet, lanternChild]],
     qingming: [[qmGrave, qmAncestors], [qmRain, qmAncestors, qmGrave]],
     shangsi: [[ssThread, ssPoem], [ssWives, ssPoem]],
@@ -851,6 +1284,8 @@
   };
   const QUIET = {
     lantern: "這一年的燈市格外熱鬧，只是各家都閉門過節，沒有什麼故事。",
+    chunshe: "春社，各村祭了土地神，社酒喝了一整天，鼓聲響到天黑。",
+    qiushe: "秋社，各村謝了土地神，新米酒從早喝到晚。",
     qingming: "清明細雨，各家都去上了墳，無事。",
     shangsi: "上巳，溪邊的桃花開得正好，各家女眷祓禊而歸。",
     duanwu: "端午，家家門上插了艾草，江上的龍舟賽了一整天。",
@@ -862,7 +1297,7 @@
   };
 
   // ---------- 節令緣分 → 議親加分（match.js 有同一張表，兩邊要一起改） ----------
-  const FEST_STAGE = { glimpse: ["一面之緣", 4], met: ["節日相識", 6], buried: ["心事深埋", 5], longing: ["舊情難忘", 6], denied: ["親事曾被拒", 3], caught: ["私會被撞破", 8], token: ["互贈信物", 10], tryst: ["私下相會", 12], betrothed: ["節日定情", 12] };
+  const FEST_STAGE = { glimpse: ["一面之緣", 4], met: ["節日相識", 6], buried: ["心事深埋", 5], longing: ["舊情難忘", 6], denied: ["親事曾被拒", 3], caught: ["私會被撞破", 8], token: ["互贈信物", 10], tryst: ["私下相會", 12], betrothed: ["節日定情", 12], rite: ["祭典同帳", 12] };
   const pkey = (x, y) => [x, y].sort((a, b) => a - b).join("__");
   // 兩人若已在議親室開案，節日的進展立刻反映到合適度與「本案進展紀錄」
   function syncPairs() {
@@ -871,7 +1306,7 @@
       const pd = ps[pkey(t.a, t.b)], st = FEST_STAGE[t.stage]; if (!pd || !st) return;
       const d = st[1] - (pd.festApplied || 0); if (!d) return;
       pd.score = Math.max(0, Math.min(100, (pd.score || 0) + d)); pd.festApplied = st[1];
-      (pd.history = pd.history || []).push({ stage: "節令", eventId: "festival", eventTitle: st[0], choiceLabel: t.hist.map(h => `${h[0]}年${h[1]}`).join(" → "), delta: d,
+      (pd.history = pd.history || []).push({ stage: "節令", eventId: "festival", eventTitle: t.stage === "rite" ? "祭典緣分：" + st[0] : st[0], choiceLabel: t.hist.map(h => `${h[0]}年${h[1]}`).join(" → "), delta: d,
         consequence: d > 0 ? "兩人在節日裡結下的緣分，讓這門親事多了幾分把握。" : "節日裡生出的波折，讓這門親事添了變數。", year: Y() });
     });
   }
@@ -880,6 +1315,8 @@
   let run = null;
   function play(key) {
     const fest = FEST.find(f => f.key === key); if (!fest || played(key)) return;
+    if (key === "chunshe" && GD_ADULT()) return gdStart(fest);
+    if (key === "qiushe" && GD_ADULT()) return gsStart(fest);
     used.clear();
     const scenes = [];
     SCRIPTS[key].forEach(slot => { for (const fn of slot) { let sc = null; try { sc = fn(); } catch (e) { console.error(e); } if (sc) { scenes.push(sc); break; } } });
@@ -928,7 +1365,7 @@
   }
 
   // ---------- 節令志（看歷年節日與進行中的緣分） ----------
-  const STAGE = { met: "相識", glimpse: "一面之緣", token: "互贈信物", tryst: "私會", buried: "心事深埋", denied: "親事被拒", caught: "私會被撞破", betrothed: "已定親", longing: "舊情難忘", ended: "緣盡" };
+  const STAGE = { met: "相識", glimpse: "一面之緣", token: "互贈信物", tryst: "私會", buried: "心事深埋", denied: "親事被拒", caught: "私會被撞破", rite: "祭典同帳", betrothed: "已定親", longing: "舊情難忘", ended: "緣盡" };
   function journal() {
     const s = S(), name = k => (FEST.find(f => f.key === k) || {}).name || k;
     const ts = s.threads.filter(t => P(t.a) && P(t.b)).slice().reverse();
@@ -945,6 +1382,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("gameSheet").addEventListener("click", e => {
       const c = e.target.closest("[data-f-choice]"); if (c && run) return choose(Number(c.dataset.fChoice));
+      const g = e.target.closest("[data-gd]"); if (g && gd) return gdAct(g.dataset.gd);
+      const g2 = e.target.closest("[data-gs]"); if (g2 && gs) return gsAct(g2.dataset.gs);
       if (e.target.closest("[data-f-next]") && run) return next();
       const p = e.target.closest("[data-f-play]"); if (p) return play(p.dataset.fPlay);
       if (e.target.closest("[data-f-journal]")) return journal();

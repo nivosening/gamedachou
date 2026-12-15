@@ -195,7 +195,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  let editLooks = null, editLife = null, editLearn = null, editDeg = null;
+  let editLooks = null, editLife = null, editLearn = null, editDeg = null, editPhys = null;
   // ---------- 名帖上方快捷動作 ----------
   function renderQuick() {
     const box = document.getElementById("shQuick");
@@ -220,6 +220,9 @@
       tr.innerHTML = `<div class="tr-looks"><span>容貌</span>${editLooks === p.id
           ? `<div class="tr-edit"><input id="looksInput" type="number" min="0" max="100" value="${lk ?? 50}" inputmode="numeric"><button data-looks="save">存</button><button data-looks="cancel">取消</button></div>`
           : `<b>${lk ?? "—"}</b><small>${lk != null && G.looksWord ? esc(G.looksWord(lk)) : ""}　<button class="tr-btn" data-looks="edit">調整</button></small>`}</div>
+        <div class="tr-phys"><span>體能</span>${(() => { const PH = window.zongzuPhys; if (!PH) return "<b>—</b>"; const v = PH.of(p);
+          return editPhys === p.id ? `<div class="tr-edit"><input id="physInput" type="number" min="0" max="100" value="${v}" inputmode="numeric"><button data-phys="save">存</button><button data-phys="cancel">取消</button></div>`
+            : `<b>${v}</b><small>${esc(PH.word(v))}${PH.military(p) ? "・行伍" : ""}　<button class="tr-btn" data-phys="edit">調整</button></small>`; })()}</div>
         <div class="tr-learn"><span>學識</span>${editLearn === p.id
           ? `<div class="tr-edit"><input id="learnInput" type="number" min="0" max="100" placeholder="空白＝無" value="${lr ?? ""}" inputmode="numeric"><button data-learn="save">存</button><button data-learn="cancel">取消</button></div>`
           : `<b>${lr ?? "—"}</b><small>${p.study && p.study.on ? "在書院" + (p.study.permit ? "（特許）" : "") + "　" : ""}<button class="tr-btn" data-learn="edit">調整</button></small>`}</div>
@@ -478,6 +481,19 @@
       try { window.zongzuGame && window.zongzuGame.refresh && window.zongzuGame.refresh(); } catch (err) {}
     });
     document.getElementById("shTraits").addEventListener("click", e => {
+      const b = e.target.closest("[data-phys]"); if (!b) return;
+      e.preventDefault();
+      const p = P(state.selectedPersonId); if (!p) return;
+      if (b.dataset.phys === "edit") { editPhys = p.id; editLooks = null; editLearn = null; editDeg = null; editLife = null; renderQuick(); const i = document.getElementById("physInput"); if (i) { i.focus(); i.select(); } return; }
+      if (b.dataset.phys === "save") {
+        const v = Math.round(Number(document.getElementById("physInput").value));
+        if (Number.isNaN(v) || v < 0 || v > 100) return toast("請輸入 0 到 100 之間的數字。");
+        p.phys = v; saveState(); toast(`${p.name}的體能設為 ${v}（${window.zongzuPhys.word(v)}）。`);
+      }
+      editPhys = null; renderQuick();
+    });
+    document.getElementById("shTraits").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "physInput") { e.preventDefault(); document.querySelector('[data-phys="save"]').click(); } });
+    document.getElementById("shTraits").addEventListener("click", e => {
       const b = e.target.closest("[data-looks]"); if (!b) return;
       e.preventDefault();
       const p = P(state.selectedPersonId); if (!p) return;
@@ -519,7 +535,7 @@
     document.getElementById("shTraits").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lifeInput") { e.preventDefault(); document.querySelector('[data-life="save"]').click(); } });
     document.getElementById("shTraits").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "looksInput") { e.preventDefault(); document.querySelector('[data-looks="save"]').click(); } });
     // 輔佐官：常用指令做成可點的清單
-    const CMDS = [["查容貌 80", 1, "容貌 80 以上的人"], ["查容貌 ", 0, "例：85 女、70 到 89 慕容"], ["記事本", 1, "查看所有手記"], ["記事 ", 0, "姓名 內容：寫進此人的手記"], ["查記事", 1, "有手記的人"], ["本年大事", 1], ["近 5 年大事", 1], ["天下總覽", 1], ["查人 ", 0, "某人的完整資料"], ["查家族 ", 0, "家族成員"], ["查地 ", 0, "某區域或據點"], ["查年齡 15 到 20", 1], ["查可婚配 ", 0, "某人可以婚配的對象"], ["建議 ", 0, "給某人的婚配建議"], ["查盟友 ", 0, "某家族的盟友"], ["查壽命 ", 0, "某人預計卒年"], ["改人物死亡年份 ", 0, "姓名 年份"], ["改人物家族 ", 0, "姓名 家族"], ["加父母 ", 0, "子女 父母"], ["加子女 ", 0, "父母 子女"], ["結為連理 ", 0, "甲 乙（可加 妾／平妻）"]];
+    const CMDS = [["查容貌 80", 1, "容貌 80 以上的人"], ["查容貌 ", 0, "例：85 女、70 到 89 慕容"], ["查體能 75", 1, "體能 75 以上的人"], ["查體能 ", 0, "例：80 男、30 到 50、行伍"], ["分布圖", 1, "年齡、容貌、體能、學識、男女、功名"], ["分布 ", 0, "例：容貌 女、體能 行伍、年齡 慕容"], ["記事本", 1, "查看所有手記"], ["記事 ", 0, "姓名 內容：寫進此人的手記"], ["查記事", 1, "有手記的人"], ["本年大事", 1], ["近 5 年大事", 1], ["天下總覽", 1], ["查人 ", 0, "某人的完整資料"], ["查家族 ", 0, "家族成員"], ["查地 ", 0, "某區域或據點"], ["查年齡 15 到 20", 1], ["查可婚配 ", 0, "某人可以婚配的對象"], ["建議 ", 0, "給某人的婚配建議"], ["查盟友 ", 0, "某家族的盟友"], ["查壽命 ", 0, "某人預計卒年"], ["改人物死亡年份 ", 0, "姓名 年份"], ["改人物家族 ", 0, "姓名 家族"], ["加父母 ", 0, "子女 父母"], ["加子女 ", 0, "父母 子女"], ["結為連理 ", 0, "甲 乙（可加 妾／平妻）"]];
     const cmdBox = document.getElementById("advCmds");
     if (cmdBox) {
       cmdBox.innerHTML = `<div class="hint">點一下：完整指令直接執行；需要名字的會放進輸入框，補上名字再送出。</div>` + CMDS.map(c => `<button type="button" data-cmd="${esc(c[0])}" data-run="${c[1]}">${esc(c[0].trim())}${c[2] ? `<span>${esc(c[2])}</span>` : ""}</button>`).join("");
@@ -536,6 +552,8 @@
     Object.values(FRAMES).forEach(([fid]) => { const fr = document.getElementById(fid); fr.addEventListener("load", () => hideBackButtons(fr)); });
     window.addEventListener("message", e => {
       if (e.data && e.data.type === "zongzu-jump") { refreshFromStorage(); centerOn(e.data.id); }
+      // 議親室等子頁點人名：在原地打開名帖，不換頁
+      if (e.data && e.data.type === "zongzu-card") { try { refreshFromStorage(); } catch (err) {} selectFromTree(Number(e.data.id)); }
     });
 
     const fpv = document.getElementById("famPrev"), fnx = document.getElementById("famNext"), fpk = document.getElementById("famPick");

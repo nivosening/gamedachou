@@ -1095,8 +1095,11 @@
     const fi = pool.findIndex(x => x.t.month);
     if (fi >= 0) { const x = pool.splice(fi, 1)[0]; used.add(x.t.id); out.push({ id: x.t.id, cast: x.c, done: false, teaser: x.t.teaser(x.c.map(P)) }); }
     while (out.length < n && pool.length) {
-      const tot = pool.reduce((a, x) => a + x.t.w, 0); let r = Math.random() * tot, i = 0;
-      for (; i < pool.length; i++) { r -= pool[i].t.w; if (r <= 0) break; }
+      // 體能：劇中男子（或女子）體能好的，這段奇聞更容易被說到
+      const PT = (window.ZONGZU_ADULT && window.ZONGZU_ADULT.physTales) || {};
+      const wOf = x => { const g = PT[x.t.id]; if (!g || !window.zongzuPhys) return x.t.w; const who = (x.c || []).map(P).find(q => q && q.gender === (g === "M" ? "男" : "女")); if (!who) return x.t.w; const v = window.zongzuPhys.of(who); return x.t.w * (.4 + .6 * Math.pow(v / 50, 3)); };
+      const tot = pool.reduce((a, x) => a + wOf(x), 0); let r = Math.random() * tot, i = 0;
+      for (; i < pool.length; i++) { r -= wOf(pool[i]); if (r <= 0) break; }
       const x = pool.splice(Math.min(i, pool.length - 1), 1)[0];
       if (used.has(x.t.id)) continue; used.add(x.t.id);
       out.push({ id: x.t.id, cast: x.c, done: false, teaser: x.t.teaser(x.c.map(P)) });
@@ -1148,6 +1151,9 @@
     if (!run) return; const { i, t, sc } = run, c = sc.choices[k]; if (!c) return;
     let res = []; try { res = (c[2]() || []).filter(Boolean); } catch (e) { console.error(e); }
     const s = S(), o = s.offer[i]; o.done = true; s.seen.push(key(o.id, o.cast));
+    // 祭典相關的奇聞：劇情留在兩人的祭典緣分上，神社可以重看
+    try { const ids = (o.cast || []).filter(x => x != null), T = (state.festival && state.festival.threads) || [];
+      for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) { const th = T.find(q => q.stage === "rite" && ((q.a === ids[x] && q.b === ids[y]) || (q.a === ids[y] && q.b === ids[x]))); if (th && (th.hist || []).some(h => h[0] === Y())) { (th.story = th.story || []).push([Y(), `說書人・${t.title}`, [...(sc.body || []), ...res].filter(z => typeof z === "string" && z).slice(0, 12)]); th.story = th.story.slice(-8); } } } catch (e) {}
     // 這個選項有沒有下回
     let nextMon = null;
     const nx = NEXT.find(n => n[0] === o.id && c[0].startsWith(n[1]) && (!n[4] || n[4](res.join(""), c[0]))) || (() => { const a = (t.nx || []).find(n => c[0].startsWith(n[0])); return a ? [o.id, a[0], a[1], a[2] || (c => c)] : null; })();

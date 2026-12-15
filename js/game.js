@@ -106,8 +106,11 @@
   function presInfo(f) {
     const s = stats(f), base = s.prestige, ms = members(f).filter(p => !p.deceased), emp = emperor(), items = [];
     // 私生子：父母俱在冊、但兩人並無婚姻名分
-    const bastards = ms.filter(p => { const ps = (p.parentIds || []).map(P).filter(Boolean); const ds = ps.filter(x => x.gender === "男"), m = ps.find(x => x.gender === "女"); return ds.length && m && !ds.some(d => wed(d, m)); }); // 有一位父親與母親有婚姻名分（名義父），就不算私生
+    const bastards = ms.filter(p => !p.riteBorn).filter(p => { const ps = (p.parentIds || []).map(P).filter(Boolean); const ds = ps.filter(x => x.gender === "男"), m = ps.find(x => x.gender === "女"); return ds.length && m && !ds.some(d => wed(d, m)); }); // 有一位父親與母親有婚姻名分（名義父），就不算私生
     if (bastards.length) items.push({ label: "私生子女", detail: bastards.map(p => p.name).join("、"), n: bastards.length, d: -bastards.length });
+    // 社神子：春社、秋社所得的孩子，不算私生，反倒是福氣（至多 +3）
+    const rites = ms.filter(p => p.riteBorn);
+    if (rites.length) items.push({ label: "社神子", detail: rites.map(p => p.name).join("、"), n: rites.length, d: Math.min(3, rites.length) });
     // 妾室超過五名：每多一名 −1（皇帝除外）
     const concs = [];
     ms.filter(p => p.gender === "男" && !(emp && emp.id === p.id)).forEach(p => {
@@ -268,19 +271,37 @@
   // ---------- 定親（十二歲起）、成婚、退親 ----------
   // 定親只是兩家約定；雙方都滿十八歲後才能成婚。
   const canBetroth = p => !p.deceased && (age(p) ?? 0) >= 12 && !married(p) && !betrothed(p) && consortRank(p) === 99;
+  // 兩人過去的互動：節日／祭典緣分、私情、社祭同帳、議親室案卷
+  const FST = { glimpse: "一面之緣", met: "節日相識", buried: "心事深埋", longing: "舊情難忘", denied: "親事曾被拒", caught: "私會被撞破", token: "互贈信物", tryst: "私下相會", betrothed: "節日定情", rite: "祭典同帳" };
+  const FPT = { glimpse: 4, met: 6, buried: 5, longing: 6, denied: 3, caught: 8, token: 10, tryst: 12, betrothed: 12, rite: 12 };
+  function pastWith(p, o) {
+    const out = []; let pts = 0;
+    const t = ((state.festival && state.festival.threads) || []).find(t => (t.a === p.id && t.b === o.id) || (t.a === o.id && t.b === p.id));
+    if (t) { const rite = t.stage === "rite" || (t.hist || []).some(h => /春社|秋社|社神|穀場|桃花|學禮/.test(h[1] || "")); out.push(`${rite ? "祭典緣分" : "節日緣分"}：${FST[rite ? "rite" : t.stage] || t.stage}（${(t.hist || []).slice(-3).map(h => `${h[0]}年${h[1]}`).join(" → ")}）`); pts += FPT[rite ? "rite" : t.stage] || 0; }
+    const man = p.gender === "男" ? p : o, w = man === p ? o : p;
+    const lv = ((state.harem && state.harem.lv) || []).find(l => l.a === man.id && l.b === w.id);
+    if (lv) { out.push(`私情：私會 ${lv.n || 1} 回・情意 ${lv.fav ?? 50}${lv.end ? "（已斷）" : ""}`); pts += lv.end ? 0 : 10; }
+    if (!t && ((w.goddessMen || []).includes(man.id) || (man.godsonWomen || []).includes(w.id))) out.push((w.goddessMen || []).includes(man.id) ? `星曆 ${w.goddessYear} 年春社，${w.name}選過${man.name}入帳` : `星曆 ${man.godsonYear} 年秋社，${man.name}選過${w.name}入帳`);
+    const pg = state.harem && state.harem.preg && state.harem.preg[w.id]; if (pg && (pg.secret === man.id || pg.father === man.id)) out.push("她懷著他的孩子");
+    const pd = (state.pairScores || {})[[p.id, o.id].sort((x, y) => x - y).join("__")]; if (pd) out.push(`議親室已有案卷・合適度 ${pd.score ?? "?"}`);
+    return { out, pts };
+  }
   function betrothCands(p) {
     const minor = (age(p) ?? 0) < 18;
-    return state.persons.filter(o => o.gender && p.gender && o.gender !== p.gender && canBetroth(o) && o.familyId !== p.familyId && !kin(o, p)
-      && !(emperor() && o.id === emperor().id)
-      && Math.abs((age(o) ?? 0) - (age(p) ?? 0)) <= (minor || (age(o) ?? 0) < 18 ? 4 : 10))
-      .map(o => { const d = standIdx(F(o.familyId)) - standIdx(F(p.familyId)); return { o, fit: clamp(72 - Math.abs(d) * 14 - Math.abs((age(o) ?? 0) - (age(p) ?? 0)) * 2 + Math.round((looksOf(o) - 50) / 8), 5, 95) }; })
-      .sort((a, b) => b.fit - a.fit).slice(0, 12);
+    const ok = o => o.gender && p.gender && o.gender !== p.gender && canBetroth(o) && o.familyId !== p.familyId && !kin(o, p) && !(emperor() && o.id === emperor().id);
+    const fitOf = o => { const d = standIdx(F(o.familyId)) - standIdx(F(p.familyId)); return clamp(72 - Math.abs(d) * 14 - Math.abs((age(o) ?? 0) - (age(p) ?? 0)) * 2 + Math.round((looksOf(o) - 50) / 8), 5, 95); };
+    // 有過互動的人：不論年紀差距都列在最前面（未成年仍限四歲內）
+    const known = state.persons.filter(o => ok(o) && (!minor && (age(o) ?? 0) >= 18 || Math.abs((age(o) ?? 0) - (age(p) ?? 0)) <= 4)).map(o => ({ o, past: pastWith(p, o) })).filter(x => x.past.out.length)
+      .map(x => ({ o: x.o, past: x.past, fit: clamp(fitOf(x.o) + x.past.pts, 5, 99) })).sort((a, b) => b.fit - a.fit);
+    const rest = state.persons.filter(o => ok(o) && !known.some(k => k.o === o) && Math.abs((age(o) ?? 0) - (age(p) ?? 0)) <= (minor || (age(o) ?? 0) < 18 ? 4 : 10))
+      .map(o => ({ o, past: null, fit: fitOf(o) })).sort((a, b) => b.fit - a.fit).slice(0, 12);
+    return known.concat(rest);
   }
   function openBetroth(id) {
     const p = P(id), list = betrothCands(p);
     gameBox(`<div class="g-box-k">定親</div><h3>為${esc(p.name)}定親</h3>
-      <p class="hint">${age(p)}歲・${esc(famLabel(F(p.familyId)))}。定親後兩家結為姻親，雙方都滿十八歲才能擇吉成婚；未成年者只與年齡相近（相差四歲內）的人定親。</p>
-      <div class="g-list">${list.length ? list.map(x => `<button data-bet="${p.id}" data-with="${x.o.id}"><span class="g-l1"><b>${esc(x.o.name)}</b>　${age(x.o)}歲・${esc(famLabel(F(x.o.familyId)))}${F(x.o.familyId) && F(x.o.familyId).standing ? "・" + esc(F(x.o.familyId).standing) : ""}</span><span class="g-l2">${esc((x.o.notes || "").slice(0, 34))}</span><span class="g-l3">合適度 ${x.fit}</span></button>`).join("") : `<p class="hint">一時找不到適合的人家。</p>`}</div>`);
+      <p class="hint">${age(p)}歲・${esc(famLabel(F(p.familyId)))}。定親後兩家結為姻親，雙方都滿十八歲才能擇吉成婚；未成年者只與年齡相近（相差四歲內）的人定親。與${esc(p.name)}有過往來的人排在最前面，合適度已加上緣分。</p>
+      <div class="g-list">${list.length ? list.map(x => `<button data-bet="${p.id}" data-with="${x.o.id}"><span class="g-l1"><b>${esc(x.o.name)}</b>　${age(x.o)}歲・${esc(famLabel(F(x.o.familyId)))}${F(x.o.familyId) && F(x.o.familyId).standing ? "・" + esc(F(x.o.familyId).standing) : ""}</span>${x.past ? x.past.out.map(t => `<span class="g-l2 g-past">${esc(t)}</span>`).join("") : `<span class="g-l2">${esc((x.o.notes || "").slice(0, 34))}</span>`}<span class="g-l3">合適度 ${x.fit}</span></button>`).join("") : `<p class="hint">一時找不到適合的人家。</p>`}</div>`);
   }
   function doBetroth(aId, bId) {
     const a = P(aId), b = P(bId), fa = F(a.familyId), fb = F(b.familyId);
@@ -288,7 +309,8 @@
     const d = standIdx(fa) - standIdx(fb);
     bump(fa, "prestige", d > 0 ? 2 : 1); bump(fb, "prestige", d < 0 ? 2 : 1);
     recordChronicle({ year: Y(), kind: "event", eventKind: "marriage", decision: `定親：${a.name} × ${b.name}`, actors: { person1Id: a.id, person2Id: b.id } });
-    matchLog(a, b, "定親", "名帖・定親", `${a.name}與${b.name}定下親事，寫入族譜。`, "定親");
+    const past = pastWith(a, b).out;
+    matchLog(a, b, "定親", "名帖・定親", `${a.name}與${b.name}定下親事，寫入族譜。${past.length ? "兩人過去：" + past.join("；") + "。" : ""}`, "定親");
     saveState(); closeGame(); refresh(); toast(`${famLabel(fa)}與${famLabel(fb)}定下親事：${a.name}與${b.name}。`);
   }
   const fiance = p => { const r = (p.spouseRelations || []).find(r => !r.endYear && (r.type === "訂婚" || r.matchStage === "婚期籌備")); return r ? P(r.id) : null; };
@@ -612,17 +634,17 @@
         return ks.map(k => `<div class="g-grp"><div class="g-gk">${NAME[k] || k}</div>${H.filter(h => h.k === k).map(h => `<div class="g-hk"><p>${hookText(h)}</p><button data-hook="${h.act}" data-id="${h.id || ""}">${h.btn} ›</button></div>`).join("")}</div>`).join("");
       })() || `<p class="hint">今年暫無大事。到族譜點人物，可以為他娶妻、納妾，或送女入宮。</p>`}
     </section>
+    <section class="g-chron">
+      <h2 class="g-sh"><span>貳</span>天下大事記<em>${showAllChron ? "全部" : "最近十件"}・點人名可開名帖</em></h2>
+      ${(() => { try { return window.zongzuGossip ? window.zongzuGossip.html() : ""; } catch (e) { console.error(e); return ""; } })()}
+      ${chronHtml()}
+    </section>
     ${cur ? `<section class="g-home">
-      <h2 class="g-sh"><span>貳</span>你正在看的家族<em>聲勢第 ${rk} 名</em></h2>
+      <h2 class="g-sh"><span>參</span>你正在看的家族<em>聲勢第 ${rk} 名</em></h2>
       <div class="g-famhead"><h2>${esc(famLabel(cur))}</h2><button class="g-link" data-hook="fam" data-id="${cur.id}">看族譜</button></div>
       ${statsHtml(cur)}
       <div class="g-goals">${goals(cur).map(g => `<div class="g-goal${g.ok ? " ok" : ""}"><span>${esc(g.text)}</span><span class="hint">${esc(g.prog)}${g.ok ? "・年末結算" : ""}</span></div>`).join("") || `<p class="hint">目標都已達成。</p>`}</div>
     </section>` : ""}
-    <section class="g-chron">
-      <h2 class="g-sh"><span>參</span>天下大事記<em>${showAllChron ? "全部" : "最近十件"}・點人名可開名帖</em></h2>
-      ${(() => { try { return window.zongzuGossip ? window.zongzuGossip.html() : ""; } catch (e) { console.error(e); return ""; } })()}
-      ${chronHtml()}
-    </section>
     <section class="g-rank">
       <h2 class="g-sh"><span>肆</span>聲勢榜<em>${fams.length} 家</em></h2>
       ${(showAllRank ? fams : fams.slice(0, 8)).map((x, i) => { const d = last[x.f.id] != null ? x.pw - last[x.f.id] : 0;
@@ -652,14 +674,17 @@
     // 快速添子女：有配偶（含已故）、年滿十四
     if ((p.spouseRelations || []).some(r => r.type !== "訂婚" && r.matchStage !== "已離異" && r.matchStage !== "婚期籌備") && (age(p) ?? 0) >= 14) acts.push(`<button data-quick-child="${p.id}">快速添子女<span>自動取名，確定或修改即可</span></button>`);
     // 已婚女子都可以請太醫看可受孕日期（不必在後宮名單裡）
-    // 請太醫・同房：只給一夫一妻的人家；丈夫有兩位以上妻妾的，同房一律走「後宮」
-    const husOne = q => { const h = livingSpouses(q).map(r => P(r.id)).find(x => x && x.gender === "男"); return h && livingSpouses(h).length === 1 ? h : null; };
-    if (!p.deceased && p.gender === "女" && husOne(p) && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫・同房<span>看可受孕日期，安排夫妻同房</span></button>`);
-    // 多妻妾人家的女子：名帖上也能直接安排侍寢（男子那邊仍要到「後宮」翻牌子）
-    const husMany = q => { const h = livingSpouses(q).map(r => P(r.id)).find(x => x && x.gender === "男"); return h && livingSpouses(h).length > 1 ? h : null; };
-    if (!p.deceased && p.gender === "女" && husMany(p) && (age(p) ?? 0) >= 14 && (age(p) ?? 99) <= 50) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫・侍寢<span>看可受孕日期，安排${esc(husMany(p).name)}今夜過來</span></button>`);
-    // 男子：與妻妾同房（後宮名單以外的人家也能安排；在後宮的妃妾仍照後宮翻牌子）
-    if (!p.deceased && p.gender === "男" && (age(p) ?? 0) >= 18 && livingSpouses(p).length === 1) livingSpouses(p).map(r => P(r.id)).filter(w => w && w.gender === "女" && (age(w) ?? 0) >= 18 && (age(w) ?? 99) <= 50).forEach(w => acts.push(`<button data-g="doctor" data-id="${w.id}">請太醫・同房<span>與${esc(w.name)}，看她的宜孕日</span></button>`));
+    // 請太醫・同房：已婚女子都有（不限年紀上限），一妻與多妻妾的人家都一樣，從脈案裡安排同房（男子有多位妻妾時仍到「後宮」安排）
+    const husOf1 = q => livingSpouses(q).map(r => P(r.id)).find(x => x && x.gender === "男" && !x.deceased) || null;
+    if (!p.deceased && p.gender === "女" && husOf1(p) && (age(p) ?? 0) >= 14) {
+      const bs = window.zongzuHarem && window.zongzuHarem.bedStatus ? window.zongzuHarem.bedStatus(p.id) : null, word = bs && bs.emp ? "侍寢" : "同房";
+      acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫・${word}<span>看可受孕日期、脈案與請脈太醫</span></button>`);
+    }
+    // 未婚女子：也能請太醫看月信與宜孕日（不能從這裡同房）
+    if (!p.deceased && p.gender === "女" && !husOf1(p) && (age(p) ?? 0) >= 14) acts.push(`<button data-g="doctor" data-id="${p.id}">請太醫<span>看月信、宜孕日與脈案</span></button>`);
+    // 男子只有一位妻子：他的名帖上也有「請太醫・同房」
+    if (!p.deceased && p.gender === "男" && (age(p) ?? 0) >= 18 && livingSpouses(p).length === 1) livingSpouses(p).map(r => P(r.id)).filter(w => w && w.gender === "女" && !w.deceased && (age(w) ?? 0) >= 18).forEach(w => {
+      acts.push(`<button data-g="doctor" data-id="${w.id}">請太醫・同房<span>與${esc(w.name)}，看她的宜孕日</span></button>`); });
     const r = consortRank(p);
     if (!p.deceased && r < 99 && r > 0) acts.push(`<button data-g="pro" data-id="${p.id}">求晉位<span>現為${esc(haremPositions()[r].position)}</span></button>`);
     el.innerHTML = acts.length ? `<div class="g-qacts"><div class="hint">說書人落筆</div>${acts.join("")}</div>` : "";

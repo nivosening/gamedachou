@@ -63,6 +63,27 @@
     return true;
   }
 
+  // 查體能 80｜查體能 30 到 50｜可加 男／女、家族名、行伍
+  function queryPhys(text) {
+    const m = text.match(/^查體能\s*(\d+)?(?:\s*(?:到|~|-|～)\s*(\d+))?((?:\s+\S+)*)$/);
+    if (!m) return false;
+    const PH = window.zongzuPhys; if (!PH) { advisorSay("體能資料尚未就緒。"); return true; }
+    const lo = m[1] != null ? Number(m[1]) : 75, hi = m[2] != null ? Number(m[2]) : 100;
+    const extra = (m[3] || "").trim().split(/\s+/).filter(Boolean);
+    const gender = extra.find(x => x === "男" || x === "女"), mil = extra.includes("行伍");
+    const famKey = extra.find(x => x !== "男" && x !== "女" && x !== "行伍");
+    const a = Math.min(lo, hi), b = Math.max(lo, hi);
+    const list = state.persons.filter(p => !p.deceased && (!gender || p.gender === gender) && (!mil || PH.military(p)) && (!famKey || famLabel(p).includes(famKey)))
+      .map(p => ({ p, v: PH.of(p) })).filter(x => x.v >= a && x.v <= b).sort((x, y) => y.v - x.v);
+    const tag = `體能 ${a}${m[2] || b !== 100 ? "–" + b : " 以上"}${gender ? "的" + gender + "子" : ""}${mil ? "（行伍）" : ""}${famKey ? "（" + famKey + "）" : ""}`;
+    if (!list.length) { advisorSay(`${tag}：查無此人。`); return true; }
+    sayPeople(`${tag}共 ${list.length} 人，由高至低：`, list.slice(0, 40).map(x => x.p),
+      p => `體能 ${PH.of(p)}・${PH.word(PH.of(p))}${PH.military(p) ? "・行伍" : ""}・${p.gender || ""}・${ageOf(p) ?? "?"}歲・${famLabel(p)}`);
+    if (list.length > 40) advisorSay(`另有 ${list.length - 40} 人未列出，可縮小範圍或加上男／女、家族名。`);
+    try { saveState(); } catch (e) {}
+    return true;
+  }
+
   // 記事 姓名 內容
   function addNote(text) {
     const m = text.match(/^記事\s+(\S+)\s+([\s\S]+)$/);
@@ -132,9 +153,9 @@
   window.handleAdvisorCommand = function (cmd) {
     const text = (cmd || "").trim();
     if (text === "記事本") { userSay(text); advisorSay("已打開記事本。"); const i = document.getElementById("advisorCommand"); if (i) i.value = ""; openNotebook(); return; }
-    if (/^(查容貌|記事|查記事)/.test(text)) {
+    if (/^(查容貌|查體能|記事|查記事)/.test(text)) {
       userSay(text);
-      const ok = queryLooks(text) || listNotes(text) || addNote(text);
+      const ok = queryLooks(text) || queryPhys(text) || listNotes(text) || addNote(text);
       if (ok) { const i = document.getElementById("advisorCommand"); if (i) i.value = ""; return; }
     }
     return orig.apply(this, arguments);
@@ -169,4 +190,21 @@
     const log = document.getElementById("advisorLog");
     if (log) log.addEventListener("click", e => { const b = e.target.closest("[data-adv-pid]"); if (b && window.zongzuSelect) window.zongzuSelect(Number(b.dataset.advPid)); });
   });
+
+  // ---------- 18禁劇情開關（放在輔佐官最上面） ----------
+  function adultBar() {
+    const el = document.getElementById("advAdult"), A = window.ZONGZU_ADULT; if (!el || !A) return;
+    const on = A.on();
+    el.innerHTML = `<button type="button" class="adv-adult-btn${on ? " on" : ""}" data-adv-adult><b>18禁劇情・${on ? "開" : "關"}</b><span>${on ? "滿十八歲的人物同房、私情、說書人、春社秋社祭典會出現 18禁段落。按一下關閉。" : "打開後，同房、私情、說書人奇聞與春社、秋社祭典會出現 18禁段落（只限滿十八歲的人物）。"}</span></button>`;
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-adv-adult]")) return;
+    const A = window.ZONGZU_ADULT; if (!A || !A.toggle()) return;
+    adultBar();
+    try { window.zongzuHarem && window.zongzuHarem.render(); } catch (err) {}
+    try { window.zongzuShrine && window.zongzuShrine.render(); } catch (err) {}
+    try { advisorSay(A.on() ? "已打開 18禁劇情。" : "已關閉 18禁劇情。"); } catch (err) {}
+  });
+  document.addEventListener("zongzu:tab", e => { if (e.detail.tab === "world") adultBar(); });
+  window.addEventListener("load", adultBar);
 })();
