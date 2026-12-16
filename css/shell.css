@@ -791,3 +791,72 @@ button.g-pn:hover { color: var(--r) !important; text-decoration-color: var(--r);
 .adv-adult-btn b { font-size: 15px; color: var(--k); }
 .adv-adult-btn.on { border-left-color: var(--r); }
 .adv-adult-btn.on b { color: var(--r); }
+/* 神社月曆 */
+.sc-cal h3 { display: flex; align-items: baseline; gap: 10px; }
+.sc-cal h3 small { font-size: 12px; font-weight: 400; color: var(--k3); }
+.sc-nav { background: none; border: 1px solid var(--ln); width: 28px; height: 26px; font-size: 16px; line-height: 1; color: var(--k); cursor: pointer; }
+.sc-today { margin-left: auto; background: none; border: 0; font-size: 12px; color: var(--r); cursor: pointer; }
+.sc-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); border-top: 1px solid var(--ln); border-left: 1px solid var(--ln); margin-top: 8px; }
+.sc-d { border-right: 1px solid var(--ln); border-bottom: 1px solid var(--ln); min-height: 54px; padding: 4px 3px; font-size: 11px; color: var(--k2); display: flex; flex-direction: column; gap: 2px; }
+.sc-d b { font-weight: 400; font-size: 11px; color: var(--k3); }
+.sc-d span { font-size: 11px; line-height: 1.25; color: var(--k); font-weight: 700; }
+.sc-d.fest span { color: var(--k); }
+.sc-d.rite { background: var(--r); }
+.sc-d.rite b, .sc-d.rite span { color: var(--p); }
+.sc-d.seven { background: rgba(168, 50, 30, .08); }
+.sc-d .sc-7 { font-weight: 400; color: var(--r); font-size: 10px; }
+.sc-d.past { opacity: .5; }
+.sc-d.today { outline: 2px solid var(--k); outline-offset: -2px; opacity: 1; }
+.sc-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--k3); }
+.sc-li b { color: var(--k); margin-right: 4px; }
+.sc-li.rite b { color: var(--r); }
+.sc-li.done { opacity: .5; }
+@media (max-width: 520px) { .sc-d { min-height: 48px; padding: 3px 2px; } .sc-d span { font-size: 10px; } }
+.sc-cal { margin-top: 4px; } .sc-cal + .a-hero { margin-top: 26px; }
+/* 神社教習的進度條 */
+.s-bar-art i { background: #6b4f8a; }
+.s-bar-love i { background: var(--r); }
+/* 神社教習：選神官 */
+.s2-offs { border-top: 1px solid var(--ln); margin: 8px 0; }
+.s2-off { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--ln); }
+.s2-off > div { display: flex; flex-direction: column; font-size: 12px; color: var(--k3); }
+.s2-off > div b { font-size: 15px; color: var(--k); }
+.s2-off.on > div b { color: var(--r); }
+.s2-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.s2-btns button { background: none; border: 1px solid var(--ln); padding: 5px 9px; font-size: 12px; color: var(--k); cursor: pointer; }
+.s2-btns button.on { background: var(--r); border-color: var(--r); color: var(--p); }
+.s2-back { margin: -4px 0 6px; }
+/* 神官列表（不用 a-row 的格線，名字不會被擠成直排） */
+.s2-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ln); }
+.s2-who { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; min-width: 0; cursor: pointer; color: var(--k); }
+.s2-who b { font-size: 16px; white-space: nowrap; }
+.s2-who span { font-size: 12px; color: var(--k3); }
+.s2-st { font-size: 13px; color: var(--r); white-space: nowrap; flex-shrink: 0; }
+.s2-pair { border-top: 2px solid var(--k); margin-top: 12px; padding-top: 6px; }
+.s2-ph { font-size: 14px; margin-bottom: 4px; }
+.s2-ph select { max-width: 100%; font-size: 13px; padding: 4px; }
+.s2-off.off { opacity: .45; }
+.s2-btns em { font-size: 12px; color: var(--k3); font-style: normal; }
+.tr-rel { grid-column: 1 / -1; }
+.tr-rel small b { font-size: 13px; font-weight: 700; color: var(--k); margin-right: 2px; }
+.s2-ready { color: var(--r); font-weight: 700; }
+.tr-relx { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; white-space: nowrap; }
+.tr-btn.tr-off { opacity: .4; cursor: not-allowed; }
+.tr-relh { display: block; color: var(--k3); font-size: 11px; margin-top: 2px; }
+.s2-seek { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 10px; border-bottom: 1px solid var(--ln); }
+.s2-mut { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.s2-mut select { font-size: 13px; padding: 4px; max-width: 46%; }
+.fe-mates button.on { border-color: var(--r); color: var(--r); }
+/* 神社教習：選第二位學生（搜尋＋清單，上過課的在前） */
+.s2-find { margin-top: 8px; }
+.s2-q { width: 100%; padding: 10px 12px; border: 1px solid var(--ln); background: var(--soft); font: inherit; font-size: 15px; box-sizing: border-box; }
+.s2-qh { margin: 6px 0 4px; }
+.s2-cands { max-height: 300px; overflow-y: auto; border-top: 1px solid var(--ln); }
+.s2-cand { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--ln); padding: 10px 2px; text-align: left; cursor: pointer; font: inherit; color: var(--k); }
+.s2-cand b { font-size: 15px; font-weight: 500; }
+.s2-cand span { font-size: 12px; color: var(--k3); text-align: right; }
+.s2-cand.rec b { color: var(--r); }
+.s2-cand[hidden] { display: none; }
+.s2-recent { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.s2-recent button { background: none; border: 1px solid var(--ln); padding: 6px 10px; font-size: 13px; color: var(--k); cursor: pointer; }
+.s2-recent button:disabled { opacity: .45; }
