@@ -141,10 +141,12 @@
   // H 由 gossip.js 傳入。所有登場人物都限定滿十八歲。
   function tales(H) {
     const SH = a => pref(H.shuffle(a));
-    // 依體能加權的洗牌：體能越好越容易排在前面（體能 50 為一般）
-    const PHY = p => { try { return window.zongzuPhys ? window.zongzuPhys.of(p) : 50; } catch (e) { return 50; } };
+    // 依風月加權的洗牌：風月越高越容易排在前面（主動投懷送抱、討要小妾等劇情的主角）
+    const PHY = p => { try { return window.zongzuTalent ? Math.max(5, window.zongzuTalent.love(p)) * 50 / 45 : window.zongzuPhys ? window.zongzuPhys.of(p) : 50; } catch (e) { return 50; } };
+    const PHYS = p => { try { return window.zongzuPhys ? window.zongzuPhys.of(p) : 50; } catch (e) { return 50; } };
     const SHP = a => pref(a.map(p => ({ p, k: Math.pow(Math.random(), 1 / Math.max(.1, Math.pow(PHY(p) / 50, 4))) })).sort((x, y) => y.k - x.k).map(x => x.p));
     const A = p => H.age(p) ?? 0, adult = p => A(p) >= 18;
+    const HE = p => p && p.gender === "女" ? "她" : "他";
     const wivesP = (lo, hi) => SHP(H.living().filter(w => w.gender === "女" && H.married(w) && A(w) >= lo && A(w) <= hi && !H.isConsort(w) && H.hasFam(w)));
     const wives = (lo, hi) => SH(H.living().filter(w => w.gender === "女" && H.married(w) && A(w) >= lo && A(w) <= hi && !H.isConsort(w) && H.hasFam(w)));
     const husOf = w => { const r = H.spouseRels(w).find(r => { const h = H.P(r.id); return h && h.gender === "男" && adult(h); }); return r ? H.P(r.id) : null; };
@@ -755,8 +757,8 @@
           return null;
         },
         teaser: ([w, a, b]) => `今年春社，${a.name}和${b.name}為了那年神女${w.name}鬢邊的一枝桃花，在社場上打了起來。`,
-        play([w, a, b]) { const pa = PHY(a), pb = PHY(b), st = pa >= pb ? a : b, wk = st === a ? b : a; return {
-          body: [`今年春社，星曆 ${w.goddessYear} 年的神女${w.name}回社廟還願，鬢邊照舊簪了一枝桃花。社場上的年輕人一下子都不比試了，全圍了過來。`, `${H.famOf(a)}的${a.name}和${H.famOf(b)}的${b.name}當場就為那枝桃花摔起了角。${st.name}（體能 ${PHY(st)}）身強力壯，三兩下就把${wk.name}（體能 ${PHY(wk)}）摔在了地上。${wk.name}爬起來又撲上去，摔了三回，滿身是土，就是不肯認輸。${w.name}站在台階上，把桃花從鬢邊取了下來。`],
+        play([w, a, b]) { const pa = PHYS(a), pb = PHYS(b), st = pa >= pb ? a : b, wk = st === a ? b : a; return {
+          body: [`今年春社，星曆 ${w.goddessYear} 年的神女${w.name}回社廟還願，鬢邊照舊簪了一枝桃花。社場上的年輕人一下子都不比試了，全圍了過來。`, `${H.famOf(a)}的${a.name}和${H.famOf(b)}的${b.name}當場就為那枝桃花摔起了角。${st.name}（體能 ${PHYS(st)}）身強力壯，三兩下就把${wk.name}（體能 ${PHYS(wk)}）摔在了地上。${wk.name}爬起來又撲上去，摔了三回，滿身是土，就是不肯認輸。${w.name}站在台階上，把桃花從鬢邊取了下來。`],
           choices: [
             [`她把桃花給了贏的${st.name}`, "若逢宜孕日可能有孕；他的家聲 +1", () => { H.setThread(st, w, "rite", "爭桃花"); const r = sex(w, st); H.bump(H.F(st.familyId), "prestige", 1); H.diary(st, `在社場上摔贏了${wk.name}，得了神女${w.name}的桃花。`);
               return withF(r, [`${st.name}贏得乾脆，跟著她進社廟後殿也乾脆。後殿的紗帳還是當年那七重，看門的老廟祝說，那一夜的燭火換了三回——他用不著人教。`, `${wk.name}在社廟外頭蹲了一夜，第二天又來了。`, `${H.famOf(st)}家聲 +1。`]); }],
@@ -786,6 +788,66 @@
             ["皇上在角樓上找到了她", "好感 +7；若逢宜孕日可能有孕", () => { const r = sex(w, E); H.fav(w, 7); H.diary(w, `春社那夜，皇上在角樓上陪她聽社鼓。`); H.chron(`春社夜，${w.name}於角樓承寵`, E, w);
               return withF(r, [`皇上上來時，她正把臉貼在欄杆上。他問她看什麼，她說看別人家的春社。`, `皇上沉默了一會兒，叫人取來一枝桃花，插在她鬢邊，說：「社場朕去不得，妳也去不得。那就在這裡。」角樓上沒有紗帳，只有風和遠處的鼓聲。她把桃花從鬢邊取下來，放在他手心，像社場上的神女那樣，然後吻了他。`, `那一夜城外的社鼓響到三更，角樓上的人也是。`]); }],
             ["她被嬤嬤勸了回去", "好感 −1", () => { H.fav(w, -1); return [`嬤嬤上來勸，說后妃登高望外頭的社場，於禮不合。${w.name}沒說話，下了角樓。`, `那一夜她宮裡的燈很早就熄了，只是窗沒有關，社鼓聲一直飄到天亮。`]; }]
+          ] }; } },
+      // ===== 神官奇聞 =====
+      { id: "x_off_wife", w: 2, title: "求神官指點", adult: "坊間風月",
+        find() {
+          const T = window.zongzuTalent; if (!T) return null;
+          const offs = T.officials().map(o => o.p).filter(p => p.gender === "男" && !p.deceased);
+          const hv = state.harem || {}, fav = w => (hv.fav || {})[w.id] ?? 50, lv = hv.lv || [];
+          for (const w of SHP(H.living().filter(w => w.gender === "女" && H.married(w) && A(w) >= 18 && A(w) <= 45 && !H.isConsort(w) && H.hasFam(w)))) {
+            const h = husOf(w); if (!h) continue;
+            const cold = fav(w) < 35, cheat = lv.some(l => l.a === h.id && l.b !== w.id && !l.end);
+            if (!cold && !cheat) continue;
+            const o = SHP(offs.filter(o => !H.kin(o, w) && o !== h))[0]; if (o) return [w.id, o.id, h.id];
+          }
+          return null;
+        },
+        teaser: ([w, o]) => `${w.name}最近常往社廟跑，說是去跟神官${o.name}學才藝。`,
+        play([w, o, h]) { const hv = state.harem || {}, cheat = h && (hv.lv || []).some(l => l.a === h.id && l.b !== w.id && !l.end); return {
+          body: [cheat ? `${w.name}知道丈夫${h ? h.name : ""}在外頭有人。她沒有鬧，只是開始往社廟跑。` : `${w.name}嫁過去以後，丈夫${h ? h.name : ""}待她淡淡的，一個月也不來她房裡幾回。`, `她說要跟神官${o.name}學${o.shrineBio && window.zongzuShrine2 ? window.zongzuShrine2.bio(o).spec.name : "才藝"}。社廟偏殿的門，每回都關得嚴嚴的。`],
+          choices: [
+            ["那一日，她沒有回家", "可能有孕（孩子是社神子）；她的風月 +4", () => { const r = sexT(w, o); if (window.zongzuTalent) w.love = window.zongzuTalent.clamp(window.zongzuTalent.love(w) + 4); H.diary(w, `在社廟偏殿留宿，與神官${o.name}。`); H.diary(o, `留了${w.name}在偏殿。`);
+              const st = window.zongzuShrine2 ? window.zongzuShrine2.bio(o).style : null;
+              return withF(r, [`那天課上到很晚。${o.name}說：「妳要學的，不是才藝。」${w.name}沒有否認。`, ...(st ? st.bed(o, w) : [`偏殿的燈熄了，直到天亮才又點起來。`]), `她回家時，丈夫什麼也沒問。她倒覺得，自己好像比從前好看了些。`]); }],
+            ["只在偏殿學到天黑", "她的風月 +2、藝能 +2", () => { const T = window.zongzuTalent; if (T) { w.love = T.clamp(T.love(w) + 2); w.arts = T.clamp(T.arts(w) + 2); } return [`${o.name}教得很耐心，教的是怎麼讓人回頭。${w.name}學得很認真。`, `回家那天晚上，${h ? h.name : "丈夫"}難得在她房裡多坐了一會兒。`]; }],
+            ["走到社廟門口，又回去了", "", () => [`${w.name}在社廟門口站了一炷香的工夫，終究沒有進去。`]]
+          ] }; } },
+      { id: "x_off_man", w: 2, title: "女神官的偏殿", adult: "坊間風月",
+        find() {
+          const T = window.zongzuTalent; if (!T) return null;
+          const offs = T.officials().map(o => o.p).filter(p => p.gender === "女" && !p.deceased);
+          const hv = state.harem || {}, fav = w => (hv.fav || {})[w.id] ?? 50, lv = hv.lv || [];
+          for (const m of SHP(H.living().filter(m => m.gender === "男" && H.married(m) && A(m) >= 18 && A(m) <= 55 && m !== H.emperorP() && H.hasFam(m)))) {
+            const wf = H.wifeOf(m); if (!wf) continue;
+            const cold = fav(wf) < 30, cheat = lv.some(l => l.b === wf.id && l.a !== m.id && !l.end);
+            if (!cold && !cheat) continue;
+            const o = SHP(offs.filter(o => !H.kin(o, m)))[0]; if (o) return [m.id, o.id, wf.id];
+          }
+          return null;
+        },
+        teaser: ([m, o]) => `${m.name}說要去社廟學琴，一去就是一整天。`,
+        play([m, o, wf]) { const cheat = wf && ((state.harem || {}).lv || []).some(l => l.b === wf.id && l.a !== m.id && !l.end); return {
+          body: [cheat ? `${m.name}聽說了妻子${wf ? wf.name : ""}在外頭的事。他沒有聲張，只是不再回她房裡。` : `${m.name}的妻子${wf ? wf.name : ""}對他冷冷的，夫妻倆一天說不上三句話。`, `後來他開始往社廟跑，說是跟女神官${o.name}學才藝。`],
+          choices: [
+            ["那一夜，他留在了社廟", "可能有孕（孩子是社神子）；他的風月 +4", () => { const r = sexT(o, m); if (window.zongzuTalent) m.love = window.zongzuTalent.clamp(window.zongzuTalent.love(m) + 4); H.diary(m, `在社廟偏殿留宿，與女神官${o.name}。`); H.diary(o, `留了${m.name}在偏殿。`);
+              const st = window.zongzuShrine2 ? window.zongzuShrine2.bio(o).style : null;
+              return withF(r, [`${o.name}聽他說了一下午的話，什麼也沒勸，只是在天黑以後，把偏殿的燈吹熄了一盞。`, ...(st ? st.bed(o, m) : []), `第二天他回到家，第一次覺得那扇門沒有那麼難推開。`]); }],
+            ["學了一整天的琴", "他的藝能 +3", () => { const T = window.zongzuTalent; if (T) m.arts = T.clamp(T.arts(m) + 3); return [`${o.name}教他撫琴，說琴是彈給自己聽的。他彈到天黑，心裡那口氣才順了。`]; }]
+          ] }; } },
+      { id: "x_off_app", w: 2, title: "見習神官的心事", adult: "坊間風月",
+        find() {
+          const S2 = window.zongzuShrine2, T = window.zongzuTalent; if (!S2 || !T) return null;
+          for (const a of H.shuffle(S2.apprentices().filter(p => A(p) >= 18))) { const c = T.officials().find(o => o.title === "神官長" && o.p.gender !== a.gender); if (c) return [a.id, c.p.id]; }
+          return null;
+        },
+        teaser: ([a, c]) => `社廟的見習神官${a.name}，聽說夜裡常在神官長的門外徘徊。`,
+        play([a, c]) { return {
+          body: [`${a.name}入社廟見習以後，每回社祭都站在帳外記錄。看得多了，夜裡就睡不著。`, `這一夜，${HE(a)}又走到了神官長${c.name}的門口。門縫裡透出一線燈光。`],
+          choices: [
+            ["敲門", "可能有孕（孩子是社神子）；風月 +4", () => { const r = sexT(a, c); const T = window.zongzuTalent; if (T) a.love = T.clamp(T.love(a) + 4); H.diary(a, `夜裡去找了神官長${c.name}。`); const st = window.zongzuShrine2 ? window.zongzuShrine2.bio(c).style : null;
+              return withF(r, [`門開了。${c.name}像是早就在等，說：「你終於來了。」`, ...(st ? st.bed(c, a) : [])]); }],
+            ["轉身回去抄經", "藝能 +2", () => { const T = window.zongzuTalent; if (T) a.arts = T.clamp(T.arts(a) + 2); return [`${a.name}回到自己房裡，抄了一夜的經。天亮時，手腕痠得抬不起來，心倒是靜了。`]; }]
           ] }; } },
       // ===== 異族奇聞 =====
       { id: "x_huji", w: 2, title: "胡姬酒肆", adult: "坊間風月",
@@ -854,6 +916,7 @@
     takeConc(E, w); return pos ? pos.position : "官女子";
   }
   // 親密情節：寫進太醫院同房紀錄並判斷受孕（harem.js 的 intimate）
+  const sexT = (a, b) => { const w = a.gender === "女" ? a : b, man = w === a ? b : a; try { return window.zongzuHarem && window.zongzuHarem.intimate ? window.zongzuHarem.intimate(w, man, "神社教習") : { fert: false, hit: false }; } catch (e) { return { fert: false, hit: false }; } };
   const sex = (w, man) => { try { return window.zongzuHarem && window.zongzuHarem.intimate ? window.zongzuHarem.intimate(w, man) : { fert: false, hit: false }; } catch (e) { console.error(e); return { fert: false, hit: false }; } };
   const affair = sex;
   const fertLine = r => !r || !r.fert ? "" : r.secret ? "說書人說到這裡，意味深長地頓了一頓：「那一夜，偏偏是她的宜孕日。」（若有了，一個月後大夫會來報喜；孩子記在丈夫名下，生父另記在父母欄。）" : "說書人頓了一頓：「那一夜，正是她的宜孕日。」（若有了，一個月後大夫會來報喜。）";
@@ -1037,7 +1100,7 @@
     rel: { takeConc: (a, b, t) => takeConc(a, b, t), divorce: (a, b, r) => divorce(a, b, r), palaceTitle: (E, w) => palaceTitle(E, w) },
     // 節日：festival.js 演完原本的節日劇情後，再多演一段（H 是 festival.js 的小工具）
     // 體能影響出現機率的奇聞：M＝看劇中男子的體能，F＝看劇中女子的體能
-    physTales: { x_courtesan: "M", x_maid: "M", x_covet: "M", x_twoconc: "M", x_askmaid: "M", x_askconc: "M", x_huji: "M", x_mistress: "M", x_bedbroke: "M", x_spring: "M", x_rain: "F", x_apricot: "F", x_hunt: "F", x_foconsort: "F", x_maidbold: "F", x_rivals: "F", x_gs_reunion: "M", x_fest_learn: "M" },
+    physTales: { x_courtesan: "M", x_maid: "M", x_covet: "M", x_twoconc: "M", x_askmaid: "M", x_askconc: "M", x_huji: "M", x_mistress: "M", x_bedbroke: "M", x_spring: "M", x_rain: "F", x_apricot: "F", x_hunt: "F", x_foconsort: "F", x_maidbold: "F", x_rivals: "F", x_gs_reunion: "M", x_fest_learn: "M", x_off_wife: "F", x_off_man: "M" },
     festScene(key, H) { if (!on() || !FEST[key]) return null; try { return FEST[key](H); } catch (e) { console.error(e); return null; } },
     // 說書人：gossip.js 抽籤時把這些奇聞加進池子（開關關閉時不抽，但已掛出的仍可聽完）
     tales(H) { return this._t || (this._t = tales(H)); },

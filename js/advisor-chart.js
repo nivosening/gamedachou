@@ -10,7 +10,9 @@
   const PH = () => window.zongzuPhys;
   const learnOf = p => (p.study && p.study.learn) || 0;
   const DEG = ["秀才", "舉人", "進士", "狀元"];
-  const KINDS = ["年齡", "容貌", "體能", "學識", "男女", "功名"];
+  const KINDS = ["年齡", "容貌", "體能", "學識", "藝能", "風月", "男女", "功名"];
+  const adultOn = () => !!(window.ZONGZU_ADULT && window.ZONGZU_ADULT.on());
+  const TL = () => window.zongzuTalent;
 
   const charts = {}; let seq = 0;
 
@@ -32,6 +34,8 @@
     if (kind === "年齡") { valOf = ageOf; bins = ageBins(); }
     else if (kind === "容貌") { const g = G(); if (!g.looksOf) return null; valOf = p => g.looksOf(p); bins = scoreBins(); }
     else if (kind === "體能") { const ph = PH(); if (!ph) return null; valOf = p => ph.of(p); bins = scoreBins(); }
+    else if (kind === "藝能") { const t = TL(); if (!t) return null; valOf = p => t.arts(p); bins = scoreBins(); }
+    else if (kind === "風月") { const t = TL(); if (!t || !adultOn()) return null; pool = pool.filter(p => (ageOf(p) ?? 0) >= 18); valOf = p => t.love(p); bins = scoreBins(); note = "只算滿十八歲的人。"; }
     else if (kind === "學識") {
       const none = pool.filter(p => !learnOf(p)).length;
       pool = pool.filter(p => learnOf(p) > 0); valOf = learnOf; bins = scoreBins();
@@ -64,7 +68,7 @@
   function render(kind, opt) {
     const r = build(kind, opt);
     const scope = `${opt.gender ? opt.gender + "子" : ""}${opt.mil ? "・行伍" : ""}${opt.fam ? "・" + opt.fam : ""}${opt.dead ? "・含已故" : "・在世"}`.replace(/^・/, "");
-    if (!r) { advisorSay(`${kind}資料尚未就緒。`); return; }
+    if (!r) { advisorSay(kind === "風月" && !adultOn() ? "風月要先打開 18禁劇情才看得到。" : `${kind}資料尚未就緒。`); return; }
     if (!r.total) { advisorSay(`${kind}分布（${scope}）：查無此人。`); return; }
     const id = ++seq; charts[id] = { kind, opt, r };
     const max = Math.max(1, ...r.rows.map(x => x.m.length + x.f.length));
@@ -88,7 +92,7 @@
     const v = c.r.valOf;
     if (v) ps.sort((a, b) => (v(b) ?? 0) - (v(a) ?? 0)); else ps.sort((a, b) => (ageOf(b) ?? 0) - (ageOf(a) ?? 0));
     const g = G(), ph = PH();
-    const line = p => [p.gender || "", `${ageOf(p) ?? "?"}歲`, c.kind === "容貌" && g.looksOf ? `容貌 ${g.looksOf(p)}` : "", c.kind === "體能" && ph ? `體能 ${ph.of(p)}` : "", c.kind === "學識" ? `學識 ${learnOf(p)}` : "", c.kind === "功名" && p.degree ? p.degree : "", p.deceased ? "已故" : "", famLabel(p)].filter(Boolean).join("・");
+    const line = p => [p.gender || "", `${ageOf(p) ?? "?"}歲`, c.kind === "容貌" && g.looksOf ? `容貌 ${g.looksOf(p)}` : "", c.kind === "體能" && ph ? `體能 ${ph.of(p)}` : "", c.kind === "學識" ? `學識 ${learnOf(p)}` : "", c.kind === "藝能" && TL() ? `藝能 ${TL().arts(p)}` : "", c.kind === "風月" && TL() ? `風月 ${TL().love(p)}` : "", c.kind === "功名" && p.degree ? p.degree : "", p.deceased ? "已故" : "", famLabel(p)].filter(Boolean).join("・");
     userSay(`${c.kind}分布：${x.label}`);
     window.advisorSayPeople(`${c.kind}「${x.label}」共 ${ps.length} 人${ps.length > 40 ? "，先列前 40 位" : ""}：`, ps.slice(0, 40), line);
   }
@@ -98,7 +102,7 @@
     const log = document.getElementById("advisorLog"); if (!log) return;
     const div = document.createElement("div");
     div.className = "adv-chart-menu";
-    div.innerHTML = KINDS.map(k => `<button type="button" data-ac-kind="${k}">${k}</button>`).join("");
+    div.innerHTML = KINDS.filter(k => k !== "風月" || adultOn()).map(k => `<button type="button" data-ac-kind="${k}">${k}</button>`).join("");
     log.appendChild(div); log.scrollTop = log.scrollHeight;
     try { window.advisorReveal && window.advisorReveal(); } catch (e) {}
   }

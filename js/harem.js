@@ -162,7 +162,8 @@
   const maleFertAge = h => { const g = h ? age(h) : null; if (g == null) return 1; return g < 18 ? 0 : g < 35 ? 1 : g < 40 ? .95 : g < 45 ? .9 : g < 50 ? .8 : g < 55 ? .7 : g < 60 ? .55 : g < 65 ? .4 : g < 70 ? .3 : .2; };
   // 男方年紀 × 體能（體能 50 為 ×1，100 為 ×1.1，0 為 ×0.9）
   const maleFert = h => { const f = maleFertAge(h); return h && f ? Math.round(f * (.9 + physOf(h) / 500) * 100) / 100 : f; };
-  const partnerOf = (m, w) => { const h = husOf(w); if (h) return h; const l = m.lord ? P(m.lord) : null; return l; };
+  // 受孕數值的男方：她的丈夫；未婚（或丈夫已故）就看最近私會的情人；都沒有時以一般男子計（不再拿主君來算）
+  const partnerOf = (m, w) => { const h = husOf(w); if (h) return h; const L = (m.lv || []).filter(l => l.b === w.id && !l.end).sort((x, y) => (y.last || 0) - (x.last || 0)); const lover = L.length ? P(L[0].a) : null; return lover && !lover.deceased ? lover : null; };
   const conceiveRate = (m, w, man) => Math.round(ageFert(w) * maleFert(man === undefined ? partnerOf(m, w) : man) * (.22 + favOf(m, w) / 400) * 100);
   const favOf = (m, w) => m.fav[w.id] ?? (40 + (w.id * 11) % 25 + (G().looksOf ? Math.round((G().looksOf(w) - 50) / 5) : 0));
   const monthKey = m => m.year * 12 + Math.floor(m.day / 30);
@@ -268,6 +269,7 @@
     let g = delta > 0 ? (talk ? 1 + delta * 0.6 + (m.preg[w.id] ? 2 : 0) : 2 + delta * 0.6) : delta === 0 ? -1 : delta * 1.5;
     if (g > 0 && m.last[w.id] === a - 1) g *= .5;
     if (!talk) { const ph = physOf(lord); if (ph >= 80 && g > 0) g += 1; else if (ph < 30) g -= 1; }   // 體能：精力好壞
+    if (!talk && AD() && window.zongzuTalent) { const lv = window.zongzuTalent.love(lord); if (lv >= 75 && g > 0) g += 1; else if (lv < 20 && g > 0) g -= .5; }   // 風月：懂不懂風情
     const before = favOf(m, w); m.fav[w.id] = clamp(before + g);
     if (!talk) m.cnt[w.id] = [monthKey(m), cntOf(m, w) + 1];
     m.last[w.id] = a;
@@ -276,6 +278,7 @@
     if (!talk) { const after = opt[2] || (delta >= 4 ? AFTER_WARM[Math.floor(Math.random() * AFTER_WARM.length)] : delta <= 0 ? AFTER_COOL[Math.floor(Math.random() * AFTER_COOL.length)] : ""); if (after) fillT(after, lord, w).split("\n").forEach(t => t.trim() && lines.push("§" + t)); }
     lines.push(`${w.name}好感 ${before} → ${m.fav[w.id]}`);
     log(m, `${talk ? "與" + w.name + "談心" : "往" + w.name + "處"}（好感 ${m.fav[w.id] - before >= 0 ? "+" : ""}${m.fav[w.id] - before}）`);
+    if (!talk) { try { window.zongzuTalent && window.zongzuTalent.afterBed(w, lord); } catch (e) {} }
     if (!talk) { m.bed = m.bed || {}; (m.bed[w.id] = m.bed[w.id] || []).push(a); m.bed[w.id] = m.bed[w.id].slice(-60); try { heirAfterBed(m, w); } catch (e) { console.warn(e); } }
     if (!talk && !m.preg[w.id] && Math.random() < ageFert(w) * maleFert(lord) * (fertile(w, a) ? .22 + m.fav[w.id] / 400 : .01)) m.preg[w.id] = newPreg(w, a);
     else if (!talk && knownPreg(m, w)) { lines.push(`（${w.name}有孕在身，${lord.name}格外小心。）`); bedRisk(m, w, lines); }
@@ -324,7 +327,7 @@
     Object.keys(m.preg).forEach(k => {
       const pg = m.preg[k], w = P(k); if (!w || w.deceased) { delete m.preg[k]; return; }
       if (!pg.told && a >= pg.known && !pg.sys) rec(m, w, "診出有孕", Math.min(a, pg.known));
-      if (!pg.told && a >= pg.known) { pg.told = true; m.fav[k] = clamp(favOf(m, w) + 5); lines.push(`大夫來報：${w.name}有喜了！`); log(m, `${w.name}診出有孕`, Math.min(a, pg.known)); (m.news = m.news || []).push({ id: w.id, kind: "told", at: Math.min(a, pg.known) }); if (!pg.sys) try { heirOnTold(m, w); } catch (e) {} }
+      if (!pg.told && a >= pg.known) { pg.told = true; m.fav[k] = clamp(favOf(m, w) + 5); lines.push(`大夫來報：${w.name}有喜了！`); log(m, `${w.name}診出有孕`, Math.min(a, pg.known)); (m.news = m.news || []).push({ id: w.id, kind: "told", at: Math.min(a, pg.known) }); if (!pg.sys && !pg.rite) try { heirOnTold(m, w); } catch (e) {} }
       if (pg.told && !pg.mid && a >= pg.at + 150 && a < pg.at + 240) { pg.mid = true; (m.news = m.news || []).push({ id: w.id, kind: "mid", at: Math.min(a, pg.at + 150) }); }
       if (pg.told && !pg.near && a >= pg.at + 255 && a < pg.at + 270) { pg.near = true; (m.news = m.news || []).push({ id: w.id, kind: "near", at: Math.min(a, pg.at + 255) }); }
       if (a >= pg.at + 270 && pg.sys) {
@@ -669,7 +672,7 @@
       ${(x ? lord : hus) && !young ? (monog(x ? lord : hus) ? coupleBar(m, w, x ? lord : hus) : multiBar(m, w, x ? lord : hus)) : ""}
       ${young ? "" : doctorExtra(m, w)}
       <div class="h-docstats">
-        <div><span>受孕數值</span><b>${known ? "—" : conceiveRate(m, w) + "%"}</b><small>宜孕日同房一次${(() => { const h = partnerOf(m, w); return h && age(h) != null ? `・男方${esc(h.name)} ${age(h)} 歲${maleFert(h) < 1 ? `（×${maleFert(h)}）` : ""}` : ""; })()}</small></div>
+        <div><span>受孕數值</span><b>${known ? "—" : conceiveRate(m, w) + "%"}</b><small>宜孕日同房一次${(() => { const h = partnerOf(m, w), lover = h && !husOf(w); return h && age(h) != null ? `・${lover ? "情人" : "男方"}${esc(h.name)} ${age(h)} 歲${maleFert(h) < 1 ? `（×${maleFert(h)}）` : ""}` : husOf(w) ? "" : "・未婚，男方以一般男子計"; })()}</small></div>
         <div><span>週期</span><b>${cyc(w)} 天</b><small>${nextFert != null && !known ? "下次宜孕 " + esc(dateOf(nextFert).split("・")[1]) : ""}</small></div>
         <div><span>受孕日</span><b>${known ? esc(dateOf(pg.at).split("・")[1]) : "—"}</b><small>${known ? "診出於 " + esc(dateOf(pg.known).split("・")[1]) : pg ? "脈象未明" : "未有孕"}</small></div>
         <div><span>預產期</span><b>${known ? esc(dateOf(pg.at + 270).split("・")[1]) : "—"}</b><small>${known ? "星曆 " + Math.floor((pg.at + 270) / 360) + " 年" : (m.rest[id] || 0) > a ? "產後調養至 " + esc(dateOf(m.rest[id]).split("・")[1]) : ""}</small></div>
@@ -710,7 +713,8 @@
   function lvRow(m, l, viewer) {
     const other = P(viewer && viewer.id === l.b ? l.a : l.b), w = P(l.b), man = P(l.a), st = lvStatus(m, w), resting = st === "產後調養";
     return `<div class="h-yrow h-lvrow"><span><b><button class="g-pn" data-h-person="${other.id}">${esc(other.name)}</button></b>　${esc(viewer && viewer.id === l.b ? (man.occupation || "情人") : lvKind(w))}・${age(other)}歲・情意 ${lvFav(l)}・私會 ${l.n} 次${st ? "・" + st : ""}</span>
-      <span class="h-lvbtns"><button data-lv-go="${w.id}" data-lv-man="${man.id}"${resting || m.day >= 360 ? " disabled" : ""}>私會</button><button data-lv-end="${w.id}" data-lv-man="${man.id}" class="g-sub">斷了</button></span></div>`;
+      ${(() => { const S2 = window.zongzuShrine2; return S2 && (S2.isOfficial(man) || S2.isOfficial(w)) && S2.relOf(man, w) < S2.TRYST_REL ? `<small class="hint">社廟交情 ${S2.relOf(man, w)}／${S2.TRYST_REL}</small>` : ""; })()}
+      <span class="h-lvbtns"><button data-lv-go="${w.id}" data-lv-man="${man.id}"${resting || m.day >= 360 || (() => { const S2 = window.zongzuShrine2; return S2 && (S2.isOfficial(man) || S2.isOfficial(w)) && S2.relOf(man, w) < S2.TRYST_REL; })() ? " disabled" : ""}>私會</button><button data-lv-end="${w.id}" data-lv-man="${man.id}" class="g-sub">斷了</button></span></div>`;
   }
   function lvSection(m, lord) {
     if (!AD() || !lord) return "";
@@ -728,6 +732,8 @@
   }
   function tryst(wid, mid) {
     const ad = AD(), m = M(), w = P(wid), man = P(mid); if (!ad || !w || !man) return;
+    // 對象是神官或見習神官：走神社的私會劇情（社廟交情 60 以上才行）
+    const S2 = window.zongzuShrine2; if (S2 && (S2.isOfficial(man) || S2.isOfficial(w))) { const o = S2.isOfficial(man) ? man : w; return S2.officialTryst((o === man ? w : man).id, o.id); }
     if (!liveLiaisons(m).some(l => l.a === man.id && l.b === w.id)) return toast(`${man.name}與${w.name}已經不是私情了。`);
     if (m.day >= 360) return toast("已到歲末，請先按頂部「過一年」。");
     const a = abs(m), pg = m.preg[w.id], known = !!(pg && a >= pg.known && pg.secret === man.id);
@@ -1231,24 +1237,75 @@
     try { saveState(); } catch (e) {}
   }
   const shrineLines = (b, mom) => [`${mom ? mom.name + "親手" : ""}把${b.name}裹在襁褓裡，交到了社廟鄉老的手上。`, `鄉老說，神社撫養的社神子，成年那一年就是${b.gender === "女" ? "春社的神女" : "秋社的神子"}，不必抽籤。`];
+  // ---------- 神官懷孕：在社廟裡的事，沒有稟報長輩、族裡記名這些；兩位神官之間的孩子另有一套 ----------
+  const HE = p => p && p.gender === "女" ? "她" : "他";
+  function shrineMomNews(n, w, L, b, rite) {
+    const S2 = window.zongzuShrine2, both = !!(S2 && S2.isShrineFolk(L)), opts = [];
+    const chief = (() => { try { const o = window.zongzuTalent.officials().find(x => x.title === "神官長" && x.p !== w && x.p !== L); return o ? o.p : null; } catch (e) { return null; } })();
+    const cn = chief ? `神官長${chief.name}` : "社廟的老神官";
+    const rel = (a, d) => { try { S2 && S2.relAdd ? S2.relAdd(w, a, d) : null; } catch (e) {} };
+    let title = "", body = [], kick = "社廟・神官有孕";
+    if (n.kind === "rite_told") {
+      title = `${w.name}有孕`;
+      body = [`${w.name}這幾日聞到香火就想吐。${cn}替${HE(w)}把了脈，點點頭：「是喜脈。」`,
+        both ? `孩子的父親是同在社廟的${L.name}。社廟裡的人早就心照不宣，消息傳開時，連見習神官都偷偷笑了。` : `孩子的父親是來社廟教習的${L.name}。神官不婚不嫁，社廟的孩子由社廟養，這是老規矩，用不著稟報誰。`];
+      if (both) {
+        opts.push([`${L.name}說：孩子由我們兩個在社廟養大`, () => { rel(L, 10); diary(w, `有孕，與${L.name}商定孩子在社廟由兩人養大。`); diary(L, `${w.name}有孕，孩子是他的。`); return [`${L.name}把${w.name}的手攏在掌心裡，說往後早課他替${HE(w)}去。`, `兩人之間的交情 +10。`]; }]);
+        opts.push([`照規矩，交給${cn}`, () => { diary(w, `有孕，照社廟規矩，孩子將由${cn}撫養。`); return [`${w.name}說神官的孩子是社神的，不該由自己私養。${L.name}沒有反對，只是那天晚上替${HE(w)}多點了一盞燈。`]; }]);
+      } else {
+        opts.push([`告訴${L.name}`, () => { lvBump(L, w, 4); diary(L, `得知社廟的${w.name}懷了他的孩子。`); return [`${L.name}聽了，第二天就送來一盒安胎的補品，說孩子將來若想認他，他不會不認。`, `情意 +4。`]; }]);
+        opts.push(["不告訴任何人，只在社廟待產", () => { diary(w, `有孕，沒有告訴孩子的父親。`); return [`${w.name}照常上早課、教習，只是把腰帶繫鬆了一些。社廟裡的人什麼也沒問。`]; }]);
+      }
+    } else if (n.kind === "rite_mid") {
+      title = `${w.name}・胎動`;
+      body = [`孩子在肚子裡動了第一下，正是${w.name}站在香案前念祝文的時候。${HE(w)}的聲音頓了一頓，又念了下去。`];
+      if (both) opts.push([`${L.name}把耳朵貼上去聽`, () => { rel(L, 4); return [`${L.name}半夜摸進${w.name}的寢房，跪在床邊，把耳朵貼在${HE(w)}的肚子上，聽了很久很久。`, `兩人交情 +4。`]; }]);
+      else opts.push([`${L.name}托人送來平安符`, () => { lvBump(L, w, 3); return [`平安符是城裡最大的寺廟求來的。${w.name}看了笑出聲：「社廟的人，戴寺廟的符。」還是縫進了小衣裳裡。`]; }]);
+      opts.push([`${cn}免了${HE(w)}的晚課`, () => [`${cn}說，往後晚課由見習神官代，${w.name}只管養胎。`]]);
+    } else {
+      if (!b) return nextNews();
+      b.riteBorn = rite; b.riteYear = b.riteYear || Y(); if (!/社神子/.test(b.notes || "")) b.notes = ((b.notes || "") + `神官${w.name}所生的社神子。`).trim();
+      if (b.role === "私生子女") b.role = "社神子";
+      title = `${w.name}生下孩子`;
+      body = [`${w.name}在社廟的偏殿生了，是個${b.gender === "女" ? "女孩" : "男孩"}，取名${b.name}。`,
+        both ? `${L.name}一直守在產房門外，孩子一哭，他就推門衝了進去，被穩婆罵了出來，又笑著擠了進去。` : `${cn}親自替孩子點了第一炷香，說社廟又多了一個社神子。`];
+      if (both) {
+        opts.push(["兩人在社廟一起把孩子養大", () => { const out = []; toShrine(b, null, out); rel(L, 8); diary(w, `與${L.name}一同在社廟養大${b.name}。`); diary(L, `與${w.name}一同在社廟養大${b.name}。`); return [`${b.name}在社廟長大，白天跟著父親學${(window.zongzuShrine2 && L.shrineBio && window.zongzuShrine2.SPEC[L.shrineBio.spec]) ? window.zongzuShrine2.SPEC[L.shrineBio.spec].name : "本事"}，晚上跟著母親念祝文。`, `孩子記為神社撫養的社神子，滿十八歲那年直接成為${b.gender === "女" ? "春社神女" : "秋社神子"}。兩人交情 +8。`]; }]);
+        opts.push([`交給${cn}撫養`, () => { const out = []; toShrine(b, null, out); return [`${w.name}抱了孩子一夜，天亮時交到了${cn}手裡。`, `孩子記為神社撫養的社神子。`]; }]);
+      } else {
+        opts.push(["留在社廟，由社廟撫養", () => { const out = []; toShrine(b, null, out); return [`孩子留在社廟，跟著神官們長大。`, `記為神社撫養的社神子，滿十八歲那年直接成為${b.gender === "女" ? "春社神女" : "秋社神子"}。`]; }]);
+        const lf = famOfP(L);
+        if (lf) opts.push([`讓${L.name}把孩子接回${famName(lf)}`, () => { const out = []; renameTo(b, lf, w); b.familyId = lf.id; b.role = "庶出子女"; lvBump(L, w, 5); famBump(L, "prestige", 1, out, "社神子入族"); diary(L, `把社廟${w.name}所生的${b.name}接回家中。`); try { saveState(); } catch (e) {} return [`${L.name}親自到社廟，把孩子抱上了馬車。${w.name}站在社廟門口，看著馬車走遠。`, `孩子改入${famName(lf)}，身分記為庶出子女。`, ...out]; }]);
+      }
+    }
+    newsRun = { opts: opts.map(o => [o[0], o[1]]), w, b, title, kind: "clinic", kicker: kick }; setM(M());
+    box(`<div class="h-k">${esc(kick)}・${esc(dateOf(n.at != null ? n.at : abs(M())))}</div><h3>${esc(title)}</h3>${body.map(t => `<p class="h-p">${esc(t)}</p>`).join("")}
+      <div class="h-opts">${opts.map((o, i) => `<button data-news="${i}">${esc(o[0])}</button>`).join("")}</div>`);
+  }
   function riteNews(n) {
     const m = M(), w = P(n.id), b = n.baby ? P(n.baby) : null, pg = m.preg[n.id];
     const L = P(n.lover || (b && b.secretFather) || (pg && pg.secret)); if (!w || !L) return nextNews();
     const rite = n.rite || (pg && pg.rite) || (b && b.riteBorn) || "春社", spring = rite === "春社";
+    const isShrineT = rite === "神社教習";
+    const S2x = window.zongzuShrine2;
+    if (S2x && S2x.isShrineFolk(w)) return shrineMomNews(n, w, L, b, rite);
+    const offDad = !!(S2x && S2x.isShrineFolk(L));   // 生父是神官：不會遠遠看著，而是親自來祈福
+    // 春社、秋社七日裡得來的孩子：誰也說不準生父是誰，劇情裡不提生父
+    const unk = rite === "春社" || rite === "秋社";
     const H = husOf(w), home = famOfP(w) ? famName(famOfP(w)) : "她", rel = (AD() || {}).rel, opts = [];
     const isLead = spring ? !!w.goddessYear : !!L.godsonYear;   // 神女本人懷上；或懷的是神子的孩子
     const foW = riteFo(w), foL = riteFo(L);
-    const foLine = foL ? `${L.name}是${foL}來的人，${foL === "草原" ? "鄉老說，草原上的孩子落地就會騎馬" : foL === "西域" ? "孩子的眼睛，說不定會是淺褐色的" : foL === "東海" ? "東海的規矩，孩子滿月要到海邊拜一拜" : foL === "南疆" ? "南疆的寨子裡，社祭得來的孩子要戴一副銀項圈" : "他家鄉的規矩，大周人都沒聽過"}。` : foW ? `${w.name}是${foW}來的人，照她家鄉的規矩，祭典上得來的孩子是最有福氣的。` : "";
+    const foLine = foL && !unk ? `${L.name}是${foL}來的人，${foL === "草原" ? "鄉老說，草原上的孩子落地就會騎馬" : foL === "西域" ? "孩子的眼睛，說不定會是淺褐色的" : foL === "東海" ? "東海的規矩，孩子滿月要到海邊拜一拜" : foL === "南疆" ? "南疆的寨子裡，社祭得來的孩子要戴一副銀項圈" : "他家鄉的規矩，大周人都沒聽過"}。` : foW ? `${w.name}是${foW}來的人，照她家鄉的規矩，祭典上得來的孩子是最有福氣的。` : "";
     let title = "", body = [], kick = `${rite}・社神子`;
     if (n.kind === "rite_told") {
       title = H ? `${w.name}・${rite}的孩子` : `${w.name}・社神賜子`;
       body = [`大夫診完脈，掐著指頭算了算日子，笑了：「是${rite}那幾天的事。」`,
-        isLead ? (spring ? `${w.name}是今年的神女。神女有孕，鄉里人說這是社神點了頭，是一整年的好兆頭。` : `孩子的生父是秋社神子${L.name}。穀場上的人說，神子的骨肉，是社神親手種下的。`) : `照鄉里的規矩，社祭七日得來的孩子叫「社神子」，不算私生，也不損家聲。至於生父是不是${L.name}，只有${w.name}自己數得清日子。`,
+        unk ? (isLead && spring ? `${w.name}是今年的神女。祭禮之夜、七日之會，進過神女帳的不只一人，孩子的父親是誰，誰也說不準——鄉里人說，這就是社神點了頭，是一整年的好兆頭。` : `照鄉里的規矩，社祭七日得來的孩子叫「社神子」，不算私生，也不損家聲。社祭那幾天的事，誰也說不準孩子的父親是誰，也沒有人去問。`) : rite === "神社教習" ? `孩子的生父是社廟的${/神官/.test(L.occupation || "") ? "神官" : ""}${L.name}。在社廟教習時跟神官懷上的孩子，鄉里一樣叫社神子，不算私生，也不損家聲。` : isLead ? (spring ? `${w.name}是今年的神女。神女有孕，鄉里人說這是社神點了頭，是一整年的好兆頭。` : `孩子的生父是秋社神子${L.name}。穀場上的人說，神子的骨肉，是社神親手種下的。`) : `照鄉里的規矩，社祭七日得來的孩子叫「社神子」，不算私生，也不損家聲。至於生父是不是${L.name}，只有${w.name}自己數得清日子。`,
         H ? `可${w.name}是有丈夫的人。${H.name}聽到消息，坐在廊下很久沒有說話。` : "", foLine].filter(Boolean);
       if (!H) {
         opts.push(["奉為社神所賜，留在家中待產", () => { const out = []; famBump(w, "prestige", 1, out, "社神賜子"); diary(w, `${rite}有孕，奉為社神所賜。`); rec(M(), w, `${rite}有孕，奉為社神所賜`);
           return [`${home}在堂上擺了香案，謝過社神。左鄰右舍送來了紅蛋，誰也沒問孩子的父親是誰。`, `${w.name}摸著肚子說：「是社神給的，就是我的。」`, ...out]; }]);
-        opts.push([`告訴${L.name}，看他怎麼說`, () => { const out = []; lvBump(L, w, 4); diary(L, `得知${w.name}在${rite}懷上了他的孩子。`); diary(w, `把${rite}有孕的事告訴了${L.name}。`);
+        if (!unk) opts.push([`告訴${L.name}，看他怎麼說`, () => { const out = []; lvBump(L, w, 4); diary(L, `得知${w.name}在${rite}懷上了他的孩子。`); diary(w, `把${rite}有孕的事告訴了${L.name}。`);
           const take = Math.random() < (L.godsonYear || foL ? .45 : .6);
           if (take && rel && liveSpouses(L).length < 4) { const t = canWed(L, w) ? "婚配" : "妾"; rel.takeConc(L, w, t); famBump(w, "prestige", 1, out, "社神作媒"); out.unshift(`${L.name}第二天就請了媒人上門，說社神既然把孩子給了他，他就該把孩子的娘也接回家。${w.name}${t === "婚配" ? "嫁給他為妻" : "入門為妾"}，寫進族譜。`); return out; }
           return [`${L.name}托人送來一對金鐲子，話說得很客氣：社神的孩子是社神的，他不敢搶。若有需要，儘管開口。`, `${w.name}把鐲子收了，什麼也沒說。情意 +4。`]; }]);
@@ -1266,24 +1323,25 @@
       title = `${w.name}・胎動`; kick = `${rite}・社神子`;
       body = [`孩子在肚子裡動了第一下。${w.name}按著肚子，想起了${rite}那幾天社廟後殿的燭火。`, foLine].filter(Boolean);
       opts.push(["社廟送來一道平安符", () => { diary(w, `社廟送來平安符，保${rite}的孩子平安。`); return [`鄉老親自送來一道平安符，說社神子要在社神眼皮底下平平安安地長大。`, `${w.name}把符縫進了孩子的小衣裳裡。`]; }]);
-      opts.push([`${L.name}托人送來補品`, () => { lvBump(L, w, 3); return [`一盒老參、兩匹軟緞，沒有落款。${w.name}知道是誰送的。`, `情意 +3。`]; }]);
+      if (unk) opts.push([`${home === "她" ? "家裡" : home}給孩子備小衣裳`, () => { diary(w, `替${rite}的孩子備小衣裳。`); return [`家裡的女眷們湊在一起，替孩子縫了一箱小衣裳，每件衣角都繡了一枝${spring ? "桃花" : "稻穗"}。`, `沒有人問孩子的父親是誰。社神的孩子，大家一起疼。`]; }]);
+      else opts.push([`${L.name}托人送來補品`, () => { lvBump(L, w, 3); return [`一盒老參、兩匹軟緞，沒有落款。${w.name}知道是誰送的。`, `情意 +3。`]; }]);
     } else if (n.kind === "rite_born") {
       if (!b) return nextNews();
       b.riteBorn = rite; b.riteYear = b.riteYear || Y(); if (!/社神子/.test(b.notes || "")) b.notes = ((b.notes || "") + `${rite}社神子。`).trim();
       title = `${w.name}生下社神子`;
-      body = [`${w.name}生了，是個${b.gender === "女" ? "女孩" : "男孩"}，取名${b.name}。`, `社廟的鄉老一早就到了門口，說社神子落地，全鄉都要沾沾喜氣。${L.name}也在人群裡，遠遠地看著。`, foLine].filter(Boolean);
+      body = [`${w.name}生了，是個${b.gender === "女" ? "女孩" : "男孩"}，取名${b.name}。`, unk ? `社廟的鄉老一早就到了門口，說社神子落地，全鄉都要沾沾喜氣。有人小聲問孩子像誰，鄉老只說：「像社神。」` : offDad ? `社廟的神官們一早就到了門口。孩子的生父${L.name}親自為孩子點了第一炷香，替${HE(b)}祈了福。` : `社廟的鄉老一早就到了門口，說社神子落地，全鄉都要沾沾喜氣。${L.name}也在人群裡，遠遠地看著。`, foLine].filter(Boolean);
       const lf = famOfP(L);
       if (!H) {
         opts.push(["孩子跟著母親，在社廟記名", () => { b.role = b.role === "私生子女" ? "社神子" : b.role; const out = []; famBump(w, "prestige", 1, out, "社神子"); diary(w, `生下${b.name}，在社廟記了名。`); try { saveState(); } catch (e) {}
           return [`孩子記在${home}，族譜上寫的是「社神子」。日後社祭，${b.name}會優先被選。`, ...out]; }]);
-        if (lf) opts.push([`${L.name}認子，入${famName(lf)}族譜`, () => { const out = []; renameTo(b, lf, w); b.familyId = lf.id; b.role = "庶出子女"; lvBump(L, w, 5); famBump(L, "prestige", 1, out, "社神子入族"); diary(L, `認了${rite}所得的${b.name}。`); try { saveState(); } catch (e) {}
+        if (lf && !unk) opts.push([`${L.name}認子，入${famName(lf)}族譜`, () => { const out = []; renameTo(b, lf, w); b.familyId = lf.id; b.role = "庶出子女"; lvBump(L, w, 5); famBump(L, "prestige", 1, out, "社神子入族"); diary(L, `認了${rite}所得的${b.name}。`); try { saveState(); } catch (e) {}
           return [`${L.name}從穩婆手裡接過孩子，說：「社神把他給了我，我就要。」`, `孩子改入${famName(lf)}，身分記為庶出子女。`, ...out]; }]);
         opts.push(["送至神社撫養", () => { const out = []; toShrine(b, w, out); return [...shrineLines(b, w), `${w.name}在社廟門口站了很久，才轉身回家。`, ...out]; }]);
         opts.push(["不問生父，社神的孩子就是社神的", () => { b.role = b.role === "私生子女" ? "社神子" : b.role; try { saveState(); } catch (e) {} return [`${w.name}抱著孩子，對鄉老說：「不用問是誰的。」`, `鄉老笑了，說這才是社祭的本意。`]; }]);
       } else {
         opts.push([`${H.name}抱起孩子`, () => { const mm = M(); mm.fav[w.id] = clamp(favOf(mm, w) + 4); setM(mm); diary(H, `抱起了${b.name}。`); return [`${H.name}從穩婆手裡接過孩子，看了很久，說：「眉眼像娘。」`, `好感 +4。`]; }]);
         opts.push(["送至神社撫養", () => { const out = [], mm = M(); toShrine(b, w, out); mm.fav[w.id] = clamp(favOf(mm, w) - 3); setM(mm); out.push(`${w.name}好感 −3（捨不得孩子）`); return [`${H.name}說，社神的孩子，還是還給社神養吧。`, ...shrineLines(b, w), ...out]; }]);
-        opts.push([`${L.name}送來一副長命鎖`, () => { lvBump(L, w, 3); return [`長命鎖上刻著「社神所賜」四個字。${H.name}看了一眼，讓人收進了庫房。`]; }]);
+        if (!unk) opts.push([`${L.name}送來一副長命鎖`, () => { lvBump(L, w, 3); return [`長命鎖上刻著「社神所賜」四個字。${H.name}看了一眼，讓人收進了庫房。`]; }]);
       }
     }
     newsRun = { opts: opts.map(o => [o[0], o[1]]), w, b, title, kind: "clinic", kicker: kick }; setM(M());
@@ -1337,6 +1395,17 @@
       <div class="h-opts"><button data-news-next>${more ? "還有喜訊" : afterNews ? "接著看" : "好"}</button></div>`);
     newsRun = null;
   }
+  // 神社、書院等其他系統讓日子往前走時：診出有孕等喜訊不留到後宮，關掉當下的視窗就接著跳出來；
+  // 見習儀式到了，也像節日一樣主動跳出提示（每一場只提示一次）
+  let pendNews = false;
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-close-game]")) return;
+    const S2 = window.zongzuShrine2, cp = S2 && S2.cerePrompt ? S2.cerePrompt() : "";
+    if (cp) { e.stopPropagation(); e.preventDefault(); box(cp); return; }
+    if (!pendNews) return; pendNews = false;
+    const m = M(); if (!(m.news && m.news.length)) return;
+    e.stopPropagation(); e.preventDefault(); showNews();
+  }, true);
   function nextNews() { const m = M(); if (m.news && m.news.length) return showNews(); if (afterNews) { const h = afterNews; afterNews = null; box(h); } else document.getElementById("gameSheet").classList.remove("on"); }
 
   // ---------- 太醫院：全天下的有孕者、受孕週期、同房紀錄 ----------
@@ -1393,8 +1462,36 @@
   const rnd = n => Math.floor(Math.random() * n);
   const isDocJob = p => /醫|太醫|大夫|郎中/.test(p.occupation || "") && !/女醫/.test(p.occupation || "");
   // 太醫都是族譜裡的人：先用存檔裡職業是醫生／太醫的男子，不足六位時，從一般門第的家族裡生成新的太醫
+  // ---------- 太醫院的職位掛在名位卷宗「太醫院」：院使、院判、御醫、吏目、醫士 ----------
+  // 太醫名單依醫術排出品級，每次開太醫院都同步一次；在名位卷宗裡手動任命到太醫院的人，也會被收進太醫名單。
+  const DOC_POS = [["院使", 1, "太醫院之首，總管院務。"], ["院判", 1, "院使之副。"], ["御醫", 2, "入宮請脈、診治后妃。"], ["吏目", 2, "掌藥材、脈案。"], ["醫士", 2, "太醫院醫士。"]];
+  function docPositions() {
+    state.positions = state.positions || []; let mx = state.positions.reduce((n, p) => Math.max(n, Number(p.id) || 0), 0), ch = false;
+    const out = {}; DOC_POS.forEach(([nm, q, note], i) => { let pos = state.positions.find(p => p.category === "太醫院" && p.position === nm);
+      if (!pos) { pos = { id: ++mx, category: "太醫院", system: "太醫院", position: nm, rank: "太醫院", quota: q, note, sortKey: i + 1 }; state.positions.push(pos); ch = true; }
+      out[nm] = pos; });
+    return { pos: out, ch };
+  }
+  const docOpen = p => (p.appointments || []).filter(a => a.endYear == null && (state.positions || []).some(x => x.id === a.positionId && x.category === "太醫院"));
+  function docAdopt(m) {
+    // 名位卷宗裡被任命到太醫院、卻還不在太醫名單上的人：收進來
+    state.persons.forEach(p => { if (p.deceased || m.doctors[p.id] || !docOpen(p).length) return; m.doctors[p.id] = { id: p.id, skill: 45 + rnd(40), loyal: 30 + rnd(65) }; if (!/醫/.test(p.occupation || "")) p.occupation = (p.occupation ? p.occupation + "・" : "") + "太醫"; });
+  }
+  function docSync(L) {
+    const { pos, ch } = docPositions(); let changed = ch; const seen = new Set(), cnt = {};
+    L.forEach(d => { const p = P(d.id); if (!p) return; seen.add(p.id);
+      const nm = d.rank || "醫士", want = pos[nm], slot = (cnt[nm] = (cnt[nm] || 0) + 1) - 1;
+      if (slot + 1 > want.quota) { want.quota = slot + 1; changed = true; }
+      const open = docOpen(p), same = open.find(a => a.positionId === want.id);
+      open.filter(a => a !== same).forEach(a => { a.endYear = Y(); a.note = `改任${nm}`; changed = true; });
+      if (same) { if (same.slotIndex !== slot) { same.slotIndex = slot; changed = true; } }
+      else { (p.appointments = p.appointments || []).push({ positionId: want.id, slotIndex: slot, startYear: Y(), endYear: null, note: "太醫院" }); changed = true; } });
+    state.persons.forEach(p => { if (seen.has(p.id)) return; docOpen(p).forEach(a => { a.endYear = Y(); a.note = p.deceased ? "亡故" : "離開太醫院"; changed = true; }); });
+    if (changed) { try { saveState(); } catch (e) {} }
+  }
   function physList(m) {
     m.doctors = m.doctors && !Array.isArray(m.doctors) ? m.doctors : {};
+    try { docAdopt(m); } catch (e) { console.warn(e); }
     // 舊版（虛構的太醫）的指派與紀錄，搬到新的太醫身上
     const oldPhys = Array.isArray(m.phys) ? m.phys : null;
     state.persons.filter(p => p.gender === "男" && !p.deceased && isDocJob(p) && (age(p) ?? 0) >= 20 && !m.doctors[p.id]).forEach(p => {
@@ -1408,6 +1505,7 @@
       Object.keys(m.docOf || {}).forEach(k => { m.docOf[k] = map[m.docOf[k]] ?? m.docOf[k]; });
       Object.values(m.preg || {}).forEach(pg => { if (pg.guess && map[pg.guess.by]) pg.guess.by = map[pg.guess.by]; if (pg.cover && map[pg.cover.phys]) pg.cover.phys = map[pg.cover.phys]; });
       delete m.phys; }
+    try { docSync(L); } catch (e) { console.warn(e); }
     return L;
   }
   function hireDoc(m) {
@@ -1510,7 +1608,7 @@
   // opt: { hard, noBaby, momDies }
   function deliver(m, w, pg, bd, lines, opt) {
     opt = opt || {};
-    const k = w.id, lord = lordOfW(w), born = []; let hst = null; try { hst = heirState(w); } catch (e) {}
+    const k = w.id, lord = lordOfW(w), born = []; let hst = null; try { if (!pg.rite) hst = heirState(w); } catch (e) {}   // 社神子不演「盼了多年」
     delete m.preg[k];
     m.rest[k] = bd + (opt.hard ? 90 : 40);
     if (!opt.noBaby) {
@@ -1709,14 +1807,14 @@
     const m = M(); let n = 0;
     const tags = m.bedTag || {}, withs = m.bedWith || {};
     // 尚未出生的：受孕那天是社祭
-    Object.keys(m.preg || {}).forEach(k => { const pg = m.preg[k], t = (tags[k] || {})[pg.at]; if (pg && pg.secret && !pg.rite && (t === "春社" || t === "秋社")) { pg.rite = t; n++; } });
+    Object.keys(m.preg || {}).forEach(k => { const pg = m.preg[k], t = (tags[k] || {})[pg.at]; if (pg && pg.secret && !pg.rite && (t === "春社" || t === "秋社" || t === "神社教習")) { pg.rite = t; n++; } });
     state.persons.forEach(c => {
       if (c.riteBorn || c.birthYear == null) return;
       const ps = (c.parentIds || []).map(P).filter(Boolean), mo = ps.find(q => q.gender === "女"), dads = ps.filter(q => q.gender === "男");
       if (!mo || !dads.length) return;
       let hit = null;
       // 1. 太醫院紀錄：母親在春社、秋社那天與孩子的某位父親同房，算日子孩子正好在這一年出生
-      Object.entries(tags[mo.id] || {}).forEach(([d, t]) => { if (hit || (t !== "春社" && t !== "秋社")) return; const day = Number(d), who = (withs[mo.id] || {})[day];
+      Object.entries(tags[mo.id] || {}).forEach(([d, t]) => { if (hit || (t !== "春社" && t !== "秋社" && t !== "神社教習")) return; const day = Number(d), who = (withs[mo.id] || {})[day];
         if (who && dads.some(q => q.id === Number(who)) && Math.floor((day + 270) / 360) === c.birthYear) hit = { rite: t, year: Math.floor(day / 360), dad: Number(who) }; });
       // 2. 神女、神子名單：母親是神女而父親入過她的帳，或父親是神子而母親入過他的帳
       if (!hit && mo.goddessYear > 0 && [mo.goddessYear, mo.goddessYear + 1].includes(c.birthYear)) { const d = dads.find(q => (mo.goddessMen || []).includes(q.id)); if (d) hit = { rite: "春社", year: mo.goddessYear, dad: d.id }; }
@@ -1752,7 +1850,7 @@
       const L = [`兩滴血各自打轉，始終不肯相融。`, `屋裡靜了一會兒。鄉老咳了一聲，說：「${rite}得來的孩子，本就是社神給的。社神子不論血緣，這是古禮。」`, real ? "說書人知道：孩子其實是親生的，是這碗水錯了。" : ""].filter(Boolean);
       setM(m);
       const opts = [[`依社祭的規矩，照樣當自己的孩子養`, () => { const mm = M(); const out = []; if (mom && !mom.deceased) favLine(mm, mom, 4, out); diary(nom, `與${ch.name}血不相融，仍照社祭的規矩養著。`); setM(mm); return [`${nom.name}把碗裡的水潑在院子裡，說：「社神給的，就是我的。」`, `從那天起，誰也沒再提過這碗水。`, ...out]; }]];
-      if (sf && sf.id !== nom.id && !sf.deceased) opts.push([`請生父${sf.name}把孩子認回去`, () => { const mm = M(), out = []; unlinkFather(nom, ch); const lf = famOfP(sf); if (lf) { renameTo(ch, lf, mom); ch.familyId = lf.id; ch.role = "庶出子女"; } famBump(sf, "prestige", 1, out, "認回社神子"); rec(mm, mom || ch, `${ch.name}由生父${sf.name}認回`); diary(sf, `把${rite}所得的${ch.name}認了回去。`); setM(mm); try { normalizeRelations(); saveState(); } catch (e) {}
+      if (sf && sf.id !== nom.id && !sf.deceased && rite !== "春社" && rite !== "秋社") opts.push([`請生父${sf.name}把孩子認回去`, () => { const mm = M(), out = []; unlinkFather(nom, ch); const lf = famOfP(sf); if (lf) { renameTo(ch, lf, mom); ch.familyId = lf.id; ch.role = "庶出子女"; } famBump(sf, "prestige", 1, out, "認回社神子"); rec(mm, mom || ch, `${ch.name}由生父${sf.name}認回`); diary(sf, `把${rite}所得的${ch.name}認了回去。`); setM(mm); try { normalizeRelations(); saveState(); } catch (e) {}
         return [`${sf.name}親自上門，當著鄉老的面，把${ch.name}的名字寫進了${lf ? famName(lf) : "自家"}的族譜。`, `${nom.name}送到門口，什麼也沒說。`, ...out]; }]);
       if (!ch.shrineRaised && (age(ch) ?? 0) < 16) opts.push(["送至神社撫養", () => { const mm = M(), out = []; toShrine(ch, mom, out); if (mom && !mom.deceased) favLine(mm, mom, -2, out); setM(mm); return [`${nom.name}說，社神的孩子，就讓社神去養。`, ...shrineLines(ch, mom), ...out]; }]);
       opts.push(["心裡終究過不去", () => { const mm = M(), out = []; if (mom && !mom.deceased) favLine(mm, mom, -6, out); bloodAfter(mm, "bear", mom, nom, ch, sf, real); setM(mm); return [`規矩是規矩，${nom.name}嘴上不說，看${ch.name}的眼神卻淡了。`, ...out]; }]);
@@ -2087,6 +2185,8 @@
     render: () => render(),
     // 說書等其他系統要「過一天」：回傳這一天發生的事、明天的日期、節日按鈕
     passDay() { const m = M(); if (m.day >= 360) return { end: true, lines: [], next: "歲末", fest: "" }; const lines = []; const born = nextDay(m, lines, true) || []; const mm = M();
+      try { window.zongzuTalent && window.zongzuTalent.staff(); } catch (e) {}
+      if ((mm.news || []).length) pendNews = true;
       return { end: false, lines: lines.filter(l => l[0] !== "§"), born: born.length, next: mm.day < 360 ? dateOf(abs(mm)).split("・")[1] : "歲末", fest: festBtn(), news: (mm.news || []).length }; },
     favOf: w => w ? favOf(M(), w) : 50,
     doctor: id => { docMonth = 0; docFrom = null; doctor(id); },
@@ -2099,11 +2199,12 @@
       const m = M(), a = abs(m);
       if (tag && w) { m.bedTag = m.bedTag || {}; (m.bedTag[w.id] = m.bedTag[w.id] || {})[a] = tag; } if (!w || !man || (age(w) ?? 0) < 18 || (age(man) ?? 0) < 18) return { fert: false, hit: false };
       const hus = husOf(w), secret = !hus || hus.id !== man.id;
+      try { window.zongzuTalent && window.zongzuTalent.afterBed(w, man); } catch (e) {}
       m.bed = m.bed || {}; if (!(m.bed[w.id] || []).includes(a)) { (m.bed[w.id] = m.bed[w.id] || []).push(a); m.bed[w.id] = m.bed[w.id].slice(-60); }
       if (secret) { m.bedWith = m.bedWith || {}; (m.bedWith[w.id] = m.bedWith[w.id] || {})[a] = man.id; noteLiaison(m, man, w, a); }
       if (m.preg[w.id] || (m.rest[w.id] || 0) > a) { if (knownPreg(m, w)) bedRisk(m, w, null); setM(m); return { fert: false, hit: false, secret, busy: true }; }
       const fert = fertile(w, a), hit = Math.random() < ageFert(w) * maleFert(man) * (fert ? .22 + favOf(m, w) / 400 : .01);
-      if (hit) m.preg[w.id] = secret ? newPreg(w, a, Object.assign({ secret: man.id }, tag === "春社" || tag === "秋社" ? { rite: tag } : {})) : newPreg(w, a);
+      if (hit) m.preg[w.id] = secret ? newPreg(w, a, Object.assign({ secret: man.id }, tag === "春社" || tag === "秋社" || tag === "神社教習" ? { rite: tag } : {})) : newPreg(w, a);
       setM(m);
       return { fert, hit, secret };
     },
@@ -2173,6 +2274,8 @@
   function closeBox() { document.getElementById("gameSheet").classList.remove("on"); }
 
   document.addEventListener("DOMContentLoaded", () => {
+    // 太醫名單掛上名位卷宗（開檔時同步一次）
+    setTimeout(() => { try { const m = M(); if (m) { physList(m); setM(m); } } catch (e) { console.warn(e); } }, 1200);
     setTimeout(() => { try { riteScan(); } catch (e) { console.warn(e); } render(); }, 0);
     const uyv = window.updateYearViews;
     if (uyv) window.updateYearViews = function () { const r = uyv.apply(this, arguments); try { showDate(); } catch (e) {} return r; };
@@ -2192,6 +2295,8 @@
     });
     // 私情：後宮名冊、名帖、敗露時的選擇，都在這裡接
     document.addEventListener("click", e => {
+      // 名帖「私情」裡的名字：打開那個人的名帖
+      const lp = e.target.closest("#shLiaison [data-h-person]"); if (lp && window.zongzuSelect) { e.preventDefault(); return window.zongzuSelect(Number(lp.dataset.hPerson)); }
       const g = e.target.closest("[data-lv-go]"); if (g && !g.disabled) { e.preventDefault(); return tryst(Number(g.dataset.lvGo), Number(g.dataset.lvMan)); }
       const en = e.target.closest("[data-lv-end]"); if (en) { e.preventDefault(); return lvEndClick(Number(en.dataset.lvEnd), Number(en.dataset.lvMan)); }
       const dc = e.target.closest("[data-lv-disc]"); if (dc) { e.preventDefault(); return discChoose(dc.dataset.lvDisc); }

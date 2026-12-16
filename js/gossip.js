@@ -1095,9 +1095,10 @@
     const fi = pool.findIndex(x => x.t.month);
     if (fi >= 0) { const x = pool.splice(fi, 1)[0]; used.add(x.t.id); out.push({ id: x.t.id, cast: x.c, done: false, teaser: x.t.teaser(x.c.map(P)) }); }
     while (out.length < n && pool.length) {
-      // 體能：劇中男子（或女子）體能好的，這段奇聞更容易被說到
+      // 風月：劇中男子（或女子）風月高的，這段奇聞更容易被說到（沒有風月資料時看體能）
       const PT = (window.ZONGZU_ADULT && window.ZONGZU_ADULT.physTales) || {};
-      const wOf = x => { const g = PT[x.t.id]; if (!g || !window.zongzuPhys) return x.t.w; const who = (x.c || []).map(P).find(q => q && q.gender === (g === "M" ? "男" : "女")); if (!who) return x.t.w; const v = window.zongzuPhys.of(who); return x.t.w * (.4 + .6 * Math.pow(v / 50, 3)); };
+      const statOf = q => window.zongzuTalent ? window.zongzuTalent.love(q) : window.zongzuPhys ? window.zongzuPhys.of(q) : 50;
+      const wOf = x => { const g = PT[x.t.id]; if (!g) return x.t.w; const who = (x.c || []).map(P).find(q => q && q.gender === (g === "M" ? "男" : "女")); if (!who) return x.t.w; const v = Math.max(5, statOf(who)); return x.t.w * (.4 + .6 * Math.pow(v / 45, 3)); };
       const tot = pool.reduce((a, x) => a + wOf(x), 0); let r = Math.random() * tot, i = 0;
       for (; i < pool.length; i++) { r -= wOf(pool[i]); if (r <= 0) break; }
       const x = pool.splice(Math.min(i, pool.length - 1), 1)[0];
