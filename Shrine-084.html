@@ -1,0 +1,1963 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#193f3b"><title>社神錄 · 歲末送燈</title>
+<style>
+:root{--jade:#193f3b;--jade2:#215650;--cream:#f4efe2;--paper:#fffcf4;--line:#ddcfb9;--ink:#243f39;--red:#a8412d;--gold:#b78149;--muted:#6b6556;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;--serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--pad:max(14px,calc((100% - 1040px)/2))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:var(--cream);color:var(--ink);font:16px/1.7 var(--sans)}
+h1,h2,h3{font-family:var(--serif);letter-spacing:.08em;margin:0 0 6px;line-height:1.4}
+h2{font-size:21px}h3{font-size:17px}p{margin:6px 0}
+em{color:#ae472f;font-style:normal}
+small{font-size:13px;color:var(--muted)}
+a{color:var(--red)}
+
+/* 標題區（僅建角畫面） */
+header{flex:none;position:relative;overflow:hidden;background:linear-gradient(120deg,#193f3b,#1f4d46);color:#f7efdb}
+header svg{position:absolute;right:0;bottom:0;width:min(72%,760px);height:auto}
+article{position:relative;padding:12px var(--pad);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;min-height:86px}
+article small{width:100%;color:#cfd9c8;letter-spacing:.18em;font-size:12px}
+article h1{margin:0;font-size:30px;letter-spacing:.22em;color:#fff}
+.ver{color:#ffda91;font-size:14px;letter-spacing:.12em}
+body.play header{display:none}
+
+/* 按鈕與表單 */
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 14px;margin:0;border:1px solid #cfc3ab;border-radius:8px;background:#fffaf0;transition:background .15s,color .15s,border-color .15s,transform .05s}
+button:hover:not(:disabled){background:#efe6d2}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on,button.on:hover:not(:disabled){background:var(--jade2);color:#fff;border-color:var(--jade2)}
+button.go{background:var(--red);color:#fff;border-color:transparent;font-weight:600}
+button.go:hover:not(:disabled){background:#8f3523}
+button.ghost{min-height:32px;padding:2px 12px;background:transparent;color:inherit;border-color:#ffffff66}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select{min-height:42px;max-width:100%;padding:8px 10px;border:1px solid #cfc3ab;border-radius:8px;background:#fffaf0}
+input[type=range]{min-height:0;padding:0;border:0;background:none;accent-color:var(--red);flex:1;min-width:120px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.f>span{font-size:13px;color:var(--muted)}
+.f select,.f input{width:100%;color:var(--ink)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fields3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.fields .wide{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button.chip{min-height:40px;padding:6px 16px;border-radius:999px}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:#ece5d3;color:var(--muted)}
+.tag.wait{background:#f6e4c4;color:#8a5a1e}.tag.done{background:#e1efe7;color:#1a6a54}
+
+/* 版面容器 */
+main{flex:1;min-height:0;overflow:auto;padding:14px var(--pad) 24px;scrollbar-width:thin;overscroll-behavior:contain}
+section{min-width:0;margin:0 0 12px;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+blockquote{margin:12px 0 0;padding:12px 16px;border-left:3px solid var(--gold);background:#f3ebd9;border-radius:0 8px 8px 0;font:17px/1.8 var(--serif)}
+.no{display:inline-grid;place-items:center;width:1.55em;height:1.55em;margin-right:8px;border-radius:50%;background:var(--jade);color:#f7efdb;font:normal 14px var(--serif);letter-spacing:0;vertical-align:.1em}
+.lead{color:var(--muted);margin:0 0 12px}
+.hint{font-size:13px;color:var(--muted);text-align:center;margin:-4px 0 10px}
+.resume{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding:12px 16px;background:#fbf1de;border:1px solid #e3c995;border-radius:12px}
+.resume div{display:flex;flex-direction:column;line-height:1.4}
+
+/* 建角：技藝配點 */
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sh h3{margin:0}
+.pill{font-size:14px;font-weight:600;padding:2px 12px;border-radius:999px;background:#f6e4c4;color:#8a5a1e}
+.pill.ok{background:#e1efe7;color:#1a6a54}
+.tools{display:flex;gap:8px;margin:8px 0 10px}
+.tools button{min-height:36px;padding:4px 14px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.cell{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;background:#fffaf0;border:1px solid #e6dcc8;border-radius:10px}
+.cell.gift{background:#fbf1de;border-color:var(--gold)}
+.nm{display:flex;flex-direction:column;line-height:1.25}
+.nm small{font-size:11px;color:var(--gold)}
+.step{display:inline-flex;align-items:center;gap:4px}
+.step button{min-width:34px;min-height:34px;padding:0;font-size:18px;line-height:1}
+.step b{min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
+.phys{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.phys b{font-weight:600;white-space:nowrap}
+.actions{position:sticky;bottom:-24px;z-index:3;margin:0 -2px;padding:10px 2px 24px;background:linear-gradient(to top,var(--cream) 78%,#f4efe200)}
+.act-row{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+#msg{color:var(--red);font-size:14px;min-height:0;margin-bottom:4px}
+#msg:empty{display:none}
+
+/* 遊戲：頂部狀態列 */
+#hud{flex:none;background:var(--jade);color:#f7efdb;border-bottom:3px solid var(--gold);padding:8px var(--pad) 7px}
+#hud:empty{display:none}
+.hud-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.who{font:700 18px var(--serif);letter-spacing:.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phase{font:600 15px var(--sans);padding:2px 14px;border-radius:999px;background:#ffffff1f;white-space:nowrap}
+.coin{justify-self:end;font:700 19px var(--serif);color:#ffda91;white-space:nowrap}
+.hud-sub{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:13px;color:#d6e0d4}
+.hud-sub>span{display:inline-flex;align-items:center;white-space:nowrap}
+.pips{display:inline-flex;gap:3px;margin-left:7px}
+.pip{width:6px;height:12px;border-radius:2px;background:#ffffff30}
+.pip.full{background:#ffda91}
+.meter{display:inline-block;width:52px;height:6px;margin-left:7px;border-radius:3px;background:#ffffff30;overflow:hidden}
+.meter span{display:block;height:100%;background:#7ed3b2}
+.trial{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid #ffffff2a}
+.trial small{color:#d6e0d4}
+
+/* 遊戲：底部分頁列 */
+#dock{display:none;flex:none;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 14px #0000000f;padding:4px var(--pad) max(4px,env(safe-area-inset-bottom))}
+body.play #dock{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+#dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:5px 0 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:12px;letter-spacing:.08em}
+#dock button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#dock button:hover:not(:disabled){background:#efe6d2}
+#dock button.on{background:#e3ede6;color:var(--jade2);font-weight:700}
+#dock button.on:hover:not(:disabled){background:#e3ede6;color:var(--jade2)}
+
+/* 遊戲：本旬 */
+.periods{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);overflow:hidden}
+.periods span{padding:5px 0;text-align:center;font-size:14px;color:var(--muted)}
+.periods .past{opacity:.5}
+.periods .on{background:var(--red);color:#fff;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.cards section{margin:0;padding:14px}
+.ch{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #d9c8ac}
+.ch h3{margin:0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:78px;padding:10px 12px;text-align:left;line-height:1.35}
+.tile b{font:700 17px var(--serif);color:var(--jade2);letter-spacing:.1em}
+.tile span{font-size:14px}
+.tile small{font-size:12px;color:var(--red)}
+.tile i{position:absolute;top:7px;right:8px;padding:0 8px;border-radius:999px;background:#ece5d3;color:var(--muted);font:normal 11px var(--sans)}
+.tile:hover:not(:disabled){border-color:var(--jade2);background:#f3f7f1}
+.cards .fields{margin-bottom:10px}
+.cards .go{width:100%}
+.pair{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin:10px 0 6px}
+.xp{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
+.xp progress{flex:1}
+progress{height:8px;accent-color:#327468}
+details.history{margin-top:12px;padding:8px 14px;background:#f8f2e6;border:1px solid var(--line);border-radius:12px}
+summary{cursor:pointer;min-height:32px;padding:4px 0;color:var(--jade2);font-weight:700}
+
+/* 結果文字 */
+.res+.res{margin-top:14px;padding-top:14px;border-top:1px solid #e6dcc8}
+.res h3{margin-bottom:2px}
+.res p,.res .prose{font:16.5px/1.9 var(--serif);margin:6px 0}
+.gain{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed #d9c8ac}
+.gain:empty{display:none}
+.gain span{padding:2px 10px;border-radius:999px;background:#e6f2ec;color:#08725d;font:600 13px/1.5 var(--sans)}
+.choices{display:grid;gap:8px;margin-top:12px}
+.choices button{padding:12px 14px;text-align:left;line-height:1.5;white-space:normal}
+.choices button:hover:not(:disabled){background:var(--jade2);color:#fff;border-color:var(--jade2)}
+
+/* 人物／管理 */
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #ebe4d5}
+.row:last-of-type{border-bottom:0}
+.npc{display:grid;grid-template-columns:4.2em 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ebe4d5}
+.sks{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.sk{display:grid;grid-template-columns:6.2em 1fr 2.8em 4.6em;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #ebe4d5}
+.sk b{text-align:right}
+.sk small{text-align:right;font-variant-numeric:tabular-nums}
+.sk .tg{display:block;font-size:11px;color:var(--gold);line-height:1.1}
+section h3:not(:first-child){margin-top:16px}
+
+/* 對話框 */
+dialog{width:min(520px,92vw);max-height:88dvh;overflow:auto;padding:22px;border:0;border-radius:14px;background:#fffaf0;color:#153f38;box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#112d29b0;backdrop-filter:blur(2px)}
+dialog[open]{animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+dialog h3{font-size:20px}
+dialog p{font:17px/1.85 var(--serif);margin:8px 0}
+dialog small{display:block}
+dialog .close{display:block;width:100%;margin-top:16px}
+dialog button{white-space:normal}
+.choice button{display:block;width:100%;margin:8px 0;padding:12px 14px;text-align:left;line-height:1.5}
+.choice button:hover:not(:disabled){background:var(--jade2);color:#fff;border-color:var(--jade2)}
+
+/* 響應式 */
+@media(max-width:900px){.cards{grid-template-columns:1fr 1fr}.cards section:last-child{grid-column:1/-1}.sks{grid-template-columns:1fr}}
+@media(max-width:600px){
+body{font-size:15px}
+main{padding:10px 10px 16px}
+section{padding:12px}
+.cards{grid-template-columns:1fr;gap:10px}
+.cards section:last-child{grid-column:auto}
+article h1{font-size:26px}
+header svg{width:100%;opacity:.6}
+.who{font-size:16px}.coin{font-size:17px}
+.fields3{grid-template-columns:1fr 1fr 1fr;gap:6px}
+.resume{flex-direction:column;align-items:stretch}
+.sk{grid-template-columns:5.6em 1fr 2.6em 4.2em}
+blockquote{font-size:16px}
+.actions{bottom:-16px;padding-bottom:16px}
+}
+@media(max-width:360px){.hud-sub{font-size:12px}.meter{width:36px}.phase{padding:2px 8px}}
+@media(max-height:480px){header,.hud-sub{display:none}#dock button{min-height:40px;flex-direction:row;gap:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main,article{width:100%;margin-inline:auto}
+#hud,#dock{padding-inline:max(var(--pad),calc((100% - 1200px)/2 + var(--pad)))}
+body{height:100vh;height:100dvh}
+.jump{display:none}
+.offline{display:flex;justify-content:flex-end;align-items:center;min-height:40px;font-size:14px;gap:15px;margin-bottom:6px}
+dialog{overscroll-behavior:contain}dialog:focus{outline:none}
+#app{overflow-anchor:none;scroll-padding-bottom:90px}
+body.play #app{scroll-padding-bottom:8px}
+.hud-sub{flex-wrap:wrap;row-gap:0}
+.actions{padding-bottom:max(14px,env(safe-area-inset-bottom));bottom:0;background:var(--cream)}
+.act-row button{padding:7px 4px;line-height:1.4}
+.act-row small{display:block;font-size:12px}
+@media(max-width:900px){
+.jump{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:-14px;z-index:2;background:var(--cream);padding:6px 0}
+.jump button{font-size:14px;min-height:38px;padding:4px;color:var(--jade)}
+.cards section{scroll-margin-top:54px}
+}
+@media(max-width:600px){
+.jump{top:-10px}
+input,select{font-size:16px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cell{padding:6px 4px}.step{gap:2px}.step b{min-width:1.1em}
+.step button{min-width:32px}
+.fields3 select{padding-inline:4px}
+}
+@media(max-width:365px){.pips,.meter{display:none}.grid{grid-template-columns:1fr}.step button{min-width:44px}}
+@media(max-height:480px){.hud-sub{display:flex;margin:0}.actions{padding-block:4px}.jump{position:static}.cards section{scroll-margin-top:0}}
+#dock button{position:relative}
+#dock .unread::after{content:"";position:absolute;top:3px;left:calc(50% + 6px);width:9px;height:9px;border-radius:50%;background:#cf342b;box-shadow:0 0 0 2px var(--paper)}
+.jump button:disabled{background:#e5e3df;color:#777672;border-color:#d3d2cd;opacity:1}
+.guide{font-size:14px;color:var(--jade);padding:5px 0 10px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.stats div{background:#f3eddf;padding:9px;border-radius:8px;display:flex;justify-content:space-between;gap:5px}
+.rank{text-align:center;color:#ffda91;font-size:13px}
+@media(min-width:901px){.jump{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:8px}}
+@media(max-height:480px){#dock .unread::after{left:calc(50% - 15px)}}
+progress,.sk,.sks,.npc,.xp{min-width:0}
+.sk progress{width:100%}.sk{grid-template-columns:5em minmax(0,1fr) 2.6em 5em}
+@media(max-width:400px){.npc{grid-template-columns:1fr auto}.npc small{grid-row:2;grid-column:1/-1}.sk{grid-template-columns:4.2em minmax(0,1fr) 2.3em 4.5em}}
+.skip{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}.skip button{padding:6px 10px;color:var(--red);flex:none;min-height:40px}.extra{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.extra button{display:block;width:100%;margin:6px 0}.extra small{display:block}.extra h3{font-size:16px}
+.gain .loss{color:#b12823}.item,.gain .item{display:inline-block;background:#ffe68b;color:#674500;border:1px solid #d2ad36;padding:2px 9px;border-radius:6px;font-weight:700}
+.major,.birthday{padding:14px;border:1px solid #bb9345;border-radius:10px;background:#fff5d8;margin:12px 0}
+.major h3,.seal{text-align:center;color:#933d2b}.seal{letter-spacing:.22em;font-weight:bold;border-bottom:1px solid #d2ad62;margin-bottom:9px}
+.portable{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#saveInfo{display:block;overflow-wrap:anywhere}
+.major>small{display:block;text-align:center;margin:4px 0 10px}
+.gain .outcome{background:#d7eaff;color:#174e99}
+.bonds,.mates{margin:12px 0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--cream)}
+.bonds .row{display:flex;flex-wrap:wrap}.bonds .row:last-child{border:0}
+.bonds small{width:100%}.bonds strong{font-size:14px;font-weight:500;color:var(--jade2)}
+.themePick{margin-bottom:18px}.themePick button{min-height:42px}
+.jtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.jtabs button{font-size:14px;padding:6px 9px}
+.duos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.duos label{min-width:0}.duos select{width:100%}
+:root[data-mode=night]{color-scheme:dark;--cream:#101e21;--paper:#1a2e31;--ink:#f2ead9;--line:#405857;--gold:#dbb779;--muted:#b2c6c4;--jade:#a3dfd4;--jade2:#9cdecb;--red:#ffab8e}
+[data-mode=night] #hud{background:#123b38}
+[data-mode=night] :is(button,input,select,.cell,.stats div,blockquote,details.history,dialog,.tag,.tile i){background:#233a3d;color:var(--ink);border-color:#476261}
+[data-mode=night] :is(button:hover:not(:disabled),.cell.gift,.tag.done,.pill.ok,#dock button.on,#dock button:hover:not(:disabled)){background:#305953;color:#ecfff6}
+[data-mode=night] :is(button.on,button.on:hover:not(:disabled),.choice button:hover:not(:disabled)){background:#25665a;color:white;border-color:#62ad9b}
+[data-mode=night] :is(button.go,.periods .on,button.go:hover:not(:disabled)){background:#993f32;color:white}
+[data-mode=night] :is(.row,.ch,.npc,.sk,.res,.gain,.extra){border-color:var(--line)}
+[data-mode=night] :is(.major,.birthday,.tag.wait,.pill){background:#403324;color:#ffe2aa;border-color:#b38c50}
+[data-mode=night] :is(.major h3,.seal,.major small){color:#ffdc99}
+[data-mode=night] .jump button:disabled{background:#273537;color:#92a09e}
+[data-mode=night] #dock button{background:transparent;color:var(--muted)}
+[data-mode=night] #dock button.on{background:#32534e;color:#dcfff6}
+[data-mode=night] .gain span{background:#184438;color:#aaf0cf}
+[data-mode=night] .gain .loss{background:#4a2a2a;color:#ffb3a7}
+[data-mode=night] .gain .outcome{background:#203d62;color:#acd3ff}
+[data-mode=night] :is(.item,.gain .item){background:#554016;color:#ffe593}
+[data-mode=night] .no{background:#315c53;color:white}
+.sk{grid-template-columns:4.5em minmax(0,1fr) 2.6em 5.2em}
+.sk>span:first-child{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sk .tg{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;width:19px;height:19px;border:1px solid var(--line);border-radius:5px;background:var(--cream);font-size:12px;color:var(--jade2);font-weight:600}
+.sk>small:last-child{white-space:nowrap}
+@media(max-width:370px){.sk{gap:3px;grid-template-columns:4em minmax(0,1fr) 2.2em 4.7em}.sk>small:last-child{font-size:12px}}
+.entry summary{line-height:1.55;overflow-wrap:anywhere}
+.entry summary small{display:block;font-weight:400;margin-left:16px}
+.entry[open] summary{padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.entry .res{overflow-wrap:anywhere}
+.res .pairInfo{font:13px/1.7 var(--sans);color:var(--muted);background:var(--cream);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 12px}
+.history + .cards{margin-top:16px}.verse{margin:0 0 .72em;line-height:1.75}.verse b{color:var(--jade2)}.reader{display:flex;gap:10px}.reader button{flex:1}.lantern .go{width:100%;margin-top:16px}.lantern h2{margin:12px 0}.lantern{max-width:640px;margin:auto}
+.lantern .choices{margin:14px 0 18px;gap:10px}.lantern .choices+button{display:block;width:100%}dialog .reader{margin-top:18px;align-items:stretch}dialog .reader button{margin:0;width:auto;min-width:0;flex:1 1 0;padding:12px 6px}.gain{row-gap:8px}
+section.festival,section.lantern{max-width:680px;margin:0 auto 16px;padding:14px;border-color:#b99a67;overflow:hidden}
+.fest{position:relative;isolation:isolate;background:linear-gradient(120deg,#123e3c,#326960);margin:-14px -14px 18px;padding:18px 22% 18px 20px;border-bottom:3px solid #c9a46b;min-height:96px;display:flex;align-items:center}
+.fest.moon{background:linear-gradient(115deg,#202f49,#514054)}.fest.flower{background:linear-gradient(115deg,#693649,#a95b60)}
+.fest svg{position:absolute;right:0;bottom:0;width:min(29%,140px);z-index:-1}
+.fest small{display:block;color:#ffe0a8;font:14px/1.6 var(--serif);letter-spacing:.07em}
+.fest strong{display:block;font:600 clamp(21px,5vw,26px)/1.4 var(--serif);color:#fff9ec;margin-top:4px}
+.festival .choices button,.lantern .choices button{min-height:45px;white-space:normal}
+.festival .choices{margin-top:18px}.lantern .fest+small{display:block;margin-bottom:12px}
+.bag{margin:10px 0}.bag>summary{font-weight:600}.bag[open]>small{display:block;margin:10px 0}.bag>.entry{margin:10px 0}.festival .choices small{display:block;margin-top:4px}
+.riteAsk{display:grid;gap:8px;margin:14px 0}.riteAsk button{text-align:left;padding:10px}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#pick .seed{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);gap:8px}
+#pick .seed button,#pick .phys button,.fields.rename button{min-height:42px;height:42px;padding:6px 13px;font-size:15px}
+.fields.rename{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.fields.rename input{height:42px;min-height:42px}
+.sk>span:first-child{flex-direction:column;align-items:flex-start;gap:2px}
+.sk .tg{width:auto;padding:2px 5px;border-radius:5px;font-size:12px;height:21px}
+.duos{display:block}.pairLine{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px;margin:10px 0}
+.pairLine>b,.pairLine>small{line-height:44px;color:var(--gold)}
+.pairLine select{min-width:0;padding-inline:5px}
+html body .verse,html body .prose,html body dialog p,html body .lantern p,html body .festival p,html body .res p{font:17px/1.85 var(--serif);overflow-wrap:anywhere}
+html body .verse b{font-weight:700}
+
+.calNav{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:12px 0}
+.calNav button,.calBack{min-height:36px;font-size:14px;padding:6px 9px}
+.calGrid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.calGrid>div{position:relative;text-align:center;padding:5px 0 9px;min-height:42px;background:var(--cream);border:1px solid var(--line);font:15px/1.4 var(--sans);border-radius:3px}
+.calGrid .holiday{color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--paper));font-weight:bold}
+.calGrid .now{outline:2px solid var(--jade2);outline-offset:-2px}
+.calGrid em{font-size:12px;display:block;font-style:normal;color:inherit;line-height:1.35}
+.calGrid i{position:absolute;bottom:3px;left:calc(50% - 2.5px);height:5px;width:5px;border-radius:50%;background:var(--jade2)}
+.calLog{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
+@media(max-width:850px){.calGrid{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}}
+@media(max-width:520px){.calGrid{grid-template-columns:repeat(5,minmax(0,1fr))}.pairLine{gap:5px}.pairLine>small{font-size:12px}}
+html body .verse b.chosen{font:inherit;font-weight:700;color:inherit}
+.sks .sk>span:first-child{display:flex;flex-direction:row;align-items:baseline;gap:6px}
+.sks .sk{grid-template-columns:5.7em minmax(0,1fr) 2.4em 4.5em;min-height:40px;gap:4px}
+.sks .sk .talentText{font:12px/1.2 var(--sans);color:var(--muted);white-space:nowrap}
+.calGrid .periodDay,.cycleKey .periodDay{background:#e2ded6;color:#564d45;border-color:#cfc6b6}
+.calGrid .fertileDay,.cycleKey .fertileDay{background:#f7d7d1;color:#8b382c;border-color:#e4b7af}
+.calGrid .holiday em{color:var(--red)}
+.calGrid i{background:#1c1c19}
+[data-mode=night] .calGrid i{background:#090909;box-shadow:0 0 0 1px #e5dcc6}
+[data-mode=night] .calGrid .now{outline-color:#c29142}
+.cycleKey{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px}
+.cycleKey i{display:inline-block;height:12px;width:12px;margin-right:5px;vertical-align:middle;border:1px solid;border-radius:2px}
+.calLog{font:16px/1.6 var(--serif);padding:5px 0}
+ .directory{margin:16px 0}.directory .history{margin:8px 0}.directory p{font-size:15px;line-height:1.7}.directory summary{cursor:pointer}.directory .stats div{padding:6px}.xp progress{min-width:0;flex:1}
+body .page81,body dialog .page81{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:20px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+body .page81 button,body dialog .page81 button{width:auto;min-width:0;max-width:100%;min-height:36px;padding:6px 15px;margin:0;font:14px/1.45 var(--sans);justify-self:start;grid-column:1}
+body .page81 button.forward,body dialog .page81 button.forward{grid-column:2;justify-self:end}
+body dialog .readerEnd{display:block;margin:18px 0 0 auto;width:auto}
+body dialog .choiceEnd{margin-top:18px}
+.calNav:first-child>button:disabled{visibility:hidden}
+.calGrid .holiday:is(.periodDay,.fertileDay){background:color-mix(in srgb,var(--red) 9%,var(--paper));color:var(--red)}
+.calGrid .holiday.periodDay{box-shadow:inset 0 4px #aaa397}
+.calGrid .holiday.fertileDay{box-shadow:inset 0 4px #e7908a}
+.bonds .row strong{width:100%}
+.choice button .meet82,.tile small.meet82{display:block;color:var(--red);font:12px/1.6 var(--sans);margin-top:4px}
+.bonds .row .lesson82{font-size:13px;color:var(--muted)}
+.edit83{font:16px/1.7 system-ui;overflow-wrap:anywhere}.edit83 .editgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.edit83 input,.edit83 select{box-sizing:border-box;display:block;padding:9px;width:100%;font-size:16px;min-width:0}.edit83 label{display:block;font:14px/1.65 system-ui}.edit83 details{margin:12px 0;padding:10px;border:1px solid #ac956d;border-radius:8px}.edit83 summary{cursor:pointer;font-weight:bold}.edit83 button{margin:20px 0 0;padding:10px 15px;border-radius:8px}.edit83 p{font:14px/1.65 system-ui}</style>
+<header><svg viewBox="0 0 780 185" aria-hidden="true"><circle cx="530" cy="86" r="57" fill="#ce6448"/><path fill="#476c60" d="M0 185L180 90 230 105 344 38 551 150 730 43 780 58V185"/><path fill="#294e45" d="M0 185L270 99 352 139 470 82 580 148 780 76V185"/><g fill="#132f2e"><path d="M314 185V125H273Q396 112 467 57Q543 111 665 125H618V185H586V140H348V185M402 185V137H525V185"/><path stroke="#132f2e" stroke-width="6" d="M467 66V43M430 57L505 57"/></g><path stroke="#dfbb81" fill="none" d="M275 125Q390 113 467 57Q545 112 665 125M310 130H623"/><path stroke="#ddb66c" stroke-width="9" d="M376 152v14m177-14v14"/></svg><article><small>宗族之書　／　大周外傳</small><h1>社神錄</h1><span class="ver">歲末送燈 · 0.8.4</span></article></header>
+<div id="hud"></div>
+<main id="app"></main>
+<nav id="dock" aria-label="主選單"></nav>
+<script>
+const $=id=>document.getElementById(id),A='琴藝 劍舞 香道 醫理 書畫 釀酒 舞蹈 琵琶 茶道 刺繡 詩詞 占卜'.split(' '),N='裴瑾 謝盈桐 沈沐安 景知然 蘇綺羅 蘭昭寧'.split(' '),S=[[1,5,8],[8,10,4],[0,4,7],[3,2,5],[7,9,0],[6,11,1]],F=['農戶','商賈','武將','書香','靖王府'],P=[[3,5,9,1,6,11],[3,5,7,2,4,8],[1,3,5,4,6,11],[0,4,10,8,2,7],[0,4,10,8,2,6]],Z=()=>A.map(()=>0),sum=a=>a.reduce((x,y)=>x+y,0),B=(l,f,d=false,c='')=>'<button class="'+c+'" '+(d?'disabled':'')+' onclick="'+f+'">'+l+'</button>',opts=(l,v)=>l.map((a,i)=>'<option '+(v==i?'selected':'')+' value="'+i+'">'+a+'</option>').join(''),tabs=(l,k,v)=>l.map((x,i)=>B(x,k+'='+i+';draw()',false,i===v?'on':'')).join(''),key='dazhou01'
+let practice=1,looks=rollLooks()
+let g=null,f=0,pt=A.map(()=>1),gift=P[0].slice(0,3),tal=[1,0,6],view=0,slot=1,place=0,art=1,lead=0,aid=5,peer=0,saved,fail=false
+try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+function renameHero(){if(['林知秋','周知秋'].includes(document.getElementById("who").value))document.getElementById("who").value=f===4?'周知秋':'林知秋'}
+function setFam(i){if(f===i)return;f=i;initialLove=rollLove();renameHero();gift=P[f].filter(j=>pt[j]<6).slice(0,3);init()}
+function famChips(){return F.map((x,i)=>B(x,'setFam('+i+')',false,'chip'+(i===f?' on':''))).join('')}
+function saveControls(){
+ return '<div class="portable">'+(g||saved?B('匯出存檔','exportGame()',false,'on'):'')+B('匯入存檔','pickSave()')+'<input type="file" hidden id="loadFile" accept=".json,application/json" onchange="loadGame(this)"></div><small id="saveInfo" role="status">換裝置前請匯出 JSON 檔，在新裝置開啟遊戲後匯入。</small>'
+}
+function pickSave(){$('loadFile').click()}
+function exportGame(){
+ const state=g||saved
+ if(!state)return
+ const time=new Date().toISOString(),data=JSON.stringify({game:'社神錄',version:1,time,state})
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+ link.download='社神錄_'+state.n+'_'+dateFor(state)+'_'+time.replace(/[:.]/g,'-')+'.json'
+ document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ $('saveInfo').textContent='已請瀏覽器下載存檔。清除資料前，請確認已保存 '+link.download
+}
+function validateSave(data){
+ const check=v=>{if(!v)throw Error('invalid')}
+ const num=(v,max=1000000)=>Number.isSafeInteger(v)&&v>=0&&v<=max
+ const arr=(a,n,m)=>Array.isArray(a)&&a.length===n&&a.every(v=>num(v,m))
+ const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o)
+ const safe=(v,d=0)=>{
+  check(d<14)
+  if(typeof v==='string')check(!v.replace(/<br>|<\/?b>/g,'').includes('<'))
+  if(v&&typeof v==='object')for(const [k,x] of Object.entries(v)){
+   check(!['__proto__','prototype','constructor'].includes(k)&&/^[A-Za-z0-9_]+$/.test(k));safe(x,d+1)
+  }
+ }
+ check(data.game==='社神錄'&&data.version===1&&obj(data.state));let v=data.state
+ safe(v)
+ if(v.peerXP84!=null)check(arr(v.peerXP84,2,3))
+ if(v.peerBonds!=null)check(Array.isArray(v.peerBonds)&&v.peerBonds.length===5&&v.peerBonds.every(a=>arr(a,3,100)))
+ if(v.bondUnits!=null)check(arr(v.bondUnits,8,3))
+ if(v.test83!=null)check(v.test83===true&&Array.isArray(v.base83)&&v.base83.length===6&&v.base83.every(row=>arr(row,3,999)))
+ if(v.invite83!=null)check(obj(v.invite83)&&num(v.invite83.id,5)&&typeof v.invite83.date==='string')
+ if(v.pending82!=null)check(num(v.pending82,2))
+ for(const key of ['outward','inward'])if(v[key]!=null)check(arr(v[key],6,100))
+ if(v.growth!=null)check(obj(v.growth)&&['h','w','love'].every(k=>num(v.growth[k],(threshold(v[k])||1)-1)))
+ check(typeof v.n==='string'&&/^[一-鿿㐀-䶿a-zA-Z]{1,7}$/.test(v.n)&&['男','女'].includes(v.sex)&&num(v.f,4))
+ check(num(v.t,8)&&num(v.rest,3)&&num(v.ap,9)&&num(v.period??0,2)&&num(v.chapter??0,8)&&num(v.wait??0,23))
+ check(v.t!==6||!v.chapter||v.chapter<=8)
+ check(v.t<7||num(v.mentor,5))
+ check(num(v.term??0,7))
+ if(v.duties)check(Array.isArray(v.duties)&&[4,8].includes(v.duties.length)&&v.duties.every(k=>k===null||num(k,1)))
+ check(arr(v.a,12,10)&&arr(v.xp,12,10000)&&arr(v.tal,3,11)&&arr(v.rel,6)&&arr(v.friends,3))
+ check(['h','w','looks','c','classes','vis','fee'].every(k=>num(v[k]))&&Number.isSafeInteger(v.fund)&&v.fee>=1&&v.fee<=6&&Array.isArray(v.seen))
+ check(!v.pair||arr(v.pair,2,5)&&v.pair[0]!==v.pair[1])
+ const event=e=>obj(e)&&['title','story','date'].every(k=>typeof e[k]==='string')&&Array.isArray(e.bonus)&&e.bonus.every(x=>typeof x==='string')
+ check(Array.isArray(v.log)&&v.log.every(e=>typeof e==='string'||event(e))&&(!v.last||event(v.last)))
+ if(v.winter){let w=v.winter;check(obj(w.met)&&obj(w.classes)&&Array.isArray(w.market)&&num(w.gift,1)&&num(w.home))}
+ if(v.readTabs)check(arr(v.readTabs,4)||arr(v.readTabs,5)||arr(v.readTabs,6)||arr(v.readTabs,7))
+ if(v.bonds!=null)check(Array.isArray(v.bonds)&&v.bonds.length===15&&v.bonds.every(row=>arr(row,3,100)))
+ if(v.listen!=null)check(arr(v.listen,15))
+ if(v.walks!=null)check(arr(v.walks,12,2))
+ for(let k of ['outward','inward'])if(v[k])check(arr(v[k],6,100))
+ if(v.step!=null)check(num(v.step,28))
+ for(let [a,b] of Object.entries({suit:2,care:1,blossom:5,love:100,mentor:5,delayTerm:9999,entryTerm:10000}))if(v[a]!=null)check(num(v[a],b))
+ if(v.slates!=null)check(arr(v.slates,3,5)&&new Set(v.slates).size===3)
+ if(v.retry)check(v.t===5&&num(v.delayTerm,9999))
+ if(v.rite){let r=v.rite;check(r.slept==null||typeof r.slept==='boolean');check(r.readPage==null||num(r.readPage,10));check(num(r.step,4)&&Array.isArray(r.asked)&&r.asked.every(q=>num(q,4))&&(r.step<2||[0,2,3].includes(r.id))&&(r.step===4||v.t===5&&event(v.last)))}
+ if(v.cycleKey!=null)check(num(v.cycleKey,1000000)&&v.cycleKey>0)
+ if(v.kitDate)check(typeof v.kitDate==='string'&&num(v.mentor,5))
+ if(v.springHosts!=null)check(num(v.springHosts,8))
+ if(v.last?.outcome!=null)check(typeof v.last.outcome==='string')
+ if(v.selectionSeen!=null)check(typeof v.selectionSeen==='boolean')
+ if(v.festResult!=null)check(['moon','spring','flower'].includes(v.festResult)&&obj(v.last))
+ if(v.lanternGuest!=null)check(num(v.lanternGuest,6))
+ if(v.fairNight!=null)check(typeof v.fairNight==='boolean')
+ if(v.springOpened!=null)check(typeof v.springOpened==='boolean')
+ if(v.fairDay!=null)check(num(v.fairDay,6))
+ if(v.flowerStep!=null)check(num(v.flowerStep,3))
+ if(v.lanternStep!=null)check(num(v.lanternStep,2))
+ if(v.lantern!=null)check(obj(v.lantern)&&num(v.lantern.guest,6)&&num(v.lantern.answer,1)&&num(v.luFriend,3))
+ if(!arr(v.selections,5,11))v.selections=[1,1,0,5,0]
+ for(const k of ['moon','exchange','tutored','readCount'])if(v[k]!=null)check(num(v[k]))
+ if(v.winter?.coach)check(Object.values(v.winter.coach).every(i=>num(i,5)))
+ if(v.winter?.lamp)check(['行','歸'].includes(v.winter.lamp))
+ check(v.t!==5||!v.wait||v.wait<=(v.sex==='女'?3:23))
+ return v
+}
+async function loadGame(input){
+ const file=input.files[0];if(!file)return
+ input.value=''
+ let v
+ try{
+  if(file.size>5*1024*1024)throw Error()
+  v=validateSave(JSON.parse(await file.text()))
+ }catch{$('saveInfo').textContent='讀取失敗。請選擇由《社神錄》匯出的完整 JSON 存檔。原進度未變動。';return}
+ if(v.test83?!confirm('載入測試存檔？本次不會自動存檔，也不會覆蓋本機進度。'):!confirm('讀取 '+v.n+' · '+dateFor(v)+' · '+v.log.length+' 筆紀錄？'+(g||saved?'將替換本機進度，若想保留請先取消並匯出。':'')))return
+ g=v;trial=v.test83===true;fail=false;journalTab=0;view=0
+ ;[art,practice,lead,aid,peer]=v.selections
+ if(peer>2)peer=0
+ draw();$('app').scrollTop=0
+}
+
+function create(){
+document.body.classList.remove('play');$('hud').innerHTML='';$('dock').innerHTML=''
+$('app').innerHTML=(saved?'<div class="resume"><div><b>發現上次進度</b><small>'+saved.n+' · '+(dateFor(saved)||'')+'</small></div>'+B('續讀上次進度','g=saved;openTab(0)',false,'go')+'</div>':'')+saveControls()+downloads()+'<section><h2><i class="no">一</i>初寫名帖</h2><p class="lead">十七歲，離新年還有六旬。先認識六位神官，帶著一門拿手技藝與足夠的體能迎接來年。</p><div class="fields"><label class="f"><span>姓名</span><input id="who" value="林知秋" maxlength=6 autocomplete="off"></label><label class="f"><span>性別</span><input value="女" readonly></label><div class="f wide"><span>出身</span><div class="chips" id="fams"></div></div></div><div id="blurb"></div></section><div id="pick"></div><div class="actions"><div id="msg" role="status"></div><div class="act-row">'+B('從十八歲生辰試玩<small>不存檔</small>','start(true)')+B('落筆入卷','start()',false,'go')+'</div></div>'}
+function init(){
+$('msg').textContent=''
+let left=12-sum(pt)
+$('fams').innerHTML=famChips()
+$('blurb').innerHTML='<blockquote>'+['兄妹相伴，母親留著景知然開的舊藥方。','兄姊打理鋪子，母親常和謝盈桐往來。','嫡兄與裴瑾切磋過，庶弟也嚷著要學劍。','弟妹跟著你翻閱祖父與沈沐安整理的殘譜。','靖王府嫡出，尚未受封。母妃還記得蘇綺羅彈過的曲子。姓名自動冠周姓。'][f]+'</blockquote>'
+$('pick').innerHTML='<section><h3><i class="no">二</i>家學<small>　選三項各加一級（已選 '+gift.length+'/3）</small></h3><div class="chips">'+P[f].map(i=>B(A[i],'toggle('+i+')',false,'chip'+(gift.includes(i)?' on':''))).join('')+'</div></section><section><div class="sh"><h3><i class="no">三</i>十二技藝</h3><span class="pill'+(left?'':' ok')+'">可分配 '+left+' 點</span></div><small>含家學上限 6 級。現有藝能 '+weightedArts(pt.map((v,i)=>v+gift.includes(i)))+'。</small><div class="tools">'+B('清空配點','pt=Z();init()')+B('隨機分配','roll()')+'</div><div class="grid">'+A.map((a,i)=>{let gf=gift.includes(i),n=pt[i]+gf;return '<div class="cell'+(gf?' gift':'')+'"><span class="nm">'+a+(gf?'<small>家學</small>':'')+'</span><span class="step">'+B('−','pt['+i+']--;init()',!pt[i])+'<b>'+n+'</b>'+B('+','pt['+i+']++;init()',!left||n>=6)+'</span></div>'}).join('')+'</div></section><section><h3><i class="no">四</i>天賦與體能</h3><small>三項天賦不可重複</small><div class="fields3">'+tal.map((t,i)=>'<label class="f"><span>'+(i?'次天賦':'主天賦')+'</span><select onchange="tal['+i+']=+this.value">'+opts(A,t)+'</select></label>').join('')+'</div><div class="f"><span>體能與學識</span><div class="phys"><input type=range id="phys" min=46 max=58 value=52 oninput="stats()" aria-label="體能"><b id="stats"></b>'+B('抽取',"$('phys').value=46+Math.floor(Math.random()*13);stats()")+'</div></div></section>'
+$('phys').value=base;stats()
+$('pick').lastElementChild.insertAdjacentHTML('beforeend','<div class="sh seed"><b id="looks">容貌 '+looks+'</b>'+'<small>70～85</small>'+B('重抽容貌','rerollLooks()')+'</div><div class="sh seed"><span><b id="loveSeed">風月 '+initialLove+'</b>　<small>'+loveRange().join('～')+'</small></span>'+B('重抽風月','rerollLove()')+'</div>')}
+function rerollLooks(){looks=rollLooks();$('looks').textContent='容貌 '+looks}
+let base=52,initialLove=rollLove()
+function loveRange(){return f===4?[10,40]:f>=2?[15,50]:[20,60]}
+function rollLove(){let [a,b]=loveRange();return a+Math.floor(Math.random()*(b-a+1))}
+function rerollLove(){initialLove=rollLove();$('loveSeed').textContent='風月 '+initialLove}
+function rollLooks(){return 70+Math.floor(Math.random()*16)}
+function stats(){base=+$('phys').value;$('stats').textContent='體能 '+base+'　學識 '+(104-base)}
+function toggle(i){if(gift.includes(i))gift=gift.filter(j=>j!=i);else if(gift.length<3&&pt[i]<6)gift.push(i);else $('msg').textContent='請先取消一項家學，或騰出一級空間。';init()}
+function roll(){pt=Z();while(sum(pt)<12){let i=Math.floor(Math.random()*12);if(pt[i]<5)pt[i]++}init()}
+let trial=false
+function start(quick=false){let n=$('who').value.trim();if(!/^[一-鿿㐀-䶿a-zA-Z]{1,6}$/.test(n)||gift.length!=3||new Set(tal).size!=3||sum(pt)!=12)return $('msg').textContent='請輸入中英文姓名、選三項家學與三種不同天賦，並用完點數。'
+if(!quick&&saved&&!confirm('建立新人物將覆蓋上次進度，繼續嗎？'))return
+g={growth:{h:0,w:0,love:0},n:f===4?'周'+n.replace(/^周/,''):n,f,sex:'女',a:pt.map((v,i)=>v+gift.includes(i)),xp:Z(),tal,looks,love:initialLove,h:base,w:104-base,c:[30,55,45,45,70][f],t:0,cycleKey:1+Math.floor(Math.random()*1000000),rel:N.map(()=>0),ap:9,dayMode:9,rest:0,log:['家人替你備好了課費。午後可前往教習，劍舞與舞蹈能鍛鍊體能。'],classes:0,seen:[],earn:0,fund:500,fee:3,auto:true,friends:[0,0,0],vis:0};trial=quick;if(quick){g.t=5;g.wait=0;g.ap=4;g.h=70;g.log=['試玩起點 · 十八歲，體能 70。'];birthdayStart()}if(!quick)return act(-1);draw();$('app').scrollTop=0}
+const dates='十一月上旬 十一月中旬 十一月下旬 十二月上旬 十二月中旬 十二月下旬 正月上旬 見習首旬 旬末'.split(' '),peers=['神社配對','同窗阿禾','同窗子墨'],places=['家中','神社庭園','溪畔','京城市集'],times=['早晨','午後','夜晚'],line=['你的指尖慢了半拍。先聽我撥一遍。','腳下站穩。劍尖到了，人也要到。','掩住一半爐口，試試辨出第二味香。','先看葉脈，再說藥名。','這一筆要留白，雪才落得下來。','封泥要平。聽，這一甕還在冒泡。','跟著鼓聲走，別急著轉身。','輪指輕一點，讓尾音自己散開。','先溫盞。手上慢下來，水就不會灑。','把繡樣翻過來，看看背面的針腳。','少寫一個愁字，試著讓讀者聽見秋雨。','先問清來意，別替求籤人作決定。']
+function log(x){g.log.unshift(dateFor(g)+' · '+x)}
+function dayNum(v){
+ if(v.t===6)return 0
+ let t=v.retry?v.delayTerm:v.t>=7?(v.entryTerm??5)+(v.term||0):v.t===5&&v.wait?v.wait-1:v.t
+ return (t%3)*10+(v.rest?10:Math.min(10,10-v.ap+(v.t===5&&!v.retry&&!v.wait&&v.rite?.slept?1:0)))
+}
+const dayNames='〇 初一 初二 初三 初四 初五 初六 初七 初八 初九 初十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十 廿一 廿二 廿三 廿四 廿五 廿六 廿七 廿八 廿九 三十'.split(' ')
+function dateFor(v){
+ if(v.t===5&&v.wait===2&&!v.lantern&&v.ap<=5)return '正月十五 · 中旬'
+ if(v.rite?.step<4)return v.rite.step?'十二月二十六日':'十二月二十五日'
+ let t=termFor(v)
+ if(v.t===6||v.t===8)return t
+ return t.replace(/([上中下])旬$/,dayNames[dayNum(v)]+' · $1旬')
+}
+function termFor(v){
+ if(v.retry)return termName(v.delayTerm)
+ if(v.t===6&&v.step!=null)return storyDate(v)
+ if(v.t>=7)return termName((v.entryTerm??(v.sex==='女'?5:24))+(v.term||0))+(v.t===8?' · 旬末':'')
+ if(v.t===5&&v.wait)return '正 二 三 四 五 六 七 八'.split(' ')[Math.floor((v.wait-1)/3)]+'月'+['上旬','中旬','下旬'][(v.wait-1)%3]
+ if(v.t===6&&v.sex==='女'&&v.chapter===3)return '二月初'+'三四五六七八九'[v.fairDay||0]
+ if(v.t===6&&v.sex==='女'&&!v.chapter)return '春社日前三日'
+ if(v.t===6&&v.sex==='女'&&v.chapter===1)return '二月初一 · 夜晚'
+ if(v.t===6&&v.sex==='女'&&v.chapter===2)return v.springOpened?'二月初二 · 春社':'二月初二 · 春社開場'
+ if(v.t===6&&v.sex==='女'&&[4,5].includes(v.chapter))return '二月初十 · 第二張夜帖'
+ if(v.t===6&&v.sex==='女'&&v.chapter>=6)return '二月十二 · 花朝'
+ if(v.t===6)return v.sex==='女'?'春社選拔':'秋社選拔'
+ if(v.t<7)return dates[v.t]
+ return (v.sex==='女'?['二月中旬','二月下旬','三月上旬','三月中旬']:['九月上旬','九月中旬','九月下旬','十月上旬'])[v.term||0]+(v.t===8?' · 旬末':'')
+}
+function weather(){if(g.t===5&&g.wait)return ["晴","薄霧","小雨","晴"][g.wait%4];return g.t>=7?(g.sex==='女'?['小雨','晴','薄霧','晴']:['晴','晴','小雨','薄霧'])[(g.term||0)%4]:['晴','小雨','晴','薄霧','晴','初雪','晴'][g.t]}
+function needXP(l){return 40+15*l+8*l*l}
+function teachers(a){return S.flatMap((s,j)=>s.includes(a)&&(g.a[a]<7||s[0]===a)?[j]:[])}
+function assistants(a,j){
+ let other=teachers(a).filter(v=>v!==j)
+ if(other.length)return other
+ return [...new Set([...S.flatMap((s,k)=>s.includes(a)?[k]:[]),[2,5,1,5,1,3,4,2,0,1,2,0][a],[4,0,3,5,2,0,4,4,1,1,2,0][a]])].filter(k=>k!==j)
+}
+function courseBlock(){return g.rest?'休沐不開課':slot!==1?'藝能平日午後開課':g.vis>=3?'外出已滿':g.classes>=2?'課額已滿':g.ap<2?'行動點不足':g.t<6&&g.c<g.fee?'課費不足':''}
+function mapIds(){
+ if(g.rest)return slot===2?[0]:g.t===7?[1,2,3,10,17,18]:[0,1,2,11]
+ return g.t===7?[0,1,8,9,13,14]:[0,1,2,3]
+}
+const excursions={
+ 12:['臨河茶館','聽書','窗外有船靠岸，說書人順手把船夫編進了故事。你聽到最後，才知道船夫竟是那位失蹤的縣令。','w','學識'],
+ 13:['社務所','社務處理','你按日期重排香簿，發現雨天少收的兩筆香油錢都記在了隔日。','w','學識'],
+ 14:['神官居所','拜訪','你沿著迴廊走進庭院。石桌旁晾著幾冊受潮的祭簿，你照著頁碼一一排好，把鎮紙放回原處。','w','學識'],
+ 17:['神社內庭','漫步','休沐的內庭難得清靜。你循著簷下的木牌，把下回祭典要走的路默記了一遍。','w','學識'],
+ 18:['近郊山林','踏青','你沿松林間的小徑爬上山脊。歇腳時回頭一望，神社的屋頂才從樹梢間露出一角。','h','體能'],
+ 15:['望月亭','登高','你一路數著石階登上山頂。風一吹，亭外的竹葉便翻出一片銀白。','h','體能'],
+ 16:['巷口繡坊','理線','繡娘教你把幾縷近似的青線放在白布上辨色。你終於挑出了最像春水的那一縷。','w','學識'],
+ 8:['藏書閣','校書','你在兩本祭簿裡找到了同一位香客。對照舊印，才知道他改過名字。','w','學識'],
+ 9:['演武庭','整備','你把練習用的木劍按長短歸架，又和侍從一起把箭靶搬回簷下。','h','體能'],
+ 10:['家中','探親','家人特意留了你愛吃的菜。飯後你講起院裡的趣事，臨走還被叮囑下回早些回來。','h','體能'],
+ 11:['城南書肆','翻書','掌櫃將一疊舊遊記搬到窗前。你翻到神社的舊圖，發現山門當年竟朝著溪水。','w','學識']
+}
+function placeBlock(i){return !mapIds().includes(i)?'未開放':g.seen.includes((g.rest?'休':'')+i+'-'+slot)?'已造訪':i&&slot===2?'夜間關閉':i&&!g.rest&&g.vis>=3?'外出已滿':''}
+const roster80=[["裴瑾", "神官長", [32, 95, 78, 90, 93], [4, 10, 5, 5, 6, 8, 5, 2, 7, 1, 5, 4], "劍舞 釀酒、茶道", "將門世家，主持秋社、考核與輪值，帶領唐敘。", ""], ["謝盈桐", "神官長", [31, 88, 92, 93, 96], [5, 3, 7, 5, 8, 4, 6, 6, 10, 6, 9, 6], "茶道 詩詞、書畫", "京城名門，主持春社，統籌財務、內務及人才培育。", ""], ["沈沐安", "正式", [27, 78, 95, 96, 80], [10, 3, 6, 4, 9, 3, 3, 8, 6, 2, 7, 5], "琴藝 書畫、琵琶", "社神子，掌祭樂與典籍，帶領徐硯。", ""], ["景知然", "正式", [29, 88, 90, 88, 89], [4, 6, 8, 10, 5, 8, 3, 2, 6, 3, 4, 5], "醫理 香道、釀酒", "醫藥世家，負責調養與照護，帶領白映秋。", ""], ["蘇綺羅", "正式", [28, 76, 79, 97, 96], [8, 2, 6, 3, 5, 4, 7, 10, 6, 9, 5, 4], "琵琶 刺繡、琴藝", "樂舞世家，擅長祭樂與合奏，帶領江若棠。", ""], ["蘭昭寧", "正式", [26, 92, 72, 91, 89], [3, 8, 4, 4, 3, 5, 10, 5, 4, 3, 3, 8], "舞蹈 占卜、劍舞", "出身地方祭司家族，擅祭舞，時常與裴瑾晨練。", ""], ["江若棠", "見習", [19, 74, 65, 78, 68], [1, 0, 2, 1, 3, 0, 2, 1, 4, 6, 1, 1], "未取得 —", "繡坊長女，負責整理祭服。見習第二年，正準備刺繡專長考核。", "蘇綺羅｜主天賦 刺繡 · 次天賦 茶道、書畫"], ["徐硯", "見習", [20, 76, 75, 81, 62], [4, 2, 1, 1, 6, 1, 0, 1, 2, 0, 3, 1], "未取得 —", "紙坊次子，寡言而擅小楷。前兩年秋社入社，正準備書畫專長考核。", "沈沐安｜主天賦 書畫 · 次天賦 琴藝、詩詞"], ["白映秋", "候任", [23, 83, 85, 84, 81], [3, 3, 5, 8, 4, 2, 2, 3, 6, 3, 3, 2], "茶道 醫理", "醫師長女，幼時隨父出診，爽快細心。十八歲入社，二十一歲晉升候任。", "景知然｜主天賦 醫理 · 次天賦 茶道、香道"], ["唐敘", "候任", [24, 91, 84, 89, 90], [3, 7, 4, 3, 6, 8, 2, 2, 5, 1, 4, 3], "釀酒 劍舞", "酒商次子，冷靜強勢，精於帳務與交涉。家業由長兄繼承，十八歲時為另尋出路，也盼父親另眼相看而參選神子。二十一歲晉升候任。敬重裴瑾，也期待有朝一日超越他。志在神官長，卸任後想自立商號。", "裴瑾｜主天賦 釀酒 · 次天賦 劍舞、書畫"]]
+function weightedArts(a){
+ const [u,v,w,...rest]=[...a].sort((a,b)=>b-a)
+ return Math.round((63*u+45*v+36*w+4*sum(rest))/18)
+}
+function directory80(){
+ return '<details class="history directory"><summary>特殊查詢 · 神社人物名冊</summary><small>初始年齡與能力，含尚未相遇的人物。查閱不消耗行動點。</small>'+roster80.map(([n,role,[age,h,w,l,f],a,s,b,t])=>
+ '<details class="history"><summary>'+n+'　'+age+' 歲 · '+role+'</summary><p>'+b+'</p>'+(t?'<p>帶領神官 '+t+'</p>':'')+
+ '<p>'+(s.startsWith('未')?'尚未取得專長，不可獨立授課':'主專長 '+s.replace(' ','　次專長 ')+'<br>已取得獨立授課資格')+'</p>'+
+ '<div class="stats">'+['體能','學識','容貌','風月','藝能'].map((k,i)=>'<div>'+k+'<b>'+[h,w,l,f,weightedArts(a)][i]+'</b></div>').join('')+'</div><h3>十二技藝</h3><div class="stats">'+A.map((k,i)=>'<div>'+k+'<b>'+a[i]+' 級</b></div>').join('')+'</div></details>').join('')+'</details>'
+}
+const abilityNames={h:'體能',w:'學識',love:'風月'}
+function threshold(v){return [30,60,90,150,240,360][Math.floor((v-70)/5)]}
+function boost(k,n,xp=n*5){
+ if(k==='looks'){
+  const old=g.looks
+  g.looks=Math.min(100,Math.max(0,old+n))
+  return '容貌 '+(g.looks>=old?'+':'−')+Math.abs(g.looks-old)
+ }
+ let v=g[k],label=abilityNames[k],parts=[]
+ if(v>=100)return label+'已滿級'
+ let direct=Math.min(n,Math.max(0,70-v))
+ if(direct){g[k]+=direct;parts.push(label+' +'+direct)}
+ let earned=Math.round(xp*(n-direct)/n)
+ if(earned){
+  let before=g[k]
+  g.growth[k]+=earned
+  while(g[k]<100&&g.growth[k]>=threshold(g[k])){
+   g.growth[k]-=threshold(g[k]);g[k]++
+  }
+  if(g[k]===100){earned-=g.growth[k];g.growth[k]=0}
+  parts.push(label+'經驗 +'+earned)
+  if(before!==g[k])parts.push(label+'提升至 '+g[k])
+  if(k==='love'&&g[k]===100)parts.push('解鎖「留一盞燈」')
+ }
+ return parts.join(' · ')
+}
+function growthPanel(){
+ return Object.keys(abilityNames).filter(k=>g[k]>=70).map(k=>'<div class="xp"><span>'+abilityNames[k]+'經驗'+'</span>'+(g[k]===100?'<b>滿級</b>':'<progress max="'+threshold(g[k])+'" value="'+g.growth[k]+'"></progress><small>'+g.growth[k]+' / '+threshold(g[k])+'</small>')+'</div>').join('')+
+ (g.love===100&&!g.lamp100&&!beforeBirthday()&&g.t>=5&&(!g.rite||g.rite.step>=4)?B('風月百級 · 留一盞燈','lampStory80()'):'')
+}
+function lampStory80(){
+ if(g.love!==100||g.lamp100||beforeBirthday()||g.t<5)return
+ g.lamp100=true
+ let e={adult:true,date:dateFor(g)||'十八歲',title:'留一盞燈',people:[g.n,N[1]],story:'謝盈桐把兩盞燈推到你面前。你照例留了靠門的那盞，方便來人看清腳下。<br>「還有一盞呢？」<br>你將它移到自己手邊。「這盞留給我。若我想走，也得看得清路。」<br>她笑了。「這堂課，我當年可學了好久。」',bonus:[]}
+ g.log.unshift(e);draw();popup(e)
+}
+function profile(){
+ let role=g.retry?'返家鍛鍊':g.t===6&&g.step!=null?(g.enrolled?'見習神官':g.step>=13?'待入社':g.step>=2?'春社神女':F[g.f]):g.t>=7?'見習神官 · '+N[g.mentor]+'帶領':g.t===6&&g.chapter>=7?'見習神官':g.t===6&&g.chapter?(g.sex==='女'?'春社神女':'秋社神子'):F[g.f]
+ return '<h3>'+g.n+' · '+g.sex+' · '+(g.t<5||beforeBirthday()?'十七':'十八')+'歲</h3><small>'+role+(role===F[g.f]?'':' ／ '+F[g.f])+'</small><div class="stats">'+Object.entries({體能:g.h,學識:g.w,容貌:g.looks,風月:g.love,藝能:weightedArts(g.a),私產:g.c+' 文'}).map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+growthPanel()+'<h3>十二技藝能力</h3><small>藝能依最高三項各占 35%、25%、20%，其餘九項平均占 20%。</small>'
+}
+function gain(i,n){let a=g.a[i],v=Math.round(n*(g.tal[0]==i?2:g.tal.includes(i)?1.5:1));g.xp[i]+=v;while(g.a[i]<10&&g.xp[i]>=needXP(g.a[i])){g.xp[i]-=needXP(g.a[i]);g.a[i]++}if(g.a[i]==10)g.xp[i]=0;return A[i]+'經驗 +'+v+(g.a[i]>a?'，升至 '+g.a[i]+' 級':'')}
+function itemOf(e){return e.item||e.bonus.find(v=>v.startsWith('帶上'))?.slice(2)}
+function milestone(e){
+ if(e.milestone)return e.milestone
+ if(e.bonus.includes('成為見習神官'))return '成為見習神官'
+ if(/神[女子]選拔/.test(e.title))return '獲選為'+e.title.replace('選拔','')
+ if(/^(二月初二 · 春社|八月廿一 · 秋社)$/.test(e.title))return '完成'+e.title.slice(-2)+'祭典'
+ return ''
+}
+function relation82(j,n){
+ const student=j>=6,values=student?g.friends:g.rel,i=student?j-5:j
+ const name=student?peers[i]:N[i],was=values[i],units=g.bondUnits??=Array(8).fill(0)
+ if(was>=100)return name+'交情已滿'
+ units[j]+=n
+ while(values[i]<100){
+  const cost=bondCost82(values[i])
+  if(units[j]<cost)break
+  units[j]-=cost;values[i]++
+ }
+ if(values[i]===100)units[j]=0
+ return name+'交情 +'+n
+}
+function bondCost82(n){return n<30?1:n<60?2:n<80?3:4}
+function partial82(j,n){
+ return n>=100?' 級 · 已滿':' 級 · 尚差 '+(bondCost82(n)-(g.bondUnits?.[j]||0))+' 點'
+}
+function affection82(i,bonus,out=2,back=1){
+ let a=Math.min(100-g.outward[i],out),b=Math.min(100-g.inward[i],back)
+ if(a>0){g.outward[i]+=a;bonus.push('我對'+N[i]+'情意 +'+a)}
+ if(b>0){g.inward[i]+=b;bonus.push(N[i]+'對我情意 +'+b)}
+}
+function lessons82(i){
+ return (g.test83?g.base83[i][1]:0)+g.log.filter(e=>e?.title?.startsWith('風月教習 · ')&&e.people?.[1]===N[i]).length
+}
+function bondLabel(v){
+ for(let n of N){
+  if(v.startsWith(n+'對我情意 '))return n+' → '+g.n+'　情意 '+v.split('情意 ')[1]
+  if(v.startsWith('我對'+n+'情意 '))return g.n+' → '+n+'　情意 '+v.split('情意 ')[1]
+ }
+ return v
+}
+function result(e,compact=false,inline=false){
+ let major=milestone(e),item=itemOf(e),lines=[],rel=new Map()
+ for(let v of e.bonus){
+  let m=v.match(/^(.+交情) \+(\d+)$/)
+  if(m){if(!rel.has(m[1]))lines.push(m[1]);rel.set(m[1],(rel.get(m[1])||0)+Number(m[2]))}
+  else if(!v.startsWith('帶上')&&v!==major)lines.push(v)
+ }
+ let gains=lines.map(v=>'<span class="'+(/[−-]\s*\d/.test(v)?'loss':/通過考核|暫未通過|再會完成|考核通過/.test(v)?'outcome':'')+'">'+bondLabel(v)+(rel.has(v)?' +'+rel.get(v):'')+'</span>').join('')
+ return '<div class="res'+(major?' major':'')+'">'+(inline?'':major?'<div class="seal">◆　人生大事　◆</div><h3>'+major+'</h3><small>'+e.date+'</small>':compact?'':'<small>'+e.date+'</small><h3>'+e.title+'</h3>')+'<div class="prose">'+paragraphs(lessonText(e,compact))+'</div>'+((item||gains)?'<div class="gain">'+(item?'<span class="item">'+item+'</span>':'')+gains+'</div>':'')+'</div>'
+}
+// 十七歲，歲末送燈。每行依序為場景、回應、再會。
+const homes=[
+['艾草與舊紙','妹妹把兩把乾草攤在灶邊，說要挑香的那把塞進歲燈。兄長剛從田裡回來，隔著門喊：「先看看紙！」你翻過包草的紙，背面竟是景知然開給母親的舊方。藥名已褪了色，末尾一行小字還清楚。','照方子揀艾葉','母親握住你的手腕。「下面那行才要緊。念念？」你湊近油燈，讀出聲來。「天冷，記得讓孩子穿鞋。」妹妹低頭看了看自己的光腳。','把藥方抄下來','你拿起筆，母親卻讓你連那句叮嚀也抄上。「那年看完病，你哥哥赤腳追了他半條街，非要還他一雙鞋。」','一束乾艾','一紙舊方',3,'妹妹把鞋擺在灶前，央你教她認方子上的字。','替她畫出艾葉的模樣','陪兄長上田埂割草'],
+['少了一盞','鋪子落板，兄長撥了三遍算盤。姊姊把神社訂的茶盞排成兩行，偏缺最後一隻。母親翻出謝盈桐的手書，笑著問你：「這筆帳，你要怎麼交代？」','拿自家的盞補上','你捧出母親常用的青盞。姊姊一眼瞧見底下的刻字，笑得直不起腰。「你拿來送人的，正是人家去年送咱們的！」','再查一次送貨簿','你從簿頁間抖出一張收條。原來最後一盞已被借去試茶。兄長默默把算盤推到你跟前。「往後數盞的事歸你。」','一只刻字青盞','一張借盞收條',8,'姊姊捎回一壺冷透的茶。「你猜這是第幾泡？」兄長在她背後悄悄比了個三。','重新溫壺試茶','跟兄長搬茶箱'],
+['竹劍有痕','庶弟跑來告狀，說嫡兄打輸了還拿他的竹劍撒氣。廊下那柄劍裂了三寸。你問是誰贏了，兄長蹲在地上削竹篾，半晌才擠出兩字。「裴瑾。」','替弟弟討一場重賽','「你去替我下帖？」兄長抬眼。你伸出手，弟弟立刻將半截劍塞到你掌中。兄長愣了一瞬，當真提筆寫了。','追問輸在哪一招','兄長走了遍劍勢。到最後一步，父親忽然拿拐杖點住他的後腳跟。「你還要在同一處跌幾次？」你趕緊把那一步描了下來。','一封約戰帖','半張步法圖',1,'庶弟抱著新劍堵在門口，非要你評一評，他和兄長究竟誰的架勢好看。','看兩人拆招，記下破綻','自己下場陪練'],
+['空了一行','弟妹在窗下爭一張琴譜。弟弟說缺了一行，妹妹卻說祖父和沈沐安校過三遍，斷不會漏。祖父從書架後探出頭。「要不，你來斷這樁案？」','試著把空處彈完','你順手續了四拍，祖父放下書，問你末一句在哪裡聽過。你想了許久，忽然想起來，那是母親哄弟妹睡時哼的調子。','迎著光查紙上的痕跡','紙上有淺淺一道指印。你翻過一頁，兩枚印子恰好相合。祖父笑了。「當年沐安等墨乾，竟在案上睡著了。」','一段搖籃曲','一頁透光的殘譜',0,'妹妹堅持要把那一行留給自己。弟弟取來一摞白紙，說要另編一本家譜，專記家裡人唱錯的曲子。','替他們訂譜','踩著拍子陪弟妹玩'],
+['西角門的車','靖王府門前停了兩乘車。母妃把簾子挑開一線，兄長正在車旁同人說話。妹妹從袖中摸出一枚撥子。「母妃說上回蘇神官落下的。你替我去還，好不好？」','隨兄長從正門出發','兄長讓出半個座。行至街口，你才發現母妃把王府的名帖抽走了，只留一張箋，上面端端正正寫著你的名字。','邀妹妹步行出西角門','妹妹一路背著要說的話，到街口忽然停下。「見了她，能不能只說我們的名字？」你把那枚撥子收好，答應了她。','母妃的手箋','一枚舊撥子',7,'妹妹在廊下學琵琶，才彈了兩聲，兄長就把耳朵捂住了。她瞪你一眼，等你表態。','替妹妹調弦','陪她按曲習舞']
+]
+const encounters=[
+['最後一步','木劍破風，掃起一片枯葉。裴瑾走到第三遍，忽然把劍直指你腳下。「站了這麼久，看出什麼了？」你這才發覺，自己竟隨著他的步子，在泥上踩了一排腳印。','請他再走一次','「看我的腳。」他果真又走了一遍。你跟著落腳，他才把木劍遞來。「下回換你走，我看。」','直說末步收早了','四下忽然安靜。裴瑾把劍一橫。「早了多少？」你伸出一根指頭。他笑了。「好。下次你來接這一招。」','他拿劍尖在地上劃了條線。「走。這回別低頭。」','一柄木劍凌空拋來。「說我早了一拍的人，接劍。」','裴瑾撤劍時，你正好踩上那道舊痕。「這一步總算是你自己的了。」','錯身讓他先出劍','搶在他收勢前進步','【劍舞三階】以劍鞘封住退路'],
+['一盞涼茶','謝盈桐面前擺著兩盞茶，來客已走了許久。見你避過水窪，她把其中一盞推到桌沿。「方才那人說我的茶苦。你替我嘗嘗，他是客氣，還是真話？」','老實說有些澀','「總算有人肯說。」她抬起壺蓋，讓你看塞了半壺的葉子。「明兒得換個人管茶匙。」','問客人求的是什麼','她看了你片刻。「求我免掉他三個月的租子。你猜，換了蜜水，他會嫌甜麼？」','她把茶匙交到你手上。「今日用多少，你說了算。」','上回的客人又來了，手裡抱著一罈蜜。「瞧，這回輪到我想說辭了。」','你添水時她攔了一下，輕聲道：「先問他還喝不喝。好意也得給人留個推辭的餘地。」','先請客人選茶','另備一盞白水','【茶道三階】按茶色換水'],
+['弦外一聲','遠處傳來一聲琴響，隔了好一會兒，樹上也響了一聲。沈沐安仰著頭，一隻手懸在弦上。你剛想行禮，他便道：「噓。等它答完。」','等鳥鳴後再行禮','你等得腳都麻了。沈沐安終於放下手。「它走了。」你問幾時走的。「約莫半盞茶前。我也在等你開口。」','吹哨替鳥答一句','他低下頭，嘴角微微一動。「走調了。」你剛想辯解，他已撥出你方才那一聲，還故意低了半音。','琴旁多擺了張矮凳。「坐。這次不必站著等。」','未及開口，他已把你那聲跑了調的口哨編進了小曲。','枝頭忽然響起一串清啼。沈沐安停了琴，將記下的譜轉給你看。曲名那一欄，還空著。','題作〈待客〉','題作〈走調〉','【琴藝三階】補上鳥鳴的尾音'],
+['藥籃底下','景知然正蹲著揀藥。籃邊一隻灰雀縮著腳，半點也不怕人。你替他撿起滾遠的藥瓶，才看見他指節上也有一道新劃痕。','先問灰雀傷得如何','「牠麼？牠來偷吃我的午飯。」灰雀應聲啄了一口餅。景知然嘆氣，分了你剩下的半塊。','把藥瓶遞回，指指他的手','「這麼一點……」你沒收回手。他失笑，把手伸過來。「好好，這就上藥。你替我盯著那隻賊。」','灰雀又來了。景知然從籃底拿出兩塊餅。「這一塊是留給你的。」','他隔著老遠就抬起手。「瞧，已經好了。今日總能讓我先問診了吧？」','你幫他把最後一包藥紮好。回過頭，灰雀已叼走桌邊的一截紅線。','認一認包裡的乾藥','把藥袋按戶分好','【醫理三階】按葉脈挑出混入的草'],
+['誰的曲子','有人在背後輕輕哼歌。你回頭時，蘇綺羅已彈完一句。「猜猜這是誰作的？猜對了，我替你彈一曲。猜錯了嘛，得幫我做件事。」','猜是她自己作的','「眼光倒好。」她抿嘴忍了片刻，終於笑出聲。「可惜，是賣糖人的老伯。下回替我問問他，後半段怎麼唱。」','猜是街上的叫賣聲','她挑眉。「這麼容易就叫你聽出來了？」說罷真就抱穩琵琶，鄭重其事地問你想聽哪一攤。','蘇綺羅提著兩個糖人來了。「你瞧，我親自去了一趟。老伯要聽咱們合奏。」','「我欠你的曲子想好了麼？」她撥弦，竟是糖鍋裡冒泡的聲音。','一曲未了，賣糖人的老伯遠遠接唱。蘇綺羅笑彎了腰，讓你替她打完最後兩拍。','用掌聲替她合拍','學老伯吆喝兩聲','【琵琶三階】反彈一段叫賣調'],
+['一雙鞋的賭注','蘭昭寧把一雙舞鞋擱到石頭上，光著腳在落葉間轉了個圈。「你來得正好。幫我數數，轉到第幾圈，頭上這支簪才會掉？」','替她數圈','數到七，她忽然停住，雙手一攤。「怎麼樣？」你指指她身後。簪子早在第三圈就飛進了草裡。','要她先把鞋穿好再比','「你跟景知然說話一個樣。」她嘴上埋怨，腳已伸進鞋裡。「那你也得跳，誰先踩著葉子誰輸。」','她換了根木簪。「這回你跳。我保證數到最後，絕不偷笑。」','她抬腳給你看新鞋底。「來吧，上回可沒分出輸贏。」','最後半圈，你們一齊踩碎了同一片葉子。她盯著地面，忽然大笑。「這算誰贏？」','認輸，替她撿葉子','要求再比一回','【舞蹈三階】轉身時托住她的木簪']
+]
+const lessons=[
+['一根弦忽然鬆了，兩人的琴聲越走越遠。','停下來重新定弦','你聽見兩個音漸漸疊在一起，案上的茶水也跟著輕顫。','把曲子移低一調'],
+['同窗步子一亂，兩柄木劍眼看就要撞上。','撤半步化開來勢','兩劍擦肩而過。你這才知道，讓開半步也能接上原來的劍路。','把下一招改成對舞'],
+['香煙沿著爐沿往下沉。隔壁的同窗悄悄推開了窗。','撥薄爐灰','灰下透出一點紅，苦味散盡，淡淡的梅香才浮起來。','請同窗輪流辨香'],
+['兩包乾葉的紙籤叫風吹反了，誰也不敢下筆。','逆光細看葉脈','一片脈絡分明，一片細得像網。你在紙籤背面各描了一幅。','與同窗各畫一葉互校'],
+['硯邊滴下一滴墨，正落在同窗畫的雪地上。','順著墨點添一匹馬','你才畫完馬尾，同窗已替它添了一串歪歪斜斜的蹄印。','一人添一筆把畫接完'],
+['兩甕同日封的酒，一甕清亮，一甕還冒著細泡。','查驗壇口封泥','指尖摸到細裂，你換了新泥，又在封口按下自己的指印。','一起把酒甕搬離火牆'],
+['鼓手少敲了一拍，前排的人全停了。','借袖勢轉過半圈','衣袖落下，恰好接上下一聲鼓。前排幾人紛紛回頭看你。','握住同窗的手一起轉身'],
+['同窗新換的弦太緊，輪指一快便刮出尖聲。','先用空弦拆練','你把四拍拆成八拍，直到每一聲都像珠子落在盤裡。','一人撥弦一人按拍'],
+['面前只有兩隻盞，門外卻來了三位客人。','先向客人問茶','一位老人只求一碗溫水。你另取白瓷碗，將茶分給餘下兩人。','請同窗取盞，自己迎客'],
+['同窗翻過繡繃，背後一團亂線，結在一處。','從最末一針拆起','線頭鬆開，花瓣也散了一半。你重新落針，這一回背面只剩一條細線。','合繡一朵雙色梅'],
+['題目是初雪，偏偏不許用白、雪、寒三個字。','寫簷下竹枝忽低','筆尖還未抬起，窗外恰有一聲脆響。眾人齊齊往竹林望去。','與同窗各出半句'],
+['求籤人反覆問行人何日歸，手裡卻捏著一封拆開的信。','先問信上寫了什麼','原來船期已定，她只怕走錯碼頭。你替她把信尾的小字又念了一遍。','請同窗陪她核對路引']
+]
+function winter(){return g.winter??={met:{},classes:{},market:[],home:0}}
+function visitor(i){return i===1?(g.t+(g.wait||0)+slot)%6:(g.t+(g.wait||0)+slot+3)%6}
+function scene(i){
+let w=winter(),h=homes[g.f],j=visitor(i),r=encounters[j],m=S[j][0]
+if(i===-1)return [h[0],h[1],[[h[2],h[3],h[8]],[h[4],h[5],'w']]]
+if(i===0){
+if(!w.home)return ['家書之外',h[9],[[h[10],'晚飯時你把經過說給家裡人聽。母親替你把那件'+h[6+w.gift]+'包好。「好好收著，別落在外頭。」',h[8]],[h[11],'回來時，家裡人已替你留了一碗熱湯。你把'+h[6+w.gift]+'收進明日要帶的行囊。','h']]]
+if(g.t>=4&&!g.wait&&!w.lamp)return ['歲燈題字','窗紙上透出一圈暖黃。家裡人把燈留給了你，燈面還空著一方。這盞燈要送到哪裡？',[['掛在自家門前','你寫了個「歸」字。這一晚，門外的腳步聲每響一次，屋裡就多添一副碗筷。','w'],['送去神社照山路','你寫了個「行」字。回頭望時，燈下已有個趕夜路的老人停下來繫鞋帶。','h']]]
+return}
+if(i===3){
+let pool=[['無主的錢袋','收攤時，一只繡魚的錢袋掉進了空筐。','照魚紋找失主','魚尾上繡著鋪號。老裁縫接過錢袋，取出裡頭的頂針，鄭重向你道謝。',9],['雨裡的書車','一場急雨打濕了書攤，車輪又卡進石縫。','先救濕書','把乾紙隔進書頁時，你讀完了一首小令。書商把缺的末句補給你聽。',10],['街尾的空罈','酒肆掌櫃把最後三隻空罈排開，問你哪隻漏了。','聽敲擊聲辨裂痕','第二聲沉悶。你沿著罈底摸了一圈，果然找到細細一道裂紋。',5]].filter(x=>!w.market.includes(x[0]))
+if(!pool.length)return
+let a=pool[Math.floor(Math.random()*pool.length)]
+return [a[0],a[1],[[a[2],a[3],a[4]],['留下多幫一個時辰','街燈亮起前，攤主把最後一盤貨交給你清點，又多付了兩文。','c']]]}
+if(i===4){
+let a=lessons[art],p=peer||1+g.t%2,q=peers[p].slice(2),old=w.classes[art]
+if(old?.done)return
+if(old)return ['再習'+A[art],N[lead]+'問起上回的事。'+(old.team?peers[old.p].slice(2)+'曾和你一起想出辦法，這回得由你獨自示範。':'上次你獨自解了難題，今天要教會'+q+'。'),[['重演上回的做法','「'+old.label+'。」你把每一步都說給眾人聽。'+N[aid]+'在課簿上替你記了一筆。',art],['換個法子試試',q+'給你打了個手勢。這一回，你們誰也沒搶先，幾乎同時笑了出來。','p']]]
+return [A[art]+'課上的意外',N[lead]+'剛說完「'+line[art]+'」'+a[0]+' '+q+'看向你，等你拿主意。',[[a[1],a[2],art],[a[3],q+'先是一怔，隨即點頭。'+N[aid]+'本已走到身邊，見你倆商量妥當，又把手收了回去。','p']]]}
+if(i!==1&&i!==2)return
+let prev=w.met[j],kin=[3,1,0,2,4][g.f]===j
+if(prev?.done)return
+let opts=prev?[[r[9],r[8],m],[r[10],['裴瑾橫劍擋下，笑道：「好膽！明日再來。」','謝盈桐接過水盞，順勢將自己的位子讓給了老人。','沈沐安寫完曲名，又添了你的小字。「總得有人認領。」','他按著名冊念，你逐戶分好，替他省了半日的腳程。','老伯隔街應了一聲，整條街的人都回過頭來。','「三局兩勝！」她一把拉住你，連外衣都來不及披。'][j],'r']]:[[r[2],r[3],m],[r[4],r[5],'r']]
+if(!prev&&kin)opts.push(['取出'+h[6+w.gift]+'【'+F[g.f]+'】',['裴瑾認出了筆跡。「他還記著那一劍？」他挑了柄輕些的木劍。「你替他試試。」','謝盈桐遮著嘴笑了。「你母親還留著呢？下回請她來，我親自泡。」','「你祖父連這也留著？」沈沐安難得紅了耳根，低頭撥出那支熟悉的調子。','景知然念出你母親的名字，問她今年入冬後還咳不咳。','「靖王府那一曲，你也聽過？」蘇綺羅撥了兩聲，正是妹妹天天哼的調子。'][j],'r'])
+if(g.a[m]>=3)opts.push([r[11].replace(/^【.+?】/,'')+'【'+A[m]+' 3 級以上】',['劍鞘抵住木劍，裴瑾這才正眼打量你。「誰教的？」','茶湯亮了一層。謝盈桐把餘下的茶葉分了你一半。','你彈到末尾，枝間果然傳來一聲回應。','景知然把你挑出來的葉子攤在掌上，喚人來看。','蘇綺羅接了下句，你們越彈越快，誰也不願先停。','木簪落進掌心，她趕忙追問你怎麼練的。'][j],m])
+if(g.rel[j]>=4)opts.push(['請他日單獨指點【交情 4 點以上】',N[j]+'應了約，還在你的課簿上寫下練習的要領。','invite'])
+return [N[j]+' · '+r[0]+(prev?'（續）':''),prev?(prev.mode===0?r[6]:prev.reply)+' '+(prev.mode===0?'':prev.mode===1?'': '上次的事，對方居然還記得。'):r[1],opts]
+}
+function choose(i,s,callback){
+let d=document.createElement('dialog');d.className='choice';document.body.append(d)
+d.innerHTML='<small>'+(lanternDue()?'正月十五 · 夜晚':dateFor(g)+' · '+(i===-1?F[g.f]:times[slot]))+'</small><h3>'+s[0]+'</h3>'+paragraphs(s[1])
+s[2].forEach(([label],k)=>{let b=document.createElement('button');let [where,...info]=plainChoice(label).split(' · ')
+ if(s[0]==='神社內庭'&&info.length){
+ b.textContent=where;let hint=document.createElement('small');hint.className='meet82';hint.textContent=info.join(' · ');b.append(hint)
+ }else b.textContent=plainChoice(label);b.onclick=()=>{d.remove();callback?callback(k):act(i,{s,k})};d.append(b)})
+if(i!==-1){let b=document.createElement('button');b.textContent='返回 · 不消耗行動';b.onclick=()=>d.remove();d.append(b)}
+d.oncancel=e=>{if(i===-1)e.preventDefault();else d.remove()};d.tabIndex=-1;d.showModal();d.scrollTop=0
+}
+function resolveStory(i,e,{s,k}){
+let w=winter(),[label,body,reward]=s[2][k],j=visitor(i),p=peer||1+g.t%2
+label=plainChoice(label);e.title=s[0];e.story=s[1]+'<br><b>〔'+label+'〕</b><br>'+body
+if(i===-1){w.gift=k;e.item=homes[g.f][6+k]}
+if(i===0){if(w.home)w.lamp=k?'行':'歸';w.home++}
+if(i===3)w.market.push(s[0])
+if(i===4)w.classes[art]={label:w.classes[art]?.label||label,p,team:k===1,done:!!w.classes[art]}
+if(i===1||i===2){let prev=w.met[j];w.met[j]={mode:k,reply:k===1?encounters[j][7]:N[j]+'向你招手。「'+g.n+'，今日可有空？」',done:!!prev};if(prev)e.bonus.push('再會完成')}
+if(typeof reward==='number'&&g.a[reward]<10)e.bonus.push(gain(reward,12))
+if(reward&&typeof reward==='object'&&Number.isInteger(reward.looks))e.bonus.push(boost('looks',reward.looks))
+if(reward==='h'||reward==='w'){e.bonus.push(boost(reward,2))}
+if(reward==='p'){e.bonus.push(relation82(p+5,2))}
+if(reward==='c'){g.c+=2;e.bonus.push('額外 +2 文')}
+if(reward==='r'||reward==='invite'){e.bonus.push(relation82(j,2));if(reward==='invite')(w.coach??={})[S[j][0]]=j}
+}
+
+function act(i,answer,skill=art){
+let art=i===6?practice:skill
+if(i===4&&(courseBlock()||g.a[art]>=10||!teachers(art).includes(lead)||!assistants(art,lead).includes(aid)))return
+if((i>=0&&i<4||i>=8)&&placeBlock(i)||i===6&&g.a[art]>=10||i===5&&g.trained)return
+if((g.t===6||g.t>=8)||document.querySelector('dialog'))return
+if(g.t===7&&(i===1&&!g.rest||i===17)&&!answer){
+ let j=i===1?occupant(i):-1,herb=j===3,meet=j>=0?walkScene(i):null
+ let options=['藥圃','四季庭園'].map((n,k)=>[n+(j>=0&&k===Number(!herb)?' · '+N[j]+(meet?' ✦ '+meet[0]:''):'')])
+ return choose(i,['神社內庭','穿過月門，左手邊是藥圃，沿石徑直走便是四季庭園。',options],k=>{
+  if(i===1&&k===Number(!herb)&&meet)return choose(i,meet,x=>act(i,{s:meet,k:x,site:k,encounter:true}))
+  act(i,{site:k,encounter:i===1&&k===Number(!herb)})
+ })
+}
+if(i===14&&!answer)return choose(i,['神官居所','穿過月門，前方是神官居所的庭院。',[['庭院']]],()=>act(14,true))
+if(g.t===7&&i===0&&g.kitDate&&!g.giftSeen&&!answer){
+ let story=['劍結內側還有一道歪斜的針腳。裴瑾坦言，那是他初學時親手縫的。','謝盈桐把茶則翻過來。梅花下的小字，記的是她初次授課的日子。','沈沐安說這枚琴徽出自他的第一張琴。「琴已經壞了，聲音我還記得。」','景知然在小箋背面留下一幅山道圖，圈著他第一次採到藥草的地方。','蘇綺羅笑著指向撥片的缺口。「第一次登臺，緊張得掉在地上。別笑。」','蘭昭寧替你繫上舞帶。「我頭一回領舞也戴著它。輪到你了。」'][g.mentor]
+ return choose(0,[keeps[g.mentor],'你在寢室取出入社那天的贈禮。門外傳來'+N[g.mentor]+'的聲音。',[['問起它的來歷']]],()=>act(0,{gift:story}))
+}
+if(g.t===7&&!answer&&(i===1||i===2)){let s=walkScene(i);if(s)return choose(i,s)}
+if(!g.retry&&g.t<6&&i<8&&!answer){let s=scene(i);if(s)return choose(i,s)}
+let cost=i===-1?0:i===4?2:1,wasRest=g.rest
+if(!wasRest&&g.ap<cost)return
+let e={date:dateFor(g)+' · '+weather()+' · '+(wasRest?'休沐 · ':'')+times[i===-1?0:slot],title:g.t===7&&!i?'寢室':places[i]||[A[art]+'教習','鍛鍊體能','自習'+A[practice],'靜坐休息'][i-4],bonus:[]}
+if(!wasRest)g.ap-=cost
+if(i===-1){}else if(i===4){
+let p=peer||1+g.t%2;g.classes++;g.vis++;if(g.t<6){g.c-=g.fee;g.fund+=g.fee};
+let h=[1,6].includes(art);
+e.story=N[lead]+'說「'+line[art]+'」'+N[aid]+'帶著你和'+peers[p]+'再練一遍。'
+e.bonus=[gain(art,16),boost(h?'h':'w',2),relation82(lead,3),relation82(aid,2),relation82(p+5,1)]
+}else if(i===5){g.trained=true;e.story='你沿著石階跑到坡頂，停下時，呼吸比昨日平穩了些。';e.bonus=[boost('h',2,15)]}
+else if(i===6){e.story='窗下靜謐，你把今日所學的'+A[art]+'又練了一遍。';e.bonus=[gain(art,8)]}
+else if(i===7){e.story='你在窗邊坐了一會兒，聽見簷下風鈴輕響。'}
+else{let j=occupant(i);if(i&&!wasRest)g.vis++;g.seen.push((wasRest?'休':'')+i+'-'+slot)
+if(answer?.site!=null&&!answer.encounter){
+ let garden=answer.site===1
+ e.title='神社內庭 · '+(garden?'四季庭園':'藥圃')
+ e.story=garden?'廊下的木牌寫著四時花信。你沿池走了一圈，在早開的花名旁添了一筆。':'你蹲下扶正被雨水沖歪的竹籤，指尖沾了些薄荷的清香。'
+ e.bonus=[boost('w',1)]
+}else if(i>=8){let [where,what,story,key,label]=excursions[i];e.title=where+' · '+what;e.story=story;e.bonus=[boost(key,1)]}
+if(i===0&&!answer?.gift){e.story=g.t===7?'你在窗下翻閱輪值簿，記下明日要交接的差事。':['母親教你分辨藥材。','替母親核對神社的茶單。','父親指著舊劍譜談起裴家。','祖父取出一冊殘譜。','母妃講起昔年的王府樂宴。'][g.f];e.bonus=[boost('w',1)]}
+if((i===1||i===2)&&(answer?.site==null||answer.encounter)){e.story='你遇見了'+N[j]+'。'+['他收了劍，提醒你別踩青苔。','她遞來一盞溫茶。','他在紙上記下鳥鳴的節拍。','他教你辨認石縫裡的草葉。','她晃了晃手中的新琴弦。','她笑著邀你跟著踏兩步。'][j];e.bonus=[relation82(j,2)]}
+if(g.t===7&&(i===1||i===2)&&!answer)e.story=dailyWalk(i,j)
+if(i===3){g.c+=4;e.story='替攤主整理貨物，收到一份謝禮。';e.bonus=['私產 +4 文']}}
+if(!g.retry&&g.t<6&&!answer&&i===0){let w=winter();w.days=(w.days||0)+1;e.story=['你在燈下補寫家用簿。翻到去年同月，才發現炭價漲了整整三成。','門縫裡灌進一股冷風。你裁了舊紙補窗，紙背竟是自己幼時寫歪了的一行字。','家中翻出舊曆。你把來年的祭日圈起來，算了算離應選還有多少日子。','你讀到一半，屋外忽然靜了。推窗一看，簷下那串風鈴已叫人用布仔細裹好。'][w.days%4]}
+if(g.t<6&&!answer&&i===6&&winter().classes[art])e.story='課簿邊上寫著「'+winter().classes[art].label+'」。你把當時最不順手的一段拆開，慢慢練到不看筆記也能做出來。'
+if(answer?.gift){g.giftSeen=true;e.title=keeps[g.mentor]+' · 贈禮的來歷';e.story=answer.gift;e.gift=true;e.bonus=[]}
+else if(i===14)e.title='神官居所 · 庭院'
+else if(answer?.site!=null&&!answer.s){
+ if(answer.encounter){e.title='神社內庭 · '+(answer.site?'四季庭園':'藥圃');e.story=dailyWalk(i,occupant(i))}
+}
+else if(answer&&g.t===7){
+ let {s,k}=answer,[label,out]=s[2][k]
+ e.title=s[0];e.story=s[1]+'<br>〔'+label+'〕<br>'+out
+ ;(g.walks??=Array(12).fill(0))[s[3]]=s[4]?(k?3-s[4]:s[4]):k+1
+}else if(answer)resolveStory(i,e,answer)
+if(i===4&&g.t<6)e.bonus.push("課費 −"+g.fee+" 文")
+if(i===6&&g.t<6&&winter().coach?.[art]!=null){
+let j=winter().coach[art];delete winter().coach[art];e.story=N[j]+'依約前來，翻開寫著批註的那頁。「'+line[art]+'」這一遍你終於聽懂了。';if(g.a[art]<10)e.bonus.push(gain(art,20));e.bonus.push(relation82(j,1))}
+e.people=[g.n]
+if(i===-1)e.people.push(...[['母親','兄長','妹妹'],['母親','兄長','姊姊'],['嫡兄','庶弟'],['祖父','弟弟','妹妹'],['母妃','兄長','妹妹']][g.f])
+if(answer?.gift)e.people.push(N[g.mentor]);else if(i===10||i===0&&answer)e.people.push('家人')
+if((i===1||i===2)&&(answer?.site==null||answer.encounter))e.people.push(N[occupant(i)])
+if(i===4)e.people.push(N[lead],N[aid],peers[peer||1+g.t%2].slice(2))
+if(i===6)e.people.push(...N.filter(n=>e.story.includes(n)))
+g.last=e;g.log.unshift(e)
+if(i===4){e.artLead83=lead;fifth83(e,lead,0)}
+if(i===-1){draw();$('app').scrollTop=0}else if(wasRest)next();else{g.period=(slot+1)%3;if(!g.ap)g.rest=1;draw()}
+popup(e)}
+function plainChoice(s){return s.replace(/【[^】]+】/g,'').trim()}
+function paragraphs(s){
+ s=plainChoice(s).replace(/(?:<b>)?〔([^〕]+)〕(?:<\/b>)?/g,'<b class="chosen">$1</b>')
+ return s.replace(/([。！？])「/g,'$1<br>「').replace(/([。！？]」)(?=[一-鿿])/g,'$1<br>').split('<br>').filter(Boolean).map(line=>'<div class="verse">'+line+'</div>').join('')
+}
+function pager81(prev,next){
+ return (prev||next)?'<div class="page81">'+(prev?'<button class="prev">上一頁</button>':'')+(next?'<button class="forward">下一頁</button>':'')+'</div>':''
+}
+function bind81(root,move){
+ root.querySelectorAll('.page81 button').forEach(b=>b.onclick=()=>move(b.classList.contains('forward')?1:-1))
+}
+function popup(e){
+ let d=document.createElement('dialog');document.body.append(d)
+ let lines=e.story.replace(/([。！？]」?)(?=[一-鿿「])/g,'$1<br>').split('<br>'),pages=[e.story],pos=0
+ if(e.story.replace(/<[^>]+>/g,'').length>124&&lines.length>1&&!e.title.startsWith('風月教習')){
+  let cut=1
+  for(let i=2;i<lines.length;i++)if(Math.abs(lines.slice(0,i).join('').length-e.story.length/2)<Math.abs(lines.slice(0,cut).join('').length-e.story.length/2))cut=i
+  pages=[lines.slice(0,cut).join('<br>'),lines.slice(cut).join('<br>')]
+ }
+ function paint(){
+  let last=pos===pages.length-1
+  d.innerHTML=(pages.length>1?'<small>第 '+(pos+1)+' / '+pages.length+' 頁</small>':'')+result({...e,story:pages[pos]})+(last?'<button class="go readerEnd">繼續</button>':'')+pager81(pos>0,!last)
+  if(!last)d.querySelector('.gain')?.remove()
+  if(last)d.querySelector('.readerEnd').onclick=()=>d.close()
+  bind81(d,n=>{pos+=n;paint()})
+  d.scrollTop=0
+ }
+ paint();d.onclose=()=>{d.remove();$('app').scrollTop=0;continue82()};d.tabIndex=-1;d.showModal();d.scrollTop=0
+}
+function advanceRest(){
+ if(lanternDue())return
+ if(g.t===6||g.t>=8||document.querySelector('dialog'))return
+ let rest=g.rest,old=dateFor(g)
+ if(rest){
+  log('提前結束休沐，略過 '+(4-rest)+' 個時段。')
+  g.rest=3;next()
+ }else{
+  log('直接進入休沐，放棄剩餘 '+g.ap+' 點行動。')
+  g.ap=0;g.rest=1;draw()
+ }
+ $('app').scrollTop=0
+}
+function occupant(i){return g.t<6?visitor(i):(g.t+(g.term||0)+slot+i+(g.rest&&i===1?2:0))%6}
+const pairOptions=(selected)=>N.map((n,i)=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+n+'</option>').join('')
+function riteNight81(){return g.t===5&&!g.wait&&!g.retry&&!g.rest&&g.rite?.step===4&&!g.rite.slept&&dayNum(g)===26}
+function sleep81(){if(riteNight81()){g.rite.slept=true;g.period=0;openTab(0)}}
+function moonBlock(){
+ if(riteNight81())return '初授禮當晚停課，改日夜晚可報名'
+ if(beforeBirthday()||g.rite?.step<4)return '初授禮後開課'
+ if(g.t===5)return nightBlock()||(g.moonThis?'本旬已修習':g.c<g.fee?'課費不足':g.ap<2?'行動點不足':'')
+ return g.t!==7?'尚未開放':nightBlock()||(g.classes>=2?'本旬課額已滿':g.vis>=3?'本旬外出已滿':g.ap<2?'行動點不足':'')
+}
+const moonTopics=[
+ ['心意與界線','有人收下了你的信，卻一直沒有回音。再見時，對方低下頭，繞過了你。你會怎麼做？','收下信，只代表願意接過那一張紙。','先留些空間','把想說的話寫在紙上，暫不送出'],
+ ['相處與信任','昨日約好晚間一起賞月，到了門前，同行的人卻說想獨自回房。你會怎麼回應？','昨日答應的事，今日也可以改變心意。','道聲晚安，改日再約','先問對方是否需要人送行'],
+ ['私語與分寸','友人私下託你轉交一封情箋。同窗瞧見封口上的花押，追問是誰的筆跡。','旁人託付的心事，該由本人決定說給誰聽。','婉拒透露姓名','把話題轉回課上']]
+function setTheme(mode){
+ document.documentElement.dataset.mode=mode
+ document.querySelector('meta[name=theme-color]').content=mode==='night'?'#101e21':'#193f3b'
+ try{localStorage.setItem('shrineTheme',mode)}catch{}
+ document.querySelectorAll('[data-palette]').forEach(el=>{let on=el.dataset.palette===mode;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)})
+}
+function themePick(){
+ return '<div class="pair themePick">'+['day','night'].map((m,i)=>'<button data-palette="'+m+'" aria-pressed="'+(document.documentElement.dataset.mode===m)+'" class="'+(document.documentElement.dataset.mode===m?'on':'')+'" onclick="setTheme(this.dataset.palette)">'+['日間','夜間'][i]+'</button>').join('')+'</div>'
+}
+let mode='day'
+try{if(localStorage.getItem('shrineTheme')==='night')mode='night'}catch{}
+setTheme(mode)
+const ties=[[98,68,48],[94,43,86],[92,39,40],[87,30,35],[88,34,78],[95,40,42],[95,43,85],[94,35,43],[88,28,35],[97,55,49],[91,32,34],[88,30,34],[95,66,82],[92,37,45],[93,38,40]]
+function shrineRelations(){
+ let k=0,pairs=''
+ for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
+ let [friendship,x,y]=(g.bonds||ties)[k++]
+ pairs+='<div class="row"><b>'+N[i]+'、'+N[j]+'</b><span>交情 '+friendship+'</span><small>情意　'+N[i]+' → '+N[j]+' '+x+'　／　'+N[j]+' → '+N[i]+' '+y+'</small></div>'
+ }
+ return '<details class="history"><summary>六神官彼此關係</summary>'+pairs+'</details>'
+}
+function peerCard81(i,n,role,desc){
+ let [rel,outside,inside]=g.peerBonds[i]
+ if(!i)rel=g.luFriend??1
+ return '<div class="row"><b>'+n+'</b><span>交情 '+rel+'</span><strong>情意　'+g.n+' → '+n+'　'+outside+'<br>情意　'+n+' → '+g.n+'　'+inside+'</strong><small>'+role+' · '+desc+'</small></div>'
+}
+function relations(){
+ return '<h3>六神官</h3><small>交情共用，情意雙向計算。交情每升一級需 1 點，達 30、60、80 級後分別需 2、3、4 點。</small><div class="bonds">'+N.map((n,i)=>'<div class="row"><b>'+n+'</b><span>交情 '+g.rel[i]+partial82(i,g.rel[i])+'</span><small class="lesson82">藝能主教 '+lessons83(i,0)+' 次 · 風月教習 '+lessons82(i)+' 次 · 互教 '+lessons83(i,1)+' 次</small><strong>情意　'+g.n+' → '+n+'　'+g.outward[i]+'<br>情意　'+n+' → '+g.n+'　'+g.inward[i]+'</strong><small>主 '+A[S[i][0]]+' ／ 次 '+S[i].slice(1).map(j=>A[j]).join('、')+'</small></div>').join('')+'</div><div class="mates"><h3>同窗</h3>'+['阿禾','子墨'].map((n,i)=>'<div class="row"><b>'+n+'</b><span>交情 '+g.friends[i+1]+partial82(i+6,g.friends[i+1])+'</span></div>').join('')+'</div>'
+}
+function pupils81(){return g.t===7?[g.n,'阿禾','子墨','江若棠','徐硯']:[g.n,'阿禾','子墨']}
+function classOptions(i){return g.t===5?openingM.map(j=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+N[j]+'</option>').join(''):pairOptions(i)}
+function coursePair(id,no,teacher,student){
+ return '<div class="pairLine"><small>第'+no+'組</small><label class="f"><span>神官</span><select id="m'+id+'">'+classOptions(teacher)+'</select></label><b>×</b><label class="f"><span>學生</span><select id="s'+id+'" onchange="syncPairs('+(id==='b'?1:0)+')">'+opts(pupils81(),student)+'</select></label></div>'
+}
+function moonPanel(){
+ let why=moonBlock(),topic=moonTopics[(g.moon||0)%3]
+ let pupil=(g.moon||0)%2+(g.t===7?3:1)
+ return '<div class="extra"><h3>風月教習 · 夜晚</h3>'+(why?'<small>'+why+'</small>':'<p>'+topic[0]+' · '+(g.t===5?'每旬一次 · 2 點 · '+g.fee+' 文':'社內免費 · 2 點')+'</p><small>兩組同時上課，各自一對一。兩位神官不能重複。</small><div class="duos">'+coursePair('a','一',g.t===5?2:1,0)+coursePair('b','二',0,pupil)+'</div>'+B('報名風月教習','moon()',false,'on')+'<small id="moonMsg" role="status"></small>')+'</div>'
+}
+function syncPairs(second){
+ let changed=$(second?'sb':'sa'),other=$(second?'sa':'sb')
+ if(+changed.value)other.value='0'
+ else if(!+other.value)other.value='1'
+}
+function renamePanel(){
+return '<h3>更改姓名</h3><div class="fields rename"><label class="f"><span>目前姓名 · '+g.n+'</span><input id="newName" maxlength="'+(g.f===4?7:6)+'" value="'+g.n+'"></label>'+B('儲存姓名','renamePlayer()',false,'on')+'</div><small id="renameNote" role="status">'+(g.f===4?'皇族保留周姓。':'可輸入 1 至 6 個中英文字。')+'舊記事保留當時的姓名。</small>'
+}
+function renamePlayer(){
+ let value=$('newName').value.trim(),royal=g.f===4
+ if(royal)value=value.replace(/^周/,'')
+ if(!/^[一-鿿㐀-䶿a-zA-Z]{1,6}$/.test(value)){$('renameNote').textContent='請輸入 1 至 6 個中英文字。';return}
+ const name=(royal?'周':'')+value
+ if(name===g.n)return
+ let old=g.n
+ for(let e of g.log)if(typeof e==='object'&&!e.people)e.people=recordNames(e)
+ if(g.winter)for(let m of Object.values(g.winter.met))if(m.reply)m.reply=m.reply.replace('「'+old+'，','「'+name+'，')
+ g.n=name
+ g.log.unshift({date:dateFor(g),title:'更改姓名',story:old+' 改名為 '+name+'。',bonus:[],people:[name]})
+ draw();$('renameNote').textContent='已改名為 '+name+'。舊記事保留當時的姓名。'
+}
+function recordNames(e){
+ let text=[e.title,e.story,...e.bonus].join(' ')
+ if(e.title.startsWith('旁聽互教')){
+ let names=e.people?.slice(-2)
+ if(names?.length===2&&names.every(n=>N.includes(n)))return names
+ return N.filter(n=>text.includes(n)).slice(0,2)
+ }
+ return Array.isArray(e.people)?e.people:[...(e.title.includes('排課')?[]:[g.n]),...[...N,'阿禾','子墨'].filter(n=>text.includes(n))]
+}
+function pairingOf(e){
+ let lines=e.story.split('<br>')
+ if(e.title.startsWith('風月教習')){
+  if(lines[0].startsWith('第一組'))return lines.slice(0,2).map(x=>x.replace(/^第.組 · /,'').split(' 與 ').reverse().join(' × ')).join('、')
+  if(lines[0].startsWith('授課'))return lines.slice(0,2).map(x=>x.replace(/^.. · /,'')).join(' × ')
+ }
+ let p=recordNames(e)
+ if(e.title==='春社開場式'||e.title==='首次旁聽互教'||e.title.startsWith('旁聽互教'))return p.join(' × ')
+ if(p.length===4&&e.bonus.some(v=>v.includes('同窗')))return p[1]+' × '+p[0]+'、'+p[2]+' × '+p[3]
+ if(e.title.startsWith('一對一互教')&&p.length===2)return p[1]+' × '+p[0]
+ return ''
+}
+const seminar=[
+ ['裴瑾把兩張空帖並排放好。「你只有一句話的工夫。說給我聽。」',
+ ['「留出退路，就別再派人守著那條路等答覆。」','「寫完自己收好。尤其別讓送信的人替你打聽。」'],
+ ['「答應得倒爽快。明日見了面，也別拿今日的事問罪。」','「先問一句便夠了。人家若搖頭，你就站住。」'],
+ ['「守口如瓶之前，先把那封信收進袖子。」','「岔開話題也好。再追問，就讓他來問我。」']],
+ ['謝盈桐把茶盞挪到你手邊。「若你是收信的那位，最怕人家說什麼？」',
+ ['「好。你肯等，也容得下等不到，這才算留了餘地。」','「明早再讀一遍。你會發現，有幾句其實是寫給自己的。」'],
+ ['「說改日，便把日子交給對方挑。今晚的月亮，我陪你看。」','「問得周到。記得把不必相送也列在選項裡。」'],
+ ['「說一句受人所託，旁人自然明白你的難處。」','「你把話帶回課上，我就得接著講了。倒會替我找事。」']],
+ ['沈沐安撥了半句琴，按住弦。「剩下這半句，你接不接？」',
+ ['他等了一會兒才鬆開手。「方才我沒催你。就是這樣。」','「先擱一夜。我有些曲子，也只彈給自己聽。」'],
+ ['「晚安兩字已經夠了。」他把琴收進袋裡，竟真要下課。','「若他想一個人走，你聽得出來麼？」他留了一拍，等你回答。'],
+ ['「不說。」他點頭。「這兩個字倒不難。」','他忽然問你今日練到哪一節。你答完才發現，他已示範了一回。']],
+ ['景知然把燈芯撥亮了些。「先想想，你自己遇到這件事會不會難受？」',
+ ['「等消息的人也要吃飯睡覺。今晚別再守在門口了。」','「把掛心的事落在紙上，也好讓自己歇一歇。」'],
+ ['「你送了祝願，讓他安心回去。這樣很好。」','「若他說累，先問要不要坐坐，別急著替他決定怎麼回去。」'],
+ ['「一封私信和一張藥方一樣，都由本人決定給誰看。」','「話題轉得好。現在再看一眼，信封可收妥了？」']],
+ ['蘇綺羅笑著抽走題箋。「來，這回我扮最難纏的那個。」',
+ ['「若我故意從你面前走三回呢？」她等你答完才笑。「好，沒上當。」','「下次拿封空信來考我。我保證只猜，不拆。」'],
+ ['「今晚不成，明日也不成，你還肯笑著道晚安麼？」她這回問得很認真。','「送到門口就好。」她往前走兩步便回頭。「瞧，門口到了。」'],
+ ['「連我也不告訴？」她眨了眨眼。「對，尤其別告訴我。」','她一連追問三次，你都繞回課題。最後她笑著舉手認輸。']],
+ ['蘭昭寧乾脆把題箋翻過去。「別背書。換作是你，第一句想說什麼？」',
+ ['「我最怕旁人堵在門口等我。你這樣，我反倒敢回頭打招呼。」','「我寫完多半就想送出去。教教我，你怎麼忍下來的？」'],
+ ['「說好了，下回換我約你。這次讓我先回去睡個好覺。」','「我若說不用，你別悄悄跟在後頭。那可比一個人走還嚇人。」'],
+ ['「問得再大聲也不說。這個我在行。」她捏緊了封口。','她大聲問起今日的課題，隔桌也跟著回答。果然沒人再惦記那封信。']]
+]
+const sideNotes=['把題箋折起，請同窗當面重說一遍。','等茶涼了，才把同窗遲遲沒說出口的半句話接完。','在兩句答語中間畫了一道休止記號。','低聲提醒同窗，心裡不舒服也可以先歇一會兒。','和同窗換了身分，演起方才的問答。','拉著同窗站起來，照著方才的情境走了一遍。']
+function confidence(){
+ return g.h>=75?'你想起幾次負重走完石階的早晨，心裡很有把握。':g.h>=70?'你試著托穩祭器，呼吸平順。你有信心通過這場考核。':g.h>=64?'走到最後幾階時，手臂還會微微發顫。你心裡有些沒底。':'想起上次練習時半途歇了好幾回，你擔心自己撐不到最後。'
+}
+const dutyNames=['初入院落','燈下點冊','失物歸還','收簿之日','簿上兩行字','借來的鼓','隔牆聽令','輪值落款']
+function dutyData(){
+ let i=g.term||0,mentor=N[g.mentor],kept=g.duties||[]
+ return [
+ ['初入院落',mentor+'把一把銅鑰匙放進你手中。「新來的幾位還不認路，今早先替他們做件事吧。」',['畫一張院落小圖','你在岔道上補了一棵老梅。傍晚回來，圖邊多了幾行別人添的小字。',4],['陪同窗走一遍山道','一行人走到半山，才發現近路盡頭堆滿了落葉。你們約好下回帶掃帚來。',-1]],
+ ['燈下點冊',(kept[0]===0?'那張小圖已貼在值房門口。':kept[0]===1?'走過山道的同窗捎來一把新掃帚。':'你在值房接過交班的燈冊。')+'冊上有十二盞，架上卻只有十一盞。'+mentor+'要你在交班前查清去處。',['比對借用人的筆跡','墨色最淡的那行寫著「借往山門」。你在姓名旁發現一枚小小的梅花印。',4],['沿著山路逐盞查看','走到山門才找著最後一盞。燈座下壓著一只繡梅的布袋。',-1]],
+ ['失物歸還',(kept[1]===0?'山門送回的燈罩上也有一模一樣的梅花印。':kept[1]===1?'你把繡梅的布袋帶回值房。':'山門送來一只繡梅的布袋。')+'一位老人來問失物，卻不肯說裡頭裝了什麼。',['請老人描述布袋內襯','「裡面有半朵繡壞的梅花。」你翻開袋口，果然如此。老人接過布袋，向你道了謝。',9],['請值守神官一同核對','值守人認出了那位老人。原來他不識字，怕你要他在冊上簽名。你請他按了手印。',-2]],
+ ['收簿之日',(kept[2]!=null?'來領布袋的老人託人送來一枝早梅。':'一枝梅花壓在交班簿上。')+mentor+'把空白的末頁翻給你看。「換你交班了。下一位見習最需要知道什麼？」',['寫下借還燈具的規矩','你在簿末添了歸還時辰和存放位置，留下兩列空格給下一班。',-2],['畫出山門夜路','你在圖上點亮十二盞燈。'+mentor+'提筆補上最後一處轉折，把交班簿交還給你。',4]]
+, 
+ ['簿上兩行字',(kept[3]===1?'你畫的十二盞燈還夾在簿尾。':kept[3]===0?'你留下的兩列空格已填滿了字。':'交班的時候，江若棠遞來一冊舊簿。')+'<br>翻到春社開場那頁，你一眼就認出了自己的名字。當時你坐在祭席上，沒留意一旁記錄的人在忙些什麼。<br>「你瞧，這一行寫著鼓響三通，下面卻又添了一通。」江若棠把筆往你手裡一塞。「要是你來謄，怎麼寫？」',
+ ['問江若棠那天坐在哪裡','「東廊，正對著鼓架。」江若棠伸手比畫。「頭三通我瞧得清楚。末了那一聲，我只聽見響，沒看見誰動槌。」<br>你在末行旁添了小字，註明記錄人的座次。',-2],
+ ['請徐硯拿來當日的座次圖','徐硯俯身看了半晌，把紙倒轉過來。<br>「你是照著神女的座向看的。換到我這個位置，西牆後面還有一條小路。」<br>他在圖上畫了一道短線。',4]],
+ ['借來的鼓',(kept[4]===0?'你循著江若棠指的方向，從東廊走到鼓架旁。':kept[4]===1?'沿座次圖上的短線走到底，果然有扇小門。':'整理春社用具時，你在西牆邊找到一面小鼓。')+'<br>小鼓的繫帶上縫著「山下學舍」四字。'+mentor+'翻了翻借物冊。「奇怪，學舍的人昨兒才來過，怎麼沒帶回去？」',
+ ['和江若棠一起拆開繫帶','帶子裡縫了一張摺得極小的紙，只有一行歪斜的小字。<br>「送給在牆那頭等著的人。」<br>江若棠捏著針，照原來的針腳替你縫了回去。',9],
+ ['與徐硯去問守門人','「借？」守門人連連搖頭。「那幾個孩子拿自己攢的錢買的，說送了就不拿回去了。」<br>徐硯合上借物冊。「難怪翻不著。咱們該去查贈物簿。」',-2]],
+ ['隔牆聽令',(kept[5]===0?'你惦記著紙上那句「在牆那頭等著的人」。':kept[5]===1?'贈物簿上寫著「西門候祭用」。':'西門值守送來一面學舍贈的小鼓。')+'<br>今日試排祭禮，江若棠在東廊擊鼓，徐硯領著一列人候在西門。第三通過了，竟沒一人動身。',
+ ['到西門陪徐硯等一回','隔著高牆，風一吹，鼓聲便散了。直到牆頭舉起一截紅綢，徐硯才敲了一下小鼓。隊伍立刻往前走。<br>「這下知道那多出的一聲，是打給誰聽的了？」',-1],
+ ['上東廊替江若棠舉旗','第三通鼓歇，你依言揚起紅綢。西門傳來短短一聲，隊伍隨即轉過牆角。<br>江若棠笑起來。「上回你戴著冠，不能回頭。今兒總算瞧全了。」',-2]],
+ ['輪值落款',(kept[6]===0?'你把西門聽見的那一聲記在草紙上。':kept[6]===1?'收起紅綢，西門那聲短鼓還在耳邊。':'徐硯告訴你，春社多記的那聲鼓，是西門接令的回音。')+'<br>'+mentor+'推來一張新紙。「明年要是換你坐在東廊，打算給西門那位留些什麼？」',
+ ['和江若棠分欄記下兩處的鼓聲','你寫「東廊三通」，江若棠接著寫「西門應一聲」。兩行墨跡齊齊落在同一刻下。<br>她蘸足了墨，把筆遞給你。「這回，該你署名了。」',-2],
+ ['請徐硯扶著圖，在兩處各添一面鼓','你把紅綢畫在牆上，兩面鼓畫在牆的兩旁。徐硯正要收圖，你按住紙角，補上兩個人的名字。<br>「上回你教我看圖，這回可別把自己漏掉了。」',4]]
+ ][i]
+}
+function continue84(){
+ if(g.t!==8||g.term!==3)return
+ g.t=7;g.term=4;resetTurn();log('新一旬社務 · '+dutyNames[4]);openTab(0)
+}
+function dutyPanel(){
+ let i=g.term||0,done=g.duties?.[i]!=null
+ return '<details class="history" '+(!done&&!g.rest?'open':'')+'><summary>見習社務 · '+dutyNames[i]+'　'+(done?'已完成':g.rest?'休沐中':'選修 · 1 點')+'</summary><p>'+ (done?dutyData()[g.duties[i]+2][1]:g.rest?'本旬已交班。':dutyData()[1])+'</p>'+(!done&&!g.rest?'<div class="choices">'+dutyData().slice(2).map(([label],k)=>B(label,'doDuty('+k+')')).join('')+'</div>':'')+'</details>'
+}
+function doDuty(k){
+ let i=g.term||0
+ if(g.t!==7||g.rest||!g.ap||g.duties?.[i]!=null||document.querySelector('dialog'))return
+ let [title,pre,...options]=dutyData(),[label,out,reward]=options[k]
+ g.duties??=[];while(g.duties.length<8)g.duties.push(null)
+ g.duties[i]=k
+ let bonus=['行動 −1']
+ if(reward<0){let phy=reward===-1;bonus.push(boost(phy?'h':'w',2))}
+ else if(g.a[reward]<10)bonus.push(gain(reward,12))
+ if(g.rel[g.mentor]<100){bonus.push(relation82(g.mentor,1))}
+ let date=dateFor(g)+' · '+times[slot]
+ g.period=(slot+1)%3;if(!--g.ap)g.rest=1
+ const people=[g.n,N[g.mentor]]
+ if(i>=4){
+  const j=i===6?1-k:k, name=recorders[j], row=g.peerBonds[j+1], xp=g.peerXP84??=[0,0]
+  people.push(name)
+  if(row[0]<100){
+   xp[j]+=2
+   while(row[0]<100&&xp[j]>=bondCost82(row[0])){xp[j]-=bondCost82(row[0]);row[0]++}
+   bonus.push(name+'交情 +2')
+  }
+ }
+ finishExtra({title,date,people,duty:true,story:pre+'<br>〔'+label+'〕<br>'+out,bonus})
+}
+
+
+const extra83=[
+ [
+ ['遲來的一筆','裴瑾叫你翻到課簿頭一頁。你認得那行批語。「急著問對錯，做了一半便回頭看我。」<br>「今天呢？」<br>「今日我站到你身後半晌，你也沒發覺。」他提筆在旁添了個好字。'],
+ ['留座','謝盈桐收走了眾人的課箋，唯獨留下你的。<br>「下回坐到我旁邊來。」<br>你正要問是不是哪裡做得不好，她把箋紙轉過來。「這一處，你比我當年想得周到。我要借給眾人看，總得讓你自己說。」'],
+ ['第五張紙','沈沐安把五張習作依次排開，請你挑最喜歡的一張。你指了第一張。<br>「這裡錯得最離譜，可我再也想不出這麼有趣的起頭了。」<br>他把第一張推回你面前。「那就從這裡接下去。我也最喜歡這張。」'],
+ ['掌上的墨','景知然翻了翻課冊，忽然攤開左手。掌心寫著幾個快被汗水沖淡的小字。<br>「你上回問的。我怕忙起來又忘記查。」<br>你仔細一看，底下還擠了一行更小的字。「這句呢？」<br>「提醒我別忘了誇你。」'],
+ ['一朵小花','蘇綺羅每回交還課箋，總在角上畫一瓣花。今日她把五張並在一起，恰好拼成一朵梅花。<br>「湊齊了，能換什麼？」<br>她笑著把筆塞給你。「換你給我出一道難題。我可等了五堂了。」'],
+ ['換個位置','蘭昭寧一進門就坐在你的位子上。「來，今日由你說說，前四回我教過什麼。」<br>你學著她的口氣，剛說一句「抬頭，別盯著地板」，她就笑倒在桌上。「這一句倒學了十成！」']
+ ],[
+ ['未落的雨','裴瑾說要送你，理由是快下雨了。走到院門，月亮還好端端掛在天上。<br>「神官也有看走眼的時候？」<br>他把傘往肩上一擱。「頭一回你信了，怎麼這回倒要拆穿我？」'],
+ ['茶還溫著','謝盈桐今日忘了添茶。你替她斟滿，她才回過神來。<br>「怎麼了？」<br>「方才想著，若哪天不必上課了，拿什麼由頭請你過來。」<br>你指了指茶壺。「這個就很好。」'],
+ ['門外的腳步','你還沒叩門，沈沐安便說了聲「請進」。<br>「若是別人呢？」<br>「別人走到第三塊木板，不會特意繞開那道響縫。」<br>他停了一停。「其實我盼著它響。」'],
+ ['尋常問候','景知然照例問你昨晚睡得好不好。你反問他，他竟答不上來。<br>「昨夜在想，見了你該說點什麼新鮮的。」<br>你忍不住笑了。他也笑。「結果一開口，又是這句。」'],
+ ['不押彩頭','蘇綺羅把兩枚銅錢收進荷包。「今夜不打賭了。」<br>「怕輸？」<br>「怕贏。每次你肯陪我多坐一會兒，我都猜不透，究竟是我贏來的，還是你自己想留。」<br>你把坐墊往她那頭挪了挪。'],
+ ['慢一步','蘭昭寧每次都搶著先到院門，今晚卻一路落在你身後。<br>你放慢腳步，她也跟著慢下來。<br>「再這樣，天亮也走不到。」<br>「那多好。」她輕輕扯了扯你的衣袖。「我還沒想好怎麼跟你道晚安。」']
+ ]]
+function lessons83(j,kind){
+ return (g.test83?g.base83[j][kind?2:0]:0)+g.log.filter(e=>kind?e.title?.startsWith('一對一互教 · '+N[j]+' · '):
+ e.artLead83!=null?e.artLead83===j:e.people?.length===4&&e.people[1]===N[j]&&N.includes(e.people[2])&&['阿禾','子墨'].includes(e.people[3])&&!e.adult).length
+}
+function fifth83(e,j,kind){
+ if(j<0||lessons83(j,kind)<5||g.log.some(x=>x.fifth83===kind*6+j))return
+ let [title,story]=extra83[kind][j]
+ const item={date:e.date,title:(kind?'互教':'藝能教習')+' · '+title,people:[g.n,N[j]],adult:!!kind,bonus:[],story,fifth83:kind*6+j}
+ g.log.unshift(item);g.last=item;g.pending82=1
+}
+const invitations83=['「方才那句話，你只說了一半。散課後可願留步，讓我聽完？」','「我另留了一盞茶。你若不急著回去，可願陪我坐一會兒？」','「有句話想單獨問你。散課後，能留一會兒嗎？」','「今晚若還有空，留下聊兩句可好？」','「等大家走了，我想向你打聽一件事。你肯不肯留一留？」','「先別急著走！我還想問你一句，能等我一會兒嗎？」']
+function offer83(){
+ const {id,date}=g.invite83,n=N[id],d=document.createElement('dialog')
+ d.className='choice'
+ d.innerHTML='<small>'+date+' · '+n+'</small><h3>散課之際</h3>'+paragraphs(n+'在散課時叫住了你。<br>'+invitations83[id])+B('好，我留下來','',false,'go')+B('今晚先告辭','')
+ function answer(yes){
+  if(!g.invite83)return
+  delete g.invite83;d.remove()
+  if(!yes){draw();return}
+  const bonus=[];affection82(id,bonus,1,1)
+  const item={adult:true,date,title:'課後留堂',people:[g.n,n],story:n+'在散課時叫住了你。<br>'+invitations83[id]+'<br>〔好，我留下來〕<br>'+stay82[id],bonus}
+  g.last=item;g.log.unshift(item);draw();popup(item)
+ }
+ d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>answer(i===0))
+ d.oncancel=x=>{x.preventDefault();answer(false)}
+ document.body.append(d);d.tabIndex=-1;d.showModal();d.scrollTop=0
+}
+const stay82=[
+ '裴瑾等最後一人出了門，拿了兩把椅子，自己先坐下。「方才我話還沒說完，你就點了頭。現在沒旁人，你究竟怎麼想？」<br>你把那句反駁原原本本說了。他聽完，唇邊露出笑意。「下回早些說。」',
+ '謝盈桐替你留了一盞茶。「你今日三次想開口，都讓了旁人。這一盞喝完以前，換我聽你說。」<br>茶早涼了。她仍托著腮，等你把最後一句說完。',
+ '沈沐安把你落在席邊的紙遞還給你。紙上那個被你劃掉的問句旁，添了一行小楷。<br>「若不方便當眾問，往後也可以這樣。」他另裁了一疊新紙，推到你手邊。',
+ '景知然指了指你的手。「方才說不緊張，袖口卻快讓你捻破了。」<br>你笑著鬆手，問他初次授課時如何。他把自己的袖口翻過來，露出一道補過的細縫。',
+ '蘇綺羅把屏風後的矮凳勾了出來。「人都走了，現在可以告訴我，你方才在笑什麼了吧？」<br>你學她挑了一下眉。她怔了怔，笑得伏在桌上。「原來我平時是這個模樣！」',
+ '蘭昭寧叫住你。「等等，剛才你說的那句，我還想聽一遍。」<br>你以為自己答錯了。她卻攤開掌心，露出一截短墨。「說慢些，我想記下來。」'
+]
+function extraLessons82(e,a,b,p,partner,prior){
+ if(lessons82(a)<4)return []
+ let list=[],teacher=N[a],other=N[b],student=p<=2?g.friends[p]:g.peerBonds[p-2][0]
+ if(student>30&&!g.log.some(x=>x.title==='交換學生'&&x.people?.[1]===teacher&&x.people?.[2]===partner)){
+  list.push({adult:true,date:e.date,title:'交換學生',people:[g.n,teacher,partner,other],story:partner+'趁兩位神官收拾課箋時，朝你挪了挪坐墊。「同一道題，我想聽聽你那邊是怎麼說的。換個位置再問一遍，好不好？」<br>'+teacher+'與'+other+'對望了一眼，各自將課箋留在案上。<br>你和'+partner+'換了席。這回，'+other+'先請你猜一猜，方才坐在這裡的人是怎麼答的。<br>兩人同時開口，竟把彼此的答案猜得一字不差。',bonus:[]})
+ }
+ if(prior>30&&!g.log.some(x=>x.title==='課後留堂'&&x.people?.[1]===teacher)){
+  g.invite83={id:a,date:e.date}
+ }
+ return list
+}
+function lessonFinish82(e,a,b,p,partner,prior){
+ g.log.unshift(e)
+ const follow=extraLessons82(e,a,b,p,partner,prior)
+ for(const item of follow)g.log.unshift(item)
+ g.last=follow.at(-1)||e;g.pending82=follow.length;view=0;draw();popup(e)
+}
+function continue82(){
+ if(document.querySelector('dialog'))return
+ if(!g.pending82)return g.invite83?offer83():undefined
+ let e=g.log[--g.pending82]
+ draw()
+ if(e?.title==='交換學生'||e?.title==='課後留堂'||e?.fifth83!=null)popup(e)
+}
+function moon(){
+ if(moonBlock()||document.querySelector('dialog'))return
+ let first=+$('sa').value,second=+$('sb').value
+ if((first===0)===(second===0)){$('moonMsg').textContent='請選擇主角和一位同窗。';return}
+ let a=+$(first?'mb':'ma').value,b=+$(first?'ma':'mb').value
+ let partner=pupils81()[first||second]
+ let pairs=[N[a]+' × '+g.n,N[b]+' × '+partner]
+ if(first)pairs.reverse()
+ let pairing='第一組 · '+pairs[0]+'<br>第二組 · '+pairs[1]
+ if(a===b){$('moonMsg').textContent='請選擇兩位不同神官。';return}
+ let topic=(g.moon||0)%3,[title,q,line,...answers]=moonTopics[topic],intro=seminar[a][0]
+ let d=document.createElement('dialog');d.className='choice';document.body.append(d)
+ d.innerHTML='<small>風月教習<br>'+pairing+'</small><h3>'+title+'</h3><p>'+intro+'<br>'+q+'</p>'
+ answers.forEach((ans,k)=>{
+ let btn=document.createElement('button');btn.textContent=ans;d.append(btn)
+ btn.onclick=()=>{
+ d.remove();let lessonDate=dateFor(g),outside=g.t===5,fee=outside?g.fee:0
+ if(outside){g.moonThis=true;g.c-=fee;g.fund+=fee;g.ap-=2;g.period=0;if(!g.ap)g.rest=1}
+ else{g.classes++;g.vis++;g.ap-=2;g.period=0;if(!g.ap)g.rest=1}
+ let loveBonus=[];romanceGain(3,loveBonus);g.moon=(g.moon||0)+1;let prior=g.rel[a];affection82(a,loveBonus)
+ lessonFinish82({calendarMonth:currentMonth(),adult:true,people:[g.n,N[a],partner,N[b]],title:'風月教習 · '+title,date:lessonDate+' · 夜晚',story:pairing+'<br>'+intro+'<br>'+q+'<br>〔'+ans+'〕<br>'+N[a]+'　'+seminar[a][topic+1][k]+'<br>隔桌的'+N[b]+sideNotes[b].replace('同窗',partner),bonus:[...loveBonus,boost('w',1),relation82(a,2),...(fee?['課費 −'+fee+' 文']:[]),'行動 −2']},a,b,first||second,partner,prior)
+ }
+ })
+ d.insertAdjacentHTML('beforeend',B('取消報名 · 不扣費','this.parentElement.remove()'));d.oncancel=()=>d.remove();d.showModal()
+}
+function finishExtra(e){if(g.t===6||e.title.startsWith('元宵燈市 · '))return festivalResult(e,g.t===6?springKind():'moon');g.last=e;g.log.unshift(e);if(e.title.startsWith('一對一互教 · '))fifth83(e,N.indexOf(e.title.split(' · ')[1]),1);view=0;draw();popup(e)}
+function nightBlock(){return g.rest?'休沐停課':slot!==2?'平日夜晚開放':''}
+function nightPanel(manage=false){
+ let [a,b]=g.pair||[0,5],why=nightBlock()
+ let pair='<p>'+N[a]+' × '+N[b]+'</p>'
+ if(manage)return '<div class="extra"><h3>神官互教 · 夜晚</h3>'+pair+'<div class="fields"><label class="f">神官一<select id="pa">'+pairOptions(a)+'</select></label><label class="f">神官二<select id="pb">'+pairOptions(b)+'</select></label></div>'+B('安排互教','schedulePair()',!!g.rest)+'<small id="pairMsg" role="status">'+(g.rest?'休沐停課':'排定後，見習主角可在夜晚旁聽。')+'</small></div>'
+ if(why)return '<div class="extra"><h3>風月教習與神官互教</h3><small>'+why+'</small></div>'
+ return '<div class="extra"><h3>神官互教 · 一對一</h3><label class="f"><span>與你互教的神官</span><select id="partner">'+pairOptions(g.mentor)+'</select></label>'+B('參與互教 · 1 點','tutor()',false,'on')+'<small>本時段僅能選一項，親自互教會取代旁聽。</small></div><div class="extra"><h3>旁聽神官互教 · 風月</h3>'+pair+B('旁聽','observe()',false,'on')+'<small>消耗 1 點行動 · 增進兩位神官之間的情意</small>'+B('調整互教人選','openTab(6);document.getElementById(&quot;managePanel&quot;).scrollIntoView()')+'</div>'
+}
+function schedulePair(){
+ let a=+$('pa').value,b=+$('pb').value
+ if(a===b){$('pairMsg').textContent='請選兩位不同神官。';return}
+ g.pair=[a,b];g.log.unshift({adult:true,title:'神官互教 · 排課',date:dateFor(g),story:'安排'+N[a]+'與'+N[b]+'於夜晚互教。',bonus:[]});draw();$('pairMsg').textContent='已排定，可於本旬夜晚前往教習旁聽。'
+}
+const evening=[["劍下留步", "若我說比完這場就走，你拿什麼留我？", "再向你討一招。", "狡猾。這一招，我得慢慢教。", "直說我捨不得你走。", "他放下木劍。「那我留下。」"], ["解腕", "替人解護腕，怎麼知道對方願不願意？", "先伸手等他。", "他把手腕送到你掌心。「有勞。」", "裴瑾，我能替你解嗎？", "「能。」他把繩結轉向你，聲音低了些。"], ["認輸", "若先動心的算輸，你還比不比？", "比。我已經輸了。", "「晚了。」他看向別處。「我輸得更早。」", "這次你先亮底牌。", "他把寫著你名字的紙攤開。「滿意了？」"], ["杯沿", "一壺茶只配了一隻杯，你猜我在等什麼？", "等我替你添一盞。", "她接過茶。「你怎知我也想被照顧一回？」", "等我問你，今晚想留誰？", "她把茶推到你面前。「還用問？」"], ["簾內", "人前喚我神官，簾子落下呢？", "盈桐。", "她應得很輕，過了一會兒，又請你喚一次。", "你想聽哪個稱呼？", "她俯身在你耳邊說了個乳名。「只許今晚用。」"], ["留白的信", "這封情書少了落款。若是你，會收嗎？", "認得你的字就收。", "她笑了。「原來你也留意過我的字。」", "等寫信人當面來認。", "她取出印章。「現在來認，可還來得及？」"], ["弦上停指", "這一音我懸著不落，你急不急？", "急，想聽你把話說完。", "他放開弦。「我盼你來。說完了。」", "我等你。", "他默坐片刻，悄悄把琴凳往你這邊挪了半尺。"], ["隔窗聽曲", "昨夜窗外的人，是你嗎？", "怕擾你，只聽了一曲。", "「怪不得。第二曲是給你的。」他重新按弦。", "你希望是誰？", "「你。」他答得太快，自己也愣了。"], ["同調", "四手共撫，若碰著手怎麼辦？", "先停下，問你是否介意。", "「不介意。你呢？」他的指尖停在半寸外。", "你肯的話，就這樣彈完。", "他點頭。這一回，尾音比平日長了許多。"], ["掌溫", "手這樣涼，是怕我，還是夜風太冷？", "是見了你有點緊張。", "他攤開掌心。「巧了，我也一樣。」", "想借你的手暖一暖。", "「等我一下。」他先把自己的手在爐邊烘熱。"], ["問診之外", "若今晚我沒帶藥箱，你還會來尋我嗎？", "來陪你吃頓熱飯。", "他揭開身旁的食盒，裡頭恰有兩雙筷子。", "我來找的是景知然。", "他垂下眼。「這句話，我等很久了。」"], ["換你照看", "若我說今夜有些倦，你會怎麼陪我？", "借你靠一下肩。", "他試著靠過來。「原來這樣就能安心。」", "替你關門，讓你早睡。", "他送你到門口。「明早，能一起去採藥嗎？」"], ["假話一曲", "我說三句喜歡你，你聽得出哪句是真的嗎？", "你沒笑的那一句。", "她抿住唇，認認真真又說了一遍。", "我賭三句都真。", "「糟了。」她用琵琶遮住臉。「這可賠大了。」"], ["撥片藏心", "我把心上人的名字刻在撥片背面了。敢翻嗎？", "等你親手翻。", "她翻開掌心，撥片上只刻了一個「你」。", "不翻，想聽你念。", "她貼近些，把你的名字念得像一句唱詞。"], ["散席的彩頭", "今晚不賭銀錢，贏的人討什麼好？", "討你明晚一支曲。", "「那我先輸為敬。」她爽快地收了骰子。", "讓你提一件真想要的事。", "她想了半晌。「明晚陪我走回去，別帶旁人。」"], ["掌心邀舞", "若我不伸手，你敢先邀我嗎？", "昭寧，陪我跳一支吧。", "她搭上你的掌心。「再大聲些，我愛聽。」", "讓我用一個邀舞禮回答你。", "她也回了一禮。「這才像個能領舞的人。」"], ["近一步", "轉身之後，想讓我停在哪裡？", "停在我伸手能接住的地方。", "她旋進你臂彎。「接穩了，這回我可全信你。」", "停在能看清你眼睛的地方。", "她俯近看你。「怎麼先眨眼了？」"], ["謝幕之後", "若台下只剩你一個，還想看我跳嗎？", "想看你最喜歡的那支。", "她踢掉舞鞋。「那得赤腳跳，你不許笑。」", "想陪你坐下歇一會兒。", "她挨著你坐下。「終於有人問我累不累了。」"]]
+const pairNext=[["茶都涼了，怎麼還不走？", "你終於肯陪我坐了，誰還管茶。", "明晚我來煮茶。", "好，我來教你怎麼留客。"], ["你又錯了一音。", "因為你一直看著我。", "這回我閉眼聽。", "別。我想練到看著你也不會錯。"], ["我的脈還快嗎？", "你得先放開我的手，我才數得清自己的。", "今天換我替你診。", "那你便知道我那晚有多慌了。"], ["輸了怎麼不說名字？", "你再靠近些，我只說給你聽。", "昨夜那兩個字再說一次。", "裴瑾。可聽清了？"], ["這一步我走了。", "笨，手也要伸過來呀。", "今日還要我追你九步？", "不用，這次我跑過來。"], ["我替曲子填了詞。", "末句怎麼是我的名字？", "落款留給你。", "那我把我們的名字寫在一起。"], ["今日沒帶手爐。", "我把兩隻手都空著了。", "若到了夏日呢？", "那就並肩去乘涼。"], ["今晚怎麼不笑了？", "在等你也說一聲想我。", "我想你了。", "好啦，這回真忍不住笑了。"], ["這支釵，替我簪上吧。", "你慢些轉身，我手還在抖。", "銅鏡裡看著誰呢？", "看你。這回我敢認了。"], ["你怎麼又停了？", "等你牽我，和上次一樣。", "今天換我先伸手。", "好，這一段我們都別放開。"], ["今晚拍子倒是齊的。", "因為你也跟著我快了呀。", "再合一曲？", "這回你看我，我也看你。"], ["今夜怎麼沒穿舞鞋？", "怕你又等散場才敢約我。", "我有句話得在開場前說。", "巧了，我的回答早就想好了。"], ["散課了，還算數嗎？", "喜歡你。說好要再說一遍的。", "這次讓我先說。", "那我把琵琶擱遠些，專心聽你。"], ["今天跳了幾支舞？", "一支都沒有。肩膀借我。", "往我這邊挪些？", "今天換你靠著我吧。"], ["又沒聽清嗎？", "小名聽清了，後面那句呢？", "後面那句是想你。", "這回換我說給你聽。"]]
+function afterNight(title,story,bonus,people){
+ let lessonDate=dateFor(g)
+ g.ap--;g.period=0;if(!g.ap)g.rest=1
+ romanceGain(title.startsWith('一對一')?2:1,bonus)
+ finishExtra({calendarMonth:currentMonth(),adult:true,people,title,date:lessonDate+' · 夜晚',story,bonus:[...bonus,'行動 −1']})
+}
+function tutor(){
+ if(g.t!==7||nightBlock()||document.querySelector('dialog'))return
+ let j=+$('partner').value,n=N[j],count=lessons83(j,1)
+ let [topic,q,a,x,b,y]=evening[j*3+count%3],options=[a,b]
+ let d=document.createElement('dialog');d.className='choice';document.body.append(d)
+ d.innerHTML='<small>夜晚 · 一對一互教</small><h3>'+n+' · '+topic+'</h3><p>'+n+'：「'+q+'」</p>'
+ for(let ans of options){
+ let btn=document.createElement('button');btn.textContent=ans;d.append(btn)
+ btn.onclick=()=>{d.remove();g.tutored=(g.tutored||0)+1;let side=ans===options[0]?'outward':'inward',change=g[side][j]<100?1:0;g[side][j]+=change
+ afterNight('一對一互教 · '+n+' · '+topic,n+'問你：「'+q+'」<br><b>你答：「'+ans+'」</b><br>'+(ans===a?x:y),[relation82(j,3),boost('w',1),...(change?[(side==='outward'?'我對'+n:n+'對我')+'情意 +1']:[])])}
+ }
+ d.insertAdjacentHTML('beforeend',B('取消 · 不扣點','this.parentElement.remove()'));d.oncancel=()=>d.remove();d.showModal()
+}
+const walks=[
+['劍穗上的結','裴瑾把木劍往你懷裡一送。「挑個毛病。若說全好，明日便由你提著它巡院。」','劍穗太長了','「伸手。」他把長出來的一截繫到你腕上。「這是你昨日掉的髮繩。」','試著揮一劍','劍穗纏住衣袖。裴瑾忍了半晌，還是笑了。「現在知道了？」'],
+['空著的茶席','謝盈桐擺了兩隻杯子，卻只泡了一盞茶。「猜猜，我今日在躲誰？」','躲來請示的我？','「聰明。若你肯先坐下喝茶，我便再躲一刻。」她將那盞茶推給你。','替她望風','「那我可要躲久些了。」她挽起袖子，從案下摸出一包糖栗。'],
+['漏掉的一拍','沈沐安敲了三下石桌，等了半晌。「你值夜時的腳步，怎麼總在這裡停一下？」','怕吵醒你','「已經醒了。」他想了想又說，「你停下來，我反倒要等下一聲。」','那塊磚會響','他蹲下去按了按磚角。「降了半音。去年還很準。」'],
+['藥圃的小賊','景知然指著缺了一角的薄荷。「連著三日，只摘嫩尖。你說，該怎麼辦？」','今晚守著','他忙拉住你。「可別。那隻兔子怕生，好容易才肯在我手邊吃。」','另種一盆','「正好。」他取出兩只小盆。「一盆給牠，另一盆給你泡茶。」'],
+['簷下的賭約','蘇綺羅把琵琶抱到廊下。「賭一顆梅子，下一個拐過來的人，先看我還是先看你？」','賭她先被看見','她撥響第一根弦，掃院人果然回頭。「怎麼？說好不許作弊了嗎？」','搶先喊一聲','她笑得按錯了弦。「好徒弟，這招我倒沒教過。」梅子落進你手心。'],
+['影子領舞','蘭昭寧指著石板上的兩道人影。「今日你領舞。我若跟錯一步，便替你掃院。」','故意慢半拍','她也在半空停住腳，挑眉道：「再狡猾些。我還跟得上。」','轉身向她行禮','她愣了一下，隨即大笑著接過掃帚。「好，算你贏。」'],
+['隔水問劍','裴瑾站在對岸，以蘆葦作劍。「隔這麼遠，如何勝我？」','請他過來','他當真走了過來，踏上岸才一怔。「好。這一步算我聽你的。」','坐下等他','直到蘆葦垂了頭，他才收手。「比耐性？你倒真會挑我的短處。」'],
+['漂走的詩','謝盈桐放走一隻紙船。「有人要我替他改情詩。改到只剩一句，你想聽嗎？」','想聽那一句','「明日你還來嗎？」她等你點了頭才笑出聲。「這便是那一句。」','問原先寫了幾頁','「七頁。寫盡了春水，卻忘了約人家在哪裡見面。」'],
+['水底的琴聲','沈沐安把一截竹筒遞給你。「一端貼著石頭，另一端貼耳。聽見什麼？」','像有人撥弦','「嗯。我找了半日才找到這塊石頭。」他在岸邊刻了個小記號。','只聽見肚子叫','他默默打開食盒。「我的。勞你聽得這麼仔細。」'],
+['濕了的鞋','景知然赤足坐在岸上，鞋尖滴著水。「能替我保守一個秘密嗎？」','先借他手巾','「多謝。方才教人過溪要踩穩，一回頭自己倒滑了一跤。」他耳根有些紅。','問他有沒有受傷','他把腳踝轉了一圈。「好得很。只怕明日全院都來問診，問我怎麼治臉皮薄。」'],
+['石子點曲','蘇綺羅攤開掌心，一黑一白兩顆石子。「白的聽新曲，黑的聽我說件糗事。」','挑白石','她哼了幾句便停住。「後半還沒寫。你方才跟著哼的那句，借我好不好？」','挑黑石','「頭一回登臺，我抱著琵琶拜了三拜，才發現底下坐的全是來搬凳子的人。」'],
+['逆流的花瓣','蘭昭寧捲起裙角。「都說我的旋身太急。你瞧，那朵花轉得比我還快。」','看花怎麼停下','花瓣輕輕靠上岸。她試著收步，眼睛一亮。「原來最後一步得輕。」','邀她再轉一次','她轉到你跟前才站定，濺了你一身水。「這回可不許告訴旁人！」']
+]
+function dailyWalk(i,j){
+ const lines=[
+ ['裴瑾拿劍鞘撥開一截橫枝。「走裡側。才補過的石磚，別踩鬆了。」','裴瑾扔來一顆青梅。「接得倒快。上回練劍怎麼不見你有這身手？」'],
+ ['謝盈桐將茶渣埋進花土。「若有人問起，就說我忙著照料這株山茶。」','謝盈桐替你摘下肩上的花瓣。「這朵留給我吧，正好夾進書裡。」'],
+ ['沈沐安仰頭望著簷下的燕子。「聽。牠又改了最後兩個音。」','你和沈沐安並肩坐了一會兒。起身時，他指了指身旁的空位。「下回也坐這兒。」'],
+ ['景知然指指你袖口的蒼耳。「先別拉，順著刺轉半圈就掉了。」','景知然把曬藥的竹匾挪開。「坐吧。這張長凳讓我霸佔了一早上。」'],
+ ['蘇綺羅悄悄遞給你半塊糕。「吃快些，免得待會兒得分成三份。」','蘇綺羅隨著掃帚聲撥弦。你一停手，她便笑道：「哎，我的伴奏呢？」'],
+ ['蘭昭寧在廊下舒展手臂。「肩膀放鬆些。對，就跟打呵欠一樣。」','蘭昭寧朝你招手。「幫我數八拍，這回可別讓我多轉一圈。」'],
+ ['裴瑾試了試石頭才朝你點頭。「走我踩過的地方。」','裴瑾把一根平直的竹枝遞給你。「過水當杖，上岸當劍。」'],
+ ['謝盈桐捧起一掬溪水。「今日帶茶葉了嗎？我倒是帶了壺。」','謝盈桐望著水面的倒影笑了。「風一吹，連髮髻都替我拆了。」'],
+ ['沈沐安在石上比了個噤聲的手勢。片刻後，你聽見了兩岸此起彼落的蛙鳴。','沈沐安用指節敲了敲橋欄。「這裡的回聲，總比我慢一步。」'],
+ ['景知然蹲在水邊洗藥鋤。「袖子捲高些，這裡的水比看起來深。」','景知然翻開石下的嫩葉。「記住這股氣味。下回散步，你也能找著它。」'],
+ ['蘇綺羅朝溪裡吹了聲口哨。「魚都散了。看來這曲還得改。」','蘇綺羅在橋上衝你揮手。「你站那兒別動，幫我聽聽這裡彈琴傳得多遠。」'],
+ ['蘭昭寧踮腳走過窄橋，回頭笑道：「別看腳尖，看著我。」','蘭昭寧將長袖打了個結。「今日可不能再濕著袖子回去。」']
+ ]
+ let n=g.log.filter(e=>(e.title===places[i]||i===1&&e.title?.startsWith('神社內庭 · '))&&e.people?.[1]===N[j]).length
+ return lines[j+6*(i-1)][n%2]
+}
+function walkScene(i){
+ let j=occupant(i),id=j+6*(i-1),[title,intro,a,b,c,d]=walks[id],last=g.walks?.[id]||Number(g.log.some(e=>e.title===title))
+ if(g.log.some(e=>e.title===title+' · 再遇'))return null
+ if(last){
+ let [line,x,y]=[
+ ['這回劍穗剪短了。還有哪裡不妥？','握柄鬆了','你皺眉的樣子'],
+ ['上回陪我偷閒，沒挨罵吧？','幸好沒有','差點露餡'],
+ ['昨夜怎麼沒聽見你經過？','我換班了','特意繞遠路'],
+ ['兔子又來了。你給牠取個名吧。','薄荷','小賊'],
+ ['上回的賭約傳遍全院了。你猜是誰說的？','你自己','掃院的人'],
+ ['上回領舞還過癮嗎？今日想學什麼？','旋身','收步'],
+ ['我想過了，隔水也有能勝你的法子。想試嗎？','請賜教','我先認輸'],
+ ['寫詩的那位來還願了。猜猜帶了什麼？','一對喜餅','七頁謝辭'],
+ ['我把溪聲記進譜裡了。你替它取個名字。','石上泉','竹中曲'],
+ ['今日特意穿了雙舊鞋。要一起過溪嗎？','讓我先走','我扶著你'],
+ ['上次的石子我還留著。挑一顆帶走？','想聽你再唱一回','留著下回再玩'],
+ ['我改了最後那一步，替我看看？','想看慢一些的','照你喜歡的速度跳']
+ ][id]
+ let replies=[['「眼力倒有長進。」他抬起眉。','「就你敢這樣回我。」他嘴角微微一動。'],['「果然和我想的一樣。」她含笑點頭。','「這答案有趣，改日細說給我聽。」'],['他點了點頭。「記下了。」','他想了一會兒。「倒也說得通。」'],['「好，聽你的。」他笑得眼角都彎了。','他忍俊不禁。「真拿你沒辦法。」'],['她撥了一聲弦。「我就知道！」','「好呀。」她朝你眨了眨眼。'],['「跟緊了！」她向你伸出手。','她揚起下巴。「那就看好了。」']][j]
+ return [title+' · 再遇',N[j]+'朝你招手。「'+line+'」',[[x,replies[0]],[y,replies[1]]],id,last]
+ }
+ return [title,intro,[[a,b],[c,d]],id,0]
+}
+const moonPairs=[
+['茶涼之前','你若再說一句客套話，我便走了。','好。茶早涼了，我只是想多留你一會兒。'],
+['弦外','你撫琴時，敢不敢看著我？','敢。只是錯了音，你得負責。'],
+['脈動','方才還好好的，怎麼一握我的手便慌了？','你把手再借我一會兒，也許慌的就不止我了。'],
+['賭注','今晚若你輸了呢？','便告訴你我心悅誰。你呢，敢不敢輸？'],
+['一步之遙','最後一步，怎麼不往前了？','我都走了九步了，裴瑾，這一步換你來。'],
+['沒寫的下句','這首曲子若是寫給我的，怎麼連個落款也沒有？','怕你看了名字，聽不出我藏在裡頭的話。'],
+['掌心','你待誰都這般溫柔，我怎知自己有何不同？','我替旁人暖手，哪一次等到自己掌心都出了汗？'],
+['藏不住','你每逢說真心話，便要先笑一聲。','那我今天忍著。盈桐，我想你了。'],
+['卸釵','替我取下來好嗎？這支釵總勾著頭髮。','你別回頭。我好不容易才敢靠這麼近。'],
+['休止','這一段要靜多久？','等你肯把手從袖裡伸出來，讓我牽一牽。'],
+['合奏','你今晚總搶我的拍子。','還不是你每看我一眼，我的心就快一拍。'],
+['散場','曲終之後，你還願意留下嗎？','我特意沒換舞鞋，就是想等你問這句。'],
+['燈影','方才說喜歡我，也算在練習裡嗎？','那就等下課。我再認認真真說一遍。'],
+['倚肩','累了便靠著我歇會兒。','不累也可以嗎？我可不想每回都得跳足三支舞。'],
+['耳語','這麼近，你還聽不清？','聽清了。可我想再聽你叫一次我的小名。']
+]
+function observe(reply){
+ if(g.t!==7||nightBlock()||document.querySelector('dialog'))return
+ let [a,b]=g.pair||[0,5],i=Math.min(a,b),j=Math.max(a,b),id=i*(11-i)/2+j-i-1
+ let intro='你在風月課的門前收住腳。「互教……連這個也能旁聽？」兩人都點了頭，還特意替你留了張旁席。'
+ let reactions=[['紅著臉往屏風旁挪','你把筆記攤得老大，恨不得把發燙的臉也藏在後頭。'],['小聲問該記些什麼','「今晚不必交筆記。」你鬆了口氣，這才發現自己把冊子拿倒了。']]
+ if(!g.exchange&&reply==null)return choose(1,['第一次旁聽',intro,reactions],k=>observe(k))
+ let story=g.exchange?'兩人同意你在旁席聽課。':intro+'<br>'+reactions[reply][1]
+ let row=(g.bonds??=ties.map(r=>r.slice()))[id],vis=g.listen??=Array(15).fill(0),n=vis[id]++
+ let [title,q,r]=moonPairs[id]
+ if(n%3){let off=(n%3-1)*2;title+=n%3===1?' · 續':' · 終';[q,r]=pairNext[id].slice(off,off+2)}
+ story+='<br>'+N[i]+'：「'+q+'」<br>'+N[j]+'：「'+r+'」<br>'+['兩人相視一笑。你低頭蘸墨，等再抬眼時，他們的衣袖已疊在了一起。','題箋被慢慢折起。接下來那句話輕得只有對方聽得見。','直到廊上傳來散課的鈴聲，那兩隻手還牽在一處。'][n%3]
+ let bonus=[a,b].map((x,k)=>{let pos=x===i?1:2,delta=Math.min(100-row[pos],2-k);row[pos]+=delta;return N[x]+' → '+N[x===a?b:a]+' 情意 '+(delta?'+'+delta:'已滿')})
+ g.exchange=(g.exchange||0)+1
+ afterNight('旁聽互教 · '+title,story,bonus,[N[a],N[b]])
+}
+let journalTab=0,priestFilter=-1
+function isMeeting(e){
+ return !!e?.title&&(walks.some(([t])=>e.title===t||e.title===t+' · 再遇')||encounters.some(([t],j)=>e.title.startsWith(N[j]+' · '+t)))&&g.log.slice(g.log.indexOf(e)+1).every(x=>x.title!==e.title)
+}
+function hasPriest(e,j){
+ if(j===6)return !N.some((_,i)=>hasPriest(e,i))
+ if(e.title?.startsWith('元宵燈市 · '))return e.people?.[1]===N[j]
+ if(typeof e==='string')return e.includes(N[j])
+ return recordNames(e).includes(N[j])||e.title.includes(N[j])
+}
+function category(e){
+ if(e?.gift||e?.fifth83<6||isMeeting(e))return 6
+ if(e?.duty||dutyNames.includes(e?.title))return 5
+ if(e?.title?.startsWith('元宵燈市 · '))return 6
+ if(e?.title==='歲燈題字')return 4
+ if(typeof e!=='string'&&milestone(e))return 2
+ return +(typeof e==='string'?/風月|夜帖|夜間互教/.test(e):!!e.adult||/風月|夜帖|互教/.test(e.title))
+}
+function journalCounts(){
+ let counts=[0,0,0,0,0,0,0]
+ for(let e of g.log){counts[category(e)]++;if(typeof e!=="string"&&itemOf(e))counts[3]++}
+ if(!g.readTabs){
+ g.readTabs=[0,0,0,0,0,0,0]
+ for(let e of g.log.slice(Math.max(0,g.log.length-(g.readCount||0))))g.readTabs[category(e)]++
+ }
+ while(g.readTabs.length<7)g.readTabs.push(0)
+ g.readTabs=g.readTabs.map((n,i)=>Math.min(n,counts[i]))
+ return counts
+}
+function lessonText(e,compact=false){
+ const lines=e.story.split('<br>'),pairs=pairingOf(e)
+ if(!pairs||compact&&(e.title.startsWith('旁聽互教')||e.title==='首次旁聽互教'))return e.story
+ if(e.title.startsWith('風月教習')&&/^(第一組|授課)/.test(lines[0]))lines.splice(0,2)
+ return '<div class="pairInfo">'+pairs+'</div>'+lines.join('<br>')
+}
+function fold(e,kind=''){
+ if(typeof e==='string'){
+ const [d,...s]=e.split(' · '),dated=/旬|選拔/.test(d)
+ let title=['提前結束休沐','直接進入休沐','旬末結算','見習首旬結算','新歲初至','試玩起點','略過'].find(t=>e.includes(t))
+ e={title:title||(/選拔/.test(e)?'選拔通知':'開卷'),date:dated?d:/試玩/.test(e)?'十八歲':'十一月上旬',story:dated?s.join(' · '):e,bonus:[]}
+ }
+ if(milestone(e))return result(e)
+ let names=recordNames(e)
+ let title=kind==='物品'?'<span class="item">'+itemOf(e)+'</span>　'+e.title:(kind?kind+' · ':'')+e.title
+ if(e.title==='歲燈題字')title+=g.winter?.lamp==='歸'?' · 歸 · 家門前的歲燈':' · 行 · 照亮山路的歲燈'
+ return '<details class="history entry"><summary><b>'+title+'</b><small>'+e.date+'</small><small>'+(pairingOf(e)||[...new Set(names)].join('、'))+'</small></summary>'+result(e,true)+'</details>'
+}
+function journal(){
+ let counts=journalCounts()
+ let tabs=['一般記事','風月記事','人生大事','物品取得','回憶','','相遇記事'].map((n,i)=>i===5?'':B(n+' · '+counts[i]+(i&&counts[i]>g.readTabs[i]?' ●':''),'journalTab='+i+';priestFilter=-1;openTab(5)',false,i===journalTab?'on':'')).join('')
+ let items=journalTab===3
+ let rows=g.log.filter(e=>items?typeof e!=='string'&&itemOf(e):category(e)===journalTab)
+ let filters=''
+ if(journalTab===6)filters=(g.winter?'<h3>入社前相遇進度</h3><div class="chips">'+N.map((n,j)=>'<span class="tag'+(g.winter.met[j]?.done?' done':g.winter.met[j]?' wait':'')+'">'+n+' · '+(g.winter.met[j]?.done?'已再會':g.winter.met[j]?'待再會':'未初遇')+'</span>').join('')+'</div>':'')
+ if(journalTab===1||journalTab===6){
+ filters+='<div class="jtabs">'+['全部',...N,'其他'].map((n,k)=>B(n+' '+(k?rows.filter(e=>hasPriest(e,k-1)).length:rows.length),'priestFilter='+(k-1)+';openTab(5)',false,priestFilter===k-1?'on':'')).join('')+'</div>'
+ if(priestFilter>=0)rows=rows.filter(e=>hasPriest(e,priestFilter))
+ }
+ return '<div class="jtabs">'+tabs+'</div>'+filters+(rows.map(e=>fold(e,items?'物品':'')).join('')||'<p>尚無紀錄。</p>')
+}
+
+const lanternScenes=[
+ ['一箭穿燈','裴瑾正以竹箭挑燈環，三箭都擦著邊過。「那孩子只剩一箭了。你猜我會不會失手？」','替孩子喝采','最後一箭落空。裴瑾偏頭低聲說：「小聲些，別讓他知道我讓的。」','問他能不能也讓我一回','「你倒不用我讓。」他把竹箭遞給你，俯身替你看準了燈環。「贏了，陪我走一段？」'],
+ ['茶盞映月','謝盈桐在茶棚留下兩隻蓋碗。「猜猜，哪一碗裡藏著月亮？」','揭開映著月光的那盞','水光一晃，月亮碎了。她把另一碗推給你，碗裡浮著一顆白胖的元宵。','坐到她身邊一起看','「這個答法最好。」她將兩盞並到一處，水面映出了你們靠得很近的臉。'],
+ ['橋下聽燈','橋上鑼鼓震天，沈沐安卻朝橋下指了指。「這裡還有一支曲子。」','閉眼聽水拍船舷','一長兩短。你跟著敲了兩下，他便接上後半段，直到小船轉過河灣。','靠近問他聽見了什麼','「方才是水聲。」他把臉轉向河心。「現在，倒只聽得見自己的心跳。」'],
+ ['鯉魚燈引路','抱著鯉魚燈的小姑娘在人群裡哭。景知然蹲下問清了家人的衣色，抬頭向你求援。','高舉魚燈往廟前尋人','孩子的祖母一眼就認出了燈。景知然接過燈桿，替你揉了揉舉酸的手臂。','和他守在原地唱童謠','祖母循著歌聲跑來。人都散了，他還哼著最後一句。「你若肯教，我想把這首學全。」'],
+ ['燈謎的彩頭','蘇綺羅拎著兩張謎箋。「有口不能言，有弦不射箭。答對了，今晚點曲不要錢。」','猜是她懷裡的琵琶','「答得太快，害我少賣一個關子。」她撥響琴弦，在曲尾悄悄添了你的名字。','請她把謎底彈給你聽','「你倒比我還會做生意。」她笑著讓出半張凳子。「坐近些，這支只彈給你聽。」'],
+ ['走馬燈裡的舞','蘭昭寧指著走馬燈上的舞影。「刻這紙人的師傅偷看過我練舞。你瞧，連錯的地方都一樣！」','跟著紙人學那一步','你們同時絆了一下，扶著彼此笑得直不起腰。攤主也探出頭來瞧。','邀她再跳一次給我看','「只許看我。」她伸手擋住燈影。長袖拂過你肩頭時，滿街的人聲好像都遠了。']
+]
+function lanternDue(){return g.sex==='女'&&g.t===5&&g.wait===2&&!g.lantern&&g.ap<=5}
+function lanternRoad(){
+ return g.winter?.lamp==='歸'?'出門前，你回望了一眼。家門那盞「歸」字燈已經點亮。':g.winter?.lamp==='行'?'山道那盞「行」字燈下，已聚了好些提燈的人。':'一輪滿月升上城樓，沿街的花燈一盞接一盞亮了起來。'
+}
+function lanternIntro(){
+ return lanternRoad()+'<br>鵲橋邊，一盞蓮花燈下垂著謎箋。有人高聲念道：「一口咬掉牛尾巴。猜一個字！」<br>「告！」<br>兩道聲音同時響起。你轉過頭，身旁的青年也正看著你。<br>彩頭只有一份。他笑著把蓮花燈遞給你。<br>「燈歸你。能告訴我，你叫什麼名字嗎？」<br>你報了姓名，也問起他怎麼稱呼。<br>「我叫陸行舟，今年也十八。方才我在看橋頭的告示，等秋社到了，我也想去參加神子選拔。」'
+}
+function separateLantern(){
+ if(!g.lantern&&g.lanternStep!==2||g.lanternSplit)return
+ let title='元宵燈市 · 鵲橋相識'
+ if(g.log.some(e=>e.title===title)){g.lanternSplit=true;return}
+ let idx=g.log.findIndex(e=>e.title?.startsWith('元宵燈市 · ')),old=g.log[idx]
+ let protagonist=old?.people?.[0]||g.n
+ if(old&&g.lantern){
+  let guest=g.lantern.guest
+  old.people=[protagonist,N[guest]||'陸行舟']
+  old.story=old.story.replace(/^.*?神子選拔。」<br>/s,'').replace(/<b>[^<]*<\/b>　/g,'').replace(/(<br>)+/g,'<br>')
+  delete old.item
+  old.bonus=old.bonus.filter(x=>!x.includes('蓮花燈')&&!x.startsWith('陸行舟交情'))
+  if(guest===6)old.bonus.push('陸行舟交情 +2')
+  if(g.last?.title===old.title)g.last=old
+ }
+ g.log.splice(idx+1,0,{title,date:'正月十五 · 夜晚',people:[protagonist,'陸行舟'],story:lanternIntro(),bonus:['帶上蓮花燈','陸行舟交情 +1'],item:'蓮花燈'})
+ g.luFriend??=1;g.lanternSplit=true
+}
+function lanternStep(n){if(lanternDue()){g.lanternStep=n;openTab(0)}}
+function lanternPanel(){
+ let step=g.lanternStep||0,head='<section class="lantern">'+festivalHead('moon','正月十五 · 夜晚',['元宵節到了','鵲橋猜謎','元宵燈市'][step])
+ if(step===2&&g.lanternGuest!=null)return goLantern(g.lanternGuest)
+ if(!step)return head+'<p>晚飯才撤下，窗外已響起舞獅的鑼鼓。家人替你披上斗篷，催你趁早出門。</p><p>「快去吧，鵲橋那頭的燈謎要開猜了！」</p>'+B('出門逛燈市','lanternStep(1)',false,'go')+'</section>'
+ if(step===1)return head+''+paragraphs(lanternIntro())+(g.lanternSplit?'':'<div class="gain"><span class="item">蓮花燈</span><span>陸行舟交情 +1</span></div>')+B('提燈走上鵲橋','lanternStep(2)',false,'go')+'</section>'
+ return head+'<p>橋上望去，六位神官也都卸了值，各自在燈市裡遊逛。陸行舟朝橋尾一指，問你願不願一起去寫祈願箋。</p><h3>今夜同誰逛燈市？</h3><small>只能選一人，確認前可以返回。</small><div class="choices">'+[...N,'陸行舟'].map((n,j)=>B(n+' · '+(lanternScenes[j]?.[0]||'鵲橋之約'),'g.lanternGuest='+j+';openTab(0)')).join('')+'</div>'+'<div class="page81">'+B('上一頁','lanternStep(1)')+'</div>'+'</section>'
+}
+function goLantern(j,k){
+ if(!lanternDue()||g.lanternStep!==2||document.querySelector('dialog'))return
+ let [title,q,a,x,b,y]=lanternScenes[j]||['鵲橋之約','陸行舟從攤主手裡討來兩條紅紙。「春社在前，秋社在後。要不要各寫一句，留給那天的自己？」','寫下「願得償所望」','他把紙條折成小舟，壓在蓮花燈底。「若春社聽見你的名字，我一定第一個替你喝采。」','問他為何想做神子','「小時候每到秋收，祖母都領我去看獻穀。今年我想讓她坐在臺下，看我走那段路。」']
+ let pre=j===6?'':(g.rel[j]>0?'你在人潮裡認出'+N[j]+'，對方也叫出了你的名字。':'你認出'+N[j]+'，上前報了姓名。')
+ let name=N[j]||'陸行舟'
+ let opening=(pre?pre+'<br>':'')+q
+ if(k==null)return '<section class="lantern">'+festivalHead('moon','正月十五 · '+name,title)+paragraphs(opening)+'<div class="choices">'+[a,b].map((t,i)=>B(t,'goLantern('+j+','+i+')')).join('')+'</div>'+'<div class="page81">'+B('上一頁','delete g.lanternGuest;openTab(0)')+'</div>'+'</section>'
+ delete g.lanternGuest
+  g.lantern={guest:j,answer:k}
+  let people=[g.n,name],bonus=[]
+  if(j<6){
+
+   bonus.push(relation82(j,2));if(k)affection82(j,bonus)
+  }
+  if(j===6){g.luFriend=3;bonus.push('陸行舟交情 +2')}
+  finishExtra({title:'元宵燈市 · '+title,date:'正月十五 · 夜晚',people,story:opening+'<br>〔'+(k?b:a)+'〕<br>'+(k?y:x),bonus})
+}
+
+function seasonLimit(){return g.sex==='女'?3:23}
+function seasonName(){return g.sex==='女'?'春社':'秋社'}
+function settle(){
+ const net=g.auto?2:-3;g.fund+=net;g.earn=net
+ if(g.f&&g.t<6)g.c+=2
+}
+function resetTurn(){
+ g.period=0;g.rest=0;g.ap=9;g.dayMode=9;g.trained=false;g.vis=g.classes=0;g.seen=[];g.moonThis=false
+}
+function toFestival(){
+ g.t=6;resetTurn();log('家中收到'+seasonName()+'選拔的消息。')
+}
+function fastForward(){
+ if(lanternDue())return
+ if(g.t===5&&g.wait<=2&&!g.lantern&&g.sex==='女'){
+ if(!confirm('略過剩餘活動，前往正月十五元宵燈市？'))return
+ if(g.wait===1){settle();resetTurn();g.wait=2}
+ g.ap=5;g.period=2;openTab(0);return
+ }
+ if(g.t!==5||!g.wait||!confirm('略過本旬剩餘行動及休沐，直接前往'+seasonName()+'選拔？略過的旬只結算社庫及家用。'))return
+ let n=seasonLimit()-g.wait+1
+ for(let i=0;i<n;i++)settle()
+ log('略過 '+n+' 旬的剩餘活動，前往選拔。');toFestival();openTab(0)
+}
+const riteLines={
+0:['霜色劍穗','穗尾打了個活結，輕輕一拉便能解開。','裴瑾在廊下等你，手裡轉著一截銀白的穗子。<br>「晚上走東廊。要是找不著路，就在第一盞燈下等我。」','你才走到第一盞燈下，就見裴瑾從柱後探出頭來。<br>「你怎麼知道我會迷路？」<br>「我怕迷路的是我。」他笑了一下，把手裡的劍穗繫在你的荷包上。','臨別時，你發現他佩劍上的穗子也換成了霜白色。'],
+2:['桐木書籤','薄薄的桐木上，刻著一小節琴譜。','沈沐安替你把講席上散落的紙頁理齊。<br>「入夜後，循著琴聲來吧。我等你。」','你在門外聽完了一曲。沈沐安停下手，問你怎麼不進來。<br>「我想聽聽最後那個音。」<br>他把一枚桐木書籤放在你掌中。「那就替我收好它。」','回去的路上，你用指尖慢慢描過書籤上那幾個音，竟還記得整段旋律。'],
+3:['青瓷暖手瓶','掌心大小的扁瓶，瓶口纏著細藤。','景知然站在門邊，指了指院裡結冰的石階。<br>「晚間我在西廊接你。記得穿雙厚底的鞋。」','西廊的風刮得人指尖發麻。景知然遞來一只暖手瓶，你捧著不肯鬆手。<br>「我明早再還你，好不好？」<br>「給你的。往後怕冷，出門前添些溫水就好。」','走到山門前，瓶裡的水還溫著。你把它收進袖中，聽見身後一聲輕輕的「慢走」。']}
+const riteQA=[
+['為何神社開設風月教習？','謝盈桐說：「春社祈雨，秋社謝穀。來問祭禮的人多，問自己身子的卻少。這堂課，讓大家有個能安心開口的地方。」'],
+['往後如何上課？','裴瑾說：「今晚的初授禮單獨安排，不收課費。往後夜裡開課，兩組同堂，各自跟一位老師學。」'],
+['若有了身孕呢？','謝盈桐說：「先請醫者確認，再來找我商量往後的課。若孩子依規列為社神子，撫育的事，神社會同家人一起商議。」'],
+['聽說神女會收到夜帖？','裴瑾說：「戴冠前有一夜，要讓社神認人。至於市井裡說的那些故事……你聽過幾個版本？」']]
+riteQA.push(['什麼是初授禮？','謝盈桐說：「散席後，會有一位神官同你約好今晚見面的地方。那是你頭一回單獨受教，心裡有什麼疑惑，儘管問他。若想停下，說一聲便好。」'])
+function questions81(q){
+ if(g.rite?.step!==1||document.querySelector('dialog'))return
+ let d=document.createElement('dialog');d.className='choice';document.body.append(d)
+ let close=()=>d.remove()
+ if(q==null){
+  d.innerHTML='<small>風月講座</small><h3>提出問題</h3>'+riteQA.map(([title],j)=>B((g.rite.asked.includes(j)?'✓　':'')+title,'')).join('')+B('結束提問','',false,'go choiceEnd')
+  d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+   close()
+   if(i===riteQA.length)return riteAdvance()
+   riteAdvance(i);questions81(i)
+  })
+ }else{
+  d.innerHTML='<small>風月講座</small><h3>'+riteQA[q][0]+'</h3>'+paragraphs(riteQA[q][1])+B('返回提問','',false,'go choiceEnd')
+  d.querySelector('button').onclick=()=>{close();questions81()}
+ }
+ d.oncancel=()=>close();d.tabIndex=-1;d.showModal()
+}
+function birthdayStart(){
+ const e={date:'十二月二十五日',milestone:'十八歲生辰',title:'十八歲生辰',story:'長壽麵底下藏著一枚荷包蛋。你剛放下碗，家人便遞來神社的帖子。<br>「明晨，請至神社聽講。」',bonus:[]}
+ g.last=e;g.log.unshift(e);g.rite={step:0,asked:[]}
+}
+function riteAdvance(q){
+ let r=g.rite
+ if(!r||r.step>=4)return
+ if(q!=null){r.asked=r.asked.filter(x=>x!==q).concat(q);return openTab(0)}
+ if(++r.step===2){
+ let a=openingM.slice().sort((i,j)=>g.rel[j]-g.rel[i]||g.inward[j]-g.inward[i])
+ let tied=a.filter(i=>g.rel[i]===g.rel[a[0]]&&g.inward[i]===g.inward[a[0]])
+ r.id=tied[Math.floor(Math.random()*tied.length)]
+ }
+ if(r.step===4){
+ let i=r.id,[item,desc,meet,night,end]=riteLines[i],date='十八歲 · 十二月二十六日',gain=Math.min(3,100-g.inward[i])
+ g.inward[i]+=gain;if(!g.rest)g.period=2
+ let e={date:date+' · 夜晚',adult:true,people:[N[i],g.n],item,title:'初授禮',story:[meet,night,'你點頭後，他將燈芯撥低。窗紙上映著一枝疏梅，直到夜風停歇。',end].join('<br>'),bonus:gain?[N[i]+'對我情意 +'+gain]:[]}
+ e.bonus.push(boost('love',5,30));g.log.unshift(e,{date,title:'冬夜留燈',milestone:'冬夜留燈',story:'回家時，簷下還為你留著一盞燈。那晚的事，你只在月曆上畫了一朵小小的梅花。',bonus:[]})
+ g.last=e;openTab(0)
+ return popup({...e,story:e.story.slice((meet+'<br>'+night+'<br>').length)})
+ }
+ openTab(0)
+}
+function ritePanel(){
+ let r=g.rite,k=r.step,t=riteLines[r.id],title=['十八歲生辰','風月講座','散席之後','初授禮'][k]
+ let story=[g.last.story,'講堂擺了幾排新蒲團。與你同歲的青年男女陸續入座，兩位神官長一同走上前來。<br>謝盈桐攤開月曆，教眾人記下月事的日子。「日子只能用來推算，不能憑它斷定有沒有身孕。」<br>裴瑾接著說：「學到哪裡，由自己決定。想停，隨時都可以說。還有什麼想問的？」',t?.[2],t?.[3]][k]
+ let pages=k===2?story.split('<br>'):[story]
+ let index=k===2?Math.min(r.readPage||0,pages.length-1):0
+ let last=index===pages.length-1
+ let label=['翌晨赴神社','提出問題',['入夜 · 赴東廊之約','','入夜 · 循琴聲赴約','入夜 · 赴西廊之約'][r.id]||'入夜赴約','行初授禮'][k]
+ return '<section class="festival"><div class="seal">◆　'+riteDate()+'　◆</div><h2>'+title+'</h2><div class="prose">'+paragraphs(pages[index])+'</div>'+(last?'<div style="margin-top:16px">'+B(label,k===1?'questions81()':'riteAdvance()',false,'go')+'</div>':'')+pager81(index>0,!last)+'</section>'
+}
+function riteDate(){return ['十二月二十五日','十二月二十六日 · 上午','十二月二十六日 · 散席','十二月二十六日 · 夜晚'][g.rite.step]}
+
+function next(){
+ if(++g.rest===4){
+  settle();resetTurn()
+  if(g.retry){g.delayTerm++;log('新旬開始，繼續鍛鍊。')}else if(g.t===5){
+   if((g.wait||0)>=seasonLimit())toFestival()
+   else{g.wait=(g.wait||0)+1;log(g.wait===1?'新歲初至。距離'+seasonName()+'尚有時日。':'旬末結算完成。')}
+  }else if(g.t===7&&(g.term||0)<7){
+   g.term=(g.term||0)+1
+   log('新一旬社務 · '+dutyNames[g.term])
+  }else{
+   g.t++
+   if(g.t===5){
+    g.wait=0;log('十二月下旬，生辰將至。')
+   }else log(g.t===8?'見習八旬結算完成。':'旬末結算完成。'+(g.f?'家中給了兩文。':''))
+  }
+ }
+ view=0;draw()
+}
+const openingM=[0,2,3],openingF=[1,4,5]
+function openingPair(){
+ let n=g.springHosts??=Math.floor(Math.random()*9)
+ return [openingM[Math.floor(n/3)],openingF[n%3]]
+}
+function openingScene(){
+ let [a,b]=openingPair(),m=N[a],w=N[b]
+ let lead=['裴瑾卸下佩劍，把劍穗繫在盛著新穀的木盤上。','沈沐安撫過琴弦，最後一聲落下，喧鬧的社場也靜了。','景知然將一把新穀分作兩份，留了一半在自己掌心。'][openingM.indexOf(a)]
+ let reply=['謝盈桐捧起祭酒，兩人交杯，向春耕的土地敬了第一盞。','蘇綺羅將一枝桃花別在搭檔襟前，低聲說了句什麼，兩人都笑了。','蘭昭寧踏著鼓點走完最後三步，回身握住搭檔伸來的手。'][openingF.indexOf(b)]
+ return ['二月初二 · 春社開場','山門外已擺滿新穀與社酒。你以新任神女的身分走到殿前，聽見司禮人唱名。<br>「今日春社，由'+m+'、'+w+'主持開場式。」<br>依照古禮，一男一女兩位神官先在後殿行合歡禮，祈願春耕順遂、人丁興旺。禮成之後，便輪到你入殿。',[['隨眾觀禮',lead+'<br>'+reply+'<br>兩人攜手走入後殿。簾幕落下，你同眾人在殿前守香。<br>廊下，一名見習神官正伏案記錄。你瞥見簿上已寫好兩位主禮神官的姓名，唯獨「禮成時辰」那一格還空著。<br>「要等第三聲鐘。」她見你看得仔細，悄聲提醒。<br>待一炷香燃盡，後殿的鐘響了三聲。'+m+'與'+w+'一同掀簾而出。她提筆填上時辰，笑著讓你看了一眼。<br>「記住了嗎？明年春社，說不定就換你坐在這兒了。」<br>你還沒來得及答話，司禮人已請你上前受冠。']]]
+}
+const nightOfficers=['裴瑾','沈沐安','景知然']
+const fairNights=[
+ ['顧衡','騎射','他把白日繫在箭尾的彩綢解下，繫到酒壺上。「這樣你就認得我了。」你笑了，第一句祝詞也終於念得順了。','願春雨入土，田中早發新芽。'],
+ ['許聞川','對詩','他帶來一張晾乾的詩箋。白日沒寫完的那行，如今添了「一犁春雨」四字。你接過筆，補上了下句。','願河渠水滿，兩岸皆青。'],
+ ['杜思遠','撫琴','隔簾傳來白日斷弦處的那一小段。你才聽出曲名，他就收了琴。「這回，想單獨彈給你聽。」','願新苗經得住夜風。'],
+ ['方策','角力','他進門時險些撞上橫樑，忙低頭扶正晃動的燈籠。「我在場上可沒這麼笨。」你替他把燈掛高了一格。','願家家平安，兒女康健。'],
+ ['江澄之','酒令','他捧起合卺杯，聞了聞，笑著向你舉杯。「我問過了，今夜也能用茶。」茶盞輕碰，你嚐出了桂花香。','願家中添丁，年年有餘。'],
+ ['程望舒','踏歌','你才起身，他便輕聲數起白日的舞拍。你們踩著同一個拍子走到供桌前，竟連俯身的時候也分毫不差。','願新生的孩子都有歌聲相伴。'],
+ ['溫行簡','射禮','他帶來一小袋家鄉的稻種。你攤開掌心，讓他分了一半給你。七枚花箋只剩最後一枚，你把稻種包進箋裡。','願今歲雨露豐足，五穀與人丁俱旺。']
+]
+function nightOfFair(d){
+ let [name,skill,scene,wish]=fairNights[d]
+ return ['七日之會 · 第'+'一二三四五六七'[d]+'夜','今夜與你行禮的是白日'+skill+'比試中獲選的'+name+'。<br>'+scene,[['與'+name+'一同行禮','「'+wish+'」<br>你與'+name+'一同念罷祝詞，交杯合卺。燈影映上簾幕，你們依古禮共度了這一夜。<br>'+(d===6?'晨鐘響起，七枚花箋已全數收回匣中。今晚，三位神官將再送夜帖。':'天明辭神時，你將寫著兩人姓名的花箋收入匣中。')]]]
+}
+const fair=[
+ ['開場鼓','昨夜的桃枝還插在神冠上。你剛在殿前坐定，鼓手便望向你，手裡的鼓槌懸在半空。','舉起桃枝開場','你把桃枝舉過頭頂。第一聲鼓響，兩匹馬並肩馳出，箭尾的彩綢在風裡拉成兩道長線。裴瑾接過你手裡的開場帖，笑道：「這一下，倒比我還穩。」',0],
+ ['詩箋上的雨','對詩才過兩輪，雨點便落上紙箋。謝盈桐撐傘走到你身邊。「詩可以重抄，落款可別弄丟了。」','移席長廊','你和謝盈桐把詩箋一張張夾在廊下。雨聲裡有人接上了最後一句，原來那首詩寫的正是簷前春雨。',1],
+ ['斷弦','琴聲忽然斷了。臺下一陣騷動，沈沐安將自己的琴推到你面前，朝臺上看了一眼。','借琴續曲','你親自送琴上臺。樂聲從斷處重新響起，沈沐安低聲道：「這一回，總算有人肯等曲子彈完。」',2],
+ ['歇鼓半刻','角力場上塵土飛揚。你看見有人一再揉著手腕，景知然已提著藥箱走到場邊。','請眾人暫歇','你放下桃枝，示意鼓手歇一歇。景知然替傷者紮好手腕，回來時把水碗塞給你。「還有一個人，從早上到現在一口水也沒喝。」',3],
+ ['酒令','鬥酒的長桌擺到了階前。蘇綺羅悄悄把一盞清茶放在你面前。「神女也要回敬，可沒說非得喝酒。」','以茶回敬','你舉盞謝過眾人。蘇綺羅撥弦替你助興，席間響起一片喝采。放下茶盞時，你才發現她那杯也是茶。',4],
+ ['落花的舞席','風把花瓣吹滿了舞席。蘭昭寧伸手邀你下階。「明天就要散場了。今日陪我走一回，好不好？」','牽住她的手','你隨她旋過半圈，踩亂了地上的花影。她沒鬆手，只在你耳邊數著拍子，直到最後一步恰好落在鼓聲上。',5],
+ ['收起桃枝','最後一輪射禮的弓弦聲已歇，社場漸漸空了。你將陪了自己七日的桃枝放在祭簿旁，一片花瓣落在末頁。','合上七日祭簿','你把花瓣夾在頁間。裴瑾接過祭簿，替你扶正神冠。<br>「白日的比試到此結束。最後一夜禮畢，再把花箋交回來。明晚才是考核。」',0]
+]
+function fairDate(){return '二月初'+'三四五六七八九'[g.fairDay||0]}
+function route(){
+if(g.sex==='女'){let v=springPage();return [v.title,v.text,v.buttons.map(b=>[b])]}
+let spring=g.sex==='女',j=spring?1:0,k=g.chapter||0
+if(selectionNotice())return ['春社選拔帖送到了','再過三日便是春社，今日要選出神女。凡年滿十八歲、前來應選的女子，都要在殿前呈上一門技藝或背誦祭序。<br>獲選的人將在春社前夜赴帖，二月初二戴上神冠，為眾人祈福。',[['帶上名帖，前往神社','']]]
+if(spring&&k===2&&!g.springOpened)return openingScene()
+let role=spring?'春社神女':'秋社神子',festival=spring?'二月初二 · 春社':'八月廿一 · 秋社'
+let best=g.a.indexOf(Math.max(...g.a)),friend=g.rel.indexOf(Math.max(...g.rel))
+let mentor=N.map((_,i)=>i).sort((a,b)=>score(b)-score(a))[0]
+function score(i){let m=S[i][0];return g.rel[i]+g.a[m]*2+(g.tal.includes(m)?3:0)}
+let home=['母親把曬乾的艾葉縫進你的衣領。','兄姊收了鋪子，趕來替你提箱。','嫡兄把劍穗繫在你的行囊上。','祖父替你在新冊上題了名。','母妃吩咐車駕停在山下，讓你自己走完最後一段路。'][g.f]
+if(g.winter?.lamp)home+=(g.winter.lamp==='行'?'山道拐角掛著你親手題的「行」字燈。風吹得紙面起皺，燈下卻多了一條歇腳的長凳。':'出門時，你又回頭望了一眼。那盞「歸」字燈還亮著，家裡人說要等你回來才熄。')
+let rows=[
+[role+'選拔',home+' 同來應選的人已排到廊外。輪到你時，'+N[j]+'問你最拿手的是什麼。',[
+['展示'+A[best],'你以'+A[best]+'應試，散場時還有人來問你師從何處。',best,j],
+['背誦祭序','你從迎神背到送神。旁邊有人卡住了，你輕聲補上頭兩個字。',-1,j]]],
+['第一張夜帖','春社前一晚，你收到一封窄窄的紅帖。<br>「今夜三更，神社後殿。」<br>落款是裴瑾、沈沐安和景知然。你依約到時，裴瑾已在燈下展開一卷祝文。<br>「先向社神報上你的名字。照古禮說，這一夜，是要讓社神認識今年的神女。」',[
+ ['在神前報上姓名','你念出自己的名字。沈沐安將七枚花箋依次排開。<br>「春社過後，白日有比試。到了夜裡，每晚會有一位不同的獲選者，與你共行合歡之禮，為田地求雨露，為人家祈生養。」<br>景知然見你捏緊了衣袖，便將祝文翻回第一頁。「歷來有許多神女尚未成親。今夜我們陪你先走一遍，有不明白的地方，隨時都能問。」<br>從相見、合卺到禮畢辭神，三人陪你一道習禮。臨別時，沈沐安遞給你一枝桃花。「明早戴上神冠，記得把它簪在左邊。」']]],
+[festival,spring?'山門掛滿花枝。風一吹，祈願的香囊紛紛落在石階上。':'鼓聲從射場傳來，載著新穀的車卻陷在泥裡，擋住了進場的路。',spring?[
+['重新縫好繫帶','你和蘇綺羅用雙股線打了結。最後一枚香囊掛好，鐘聲剛好響起。',9,4],
+['引眾人繞行','蘭昭寧接過花枝，和你踏著鼓點，引眾人從側廊進殿。',6,5]]:[
+['下場推車','裴瑾喊了聲「起」，你們一同發力。新穀終於趕在開弓前送到。',-2,0],
+['取木板墊路','你向酒棚借來卸桶的木板。景知然替你穩住板頭，車輪慢慢爬了上來。',5,3]]],
+['七日之會','祭後眾人收起長案。',[['收簿','你把祭錄交回值房。']]],
+['第二張夜帖','七日之會結束後的隔天，第二張夜帖送到了你手中。封口仍是那三枚熟悉的印。<br>入夜，你依帖赴約。裴瑾展開考卷，沈沐安執筆坐在案前，景知然替你檢查托住祭器的手勢。<br>「和上次一樣，今晚由我們三人共同考核。」<br>'+confidence(),[
+ ['接受三人考核',g.h>=70?'最後一聲鐘響，你穩穩放下祭器。景知然探過你的脈息，朝裴瑾點頭。沈沐安在卷末落筆，三人依次用印。<br>裴瑾把考卷交還給你。「通過了。二月十二，換上素白見習袍，隨我們出城踏青。」':'行至第三階，你的手臂已經發顫。裴瑾接過祭器，景知然扶你坐下。沈沐安收起考卷。「先歇一歇，等你準備好，我們三人再來。」']]],
+['暫緩入社','裴瑾把盛著細沙的布袋遞給你。「先練穩腳下這幾步。等你準備好了，再來一趟。」',[['沿山道負重練習','從山腳到鳥居，你漸漸找到了自己的步調。',-6]]],
+['搬入見習院','裴瑾與謝盈桐參考交情、主項技藝與天賦，安排'+N[mentor]+'帶你熟悉神社。院內住著見習與候任神官，每人各有一間房。',[['掛上自己的名牌','你把行囊放在窗下。'+N[mentor]+'敲了敲門框。「先把行李安頓好。入夜後，兩位神官長會來問你是否想去靜室。」院子裡有人喊你的名字，邀你一起吃飯。',null,mentor]]]
+]
+if(spring&&k===3){
+ let d=g.fairDay||0,[name,pre,label,out]=fair[d]
+ if(g.fairNight)return nightOfFair(d)
+ return ['七日之會 · 第'+'一二三四五六七'[d]+'日 · '+name,pre,[[label,out]]]
+}
+if(spring&&k===6){
+ let step=g.flowerStep||0
+ if(!step)return ['花朝節到了','二月十二，清晨。<br>窗外傳來叩門聲，神社派人來接你了。今日是見習神官的正式儀式，要先隨眾人出城踏青，再回神社受禮。',[['換上見習袍，出城踏青','']]]
+ if(step===2)return ['回社 · 神官長的祝福','踏青歸來，神社前已聚滿了人。裴瑾與謝盈桐並肩站在石階上，等你走到他們面前。',[['上前受禮','裴瑾俯身，在你額前落下一吻。「願你往後每一步，都走得像今日這樣穩。」<br>謝盈桐替你拂去鬢邊的花瓣，輕輕吻了吻你的臉頰。「願你每年花朝，都記得今日的歡喜。」']]]
+ if(step===3)return ['花朝 · 宣讀名冊','祝福禮畢。謝盈桐展開名冊，裴瑾請你轉身面向階下眾人。',[['聆聽兩位神官長宣告','']]]
+}
+if(spring&&k===6)return ['花朝 · 出城踏青','天剛亮，你便換好素白的見習袍，隨眾人出城踏青。河灣外的老桃樹上，歷屆見習繫的紅綢正迎風飛舞。',[
+ ['在老桃樹上繫紅綢','你尋了一根空枝，將紅綢打成雙結，為花神祝壽。風一吹，新舊紅綢一同揚了起來。'],
+ ['沿河堤撒杏花','你在河灣俯身，將杏花瓣輕輕撒進水裡。幾瓣花打了個旋，順流漂向城門。'],
+ ['沿途記下花信','你跟著眾人一路認花。回程時，簿子上多了海棠、梨花和一株才開了三朵的桃樹。']]]
+if(spring&&k===7)return rows[6]
+if(spring&&k===8)return ['花朝之夜','安頓好行囊，廊下傳來敲門聲。謝盈桐提著燈，裴瑾在階下等候。今晚兩位神官長會在靜室親自教習，你也可以留在寢室休息。',[
+ ['隨兩位神官長進靜室','謝盈桐把燈芯挑亮了些。「今日行禮時，你一直攥著袖口。緊張了？」<br>你點點頭。裴瑾放下手裡的冊子。「那就先說說，今夜你想學什麼。」<br>直至更鼓響起，你才提著燈，沿著已經認得的路回到寢室。'],
+ ['今晚先歇下','你向兩人行禮道晚安。謝盈桐替你掩上院門。屋外有人輕聲走過，你在新寢室裡睡了第一夜。']]]
+return rows[k]
+}
+const residents=[
+ ['江若棠','見習','繡坊長女，做事細緻，負責整理祭服。'],
+ ['徐硯','見習','紙坊出身，寡言，寫得一手小楷。'],
+ ['白映秋','候任','曾隨家人行醫，說話爽快，熟悉院中藥材。'],
+ ['唐敘','候任','酒商次子，冷靜強勢，精於核帳與交涉，常與裴瑾晨練。']]
+const keeps=['青穗劍結','梅紋茶則','桐木琴徽','藥草小箋','銀杏撥片','緋色舞帶']
+const kit=['見習神官腰牌','寢室鑰匙','社務記錄簿','神社規章手冊','神社地圖','日曆本']
+const recorders=['江若棠','徐硯']
+const pool=[['賀景明',22,'武將',78,89,64],['顧雲帆',25,'商賈',82,75,73],['程遠',20,'農戶',72,94,40],['韓少衡',24,'書香',90,71,70],['柳庭松',21,'書香',81,84,62],['方修竹',27,'商賈',76,87,59]]
+const pickOne=n=>Math.floor(Math.random()*n)
+function prepareFestival(){
+ if(!g.slates){
+ let p=pool.map((r,i)=>[i,Math.random()**(1/(r[3]+r[4]/2+r[5]))]).sort((a,b)=>b[1]-a[1])
+ g.slates=p.slice(0,3).map(x=>x[0])
+ }
+ g.blossom??=pickOne(6);g.care??=pickOne(2);g.suit??=0
+ if(g.step==null){
+ let k=g.chapter||0
+ g.step=[g.selectionSeen?1:0,4,g.springOpened?9:7,10+Math.min(2,Math.floor(((g.fairDay||0)+1)/3)),14,14,16+(g.flowerStep||0),20,21][k]
+ if(k===3&&!g.fairDay)g.step=10
+ if(k===1)g.step=3
+ if(k===8)g.mentor??=0
+ }
+}
+function termName(n){
+ let m=1+Math.floor(n/3)
+ return (m>12?'次年':'')+['正','二','三','四','五','六','七','八','九','十','十一','十二'][(m-1)%12]+'月'+['上旬','中旬','下旬'][n%3]
+}
+function storyDate(v){
+ let s=v.step||0
+ if(s<=3)return '春社日前三日'
+ if(s<=5)return '二月初一 · '+(s===4?'白日':'夜晚')
+ if(s<=9)return '二月初二 · 春社'
+ if(s<=12)return ['二月初三','二月初四至初八','二月初九'][s-10]
+ if(s<=14)return (v.delayed?termName(v.delayTerm)+' · 補考':'二月初十')+(s===14?' · 夜晚':'')
+ if(v.delayed)return termName(v.delayTerm)+' · '+(s<=21?'補考禮成':'入社適應')
+ if(s===15)return '二月十一日'
+ if(s<=21)return '二月十二 · '+(s===21?'花朝之夜':'花朝')
+ return ['二月十三 · 清晨','二月十三 · 入院','二月十三 · 晚膳','二月十四 · 巡院','二月十五 · 首次社務','二月十五 · 夜晚','二月十六至二十日'][s-22]
+}
+function romanceGain(n,bonus){
+ bonus.push(boost('love',n))
+}
+function springPage(){
+ let s=g.step,man=pool[g.slates[g.suit]][0],m=N[g.mentor],friends=residents.map(r=>r[0]),chiefs=N.slice(0,2),roll=recorders[0],you=g.n
+ let scene=(title,text,buttons,people=[],adult=false)=>({title,text,buttons:typeof buttons==='string'?[buttons]:buttons,people,adult})
+ let family=['母親把你曬在院裡的衣裳一件件收進竹籃。「田裡有我們，你安心去。」','兄姊早早收了鋪子。父親擱下算盤，讓你從頭再講一遍。','父親聽完只說了聲「好」，晚膳時卻親手替你盛了三回湯。','祖父把家書的落款指給你看。「住得再遠，也別忘記回信。」','父王屏退了侍從，母妃把你拉到身邊。「今晚沒有旁人，就咱們一家吃飯。」'][g.f]
+ switch(s){
+ case 0:return scene('春社選拔帖送到了',['母親從田邊趕回來，鞋上還沾著泥。','兄姊將鋪子交給夥計，圍到案邊。','父親親手替你拆了封。','祖父把紅帖壓在書案正中。','母妃將紅帖從侍從手中接了過來。'][g.f]+'<br>年前報名的神女選拔有了回音。神社已審過名冊，請你今日前往祭拜，參加春社神女抽籤。','攜帖前往神社',['家人'])
+ case 1:return scene('春社神女選拔','裴瑾引眾人祭拜社神。香煙升起，謝盈桐捧起盛著名帖的木匣，當眾抽出其中一張。','等候唱名',chiefs)
+ case 2:return scene('神女的職責','謝盈桐請你留步。「春社是為了替田間求雨，替家家戶戶祈生養。春社前夜，你會收到第一張夜帖，先跟著三位神官習禮。」<br>裴瑾展開祭程。「二月初二，兩位神官先行開場式。你與祭祀者一同獻祭，入帷行合祀禮。往後七天，白日比試，每日由不同的獲選者與你行禮，禮畢再一同祈求雨露豐年。」','聽兩位神官長介紹祭祀者',chiefs)
+ case 3:return scene('選定祭祀者','謝盈桐將三份名帖排在你面前。「請選一位與你共同主祭。春社當日，他會在會場等你。」',g.slates.map(i=>{let [n,age,f,l,h]=pool[i];return n+' · '+age+' 歲 · '+f+'<br><small>容貌 '+l+'　體能 '+h+'</small>'}),chiefs)
+ case 4:return scene('第一張夜帖','江若棠穿著見習袍，雙手將一封紅帖遞給你。帖上寫著「今夜三更，神社後殿」，下方是裴瑾、沈沐安與景知然的署名。<br>「夜裡我再來接你。」','收下夜帖',['江若棠'])
+ case 5:return scene('春社前夜 · 習禮','江若棠依約來接你。到了後殿，她備妥燈與紙筆，行禮退出。<br>「我聽外頭的人說……三位神官會把人折騰到天亮，隔天連腳步都站不穩。」<br>裴瑾挑眉。「外頭倒比我們還清楚神社的規矩。」<br>沈沐安攤開祝文。「照古禮，今夜先讓社神認識今年的神女。」<br>景知然將七枚花箋排開。「許多神女尚未成親。從相見、合卺到辭神，今夜我們陪你先走一遍。」','報上姓名，隨三人習禮',nightOfficers,true)
+ case 6:return scene('神女受冠','清晨，江若棠替你換上祭服，挽起長髮，將桃枝神冠穩穩戴好。<br>「這一枝，沈神官說要簪在左邊。」<br>院外已有兩人等候。裴瑾與謝盈桐親自帶你前往會場。','隨兩位神官長前往會場',['江若棠',...chiefs])
+ case 7:return scene('祭席初見','席旁的青年起身見禮。「在下'+man+'。那日得知神女選了我，便把祭序背了好些遍。」<br>你第一次見到名帖上的人。兩人並肩坐下，正好望見祭場上新搭的幛帷。','一同入座觀禮',[man])
+ case 8:{
+ let pair=openingPair().map(i=>N[i])
+ return scene('春社開場式',pair.join('與')+'共同祭拜社神，隨後入帷行合祀禮。<br>你瞥見江若棠正在案前執筆，從晨間祭拜、主禮者姓名到每一聲鐘響，都仔細記在同一卷冊子上。<br>「一整日都歸我記。明年春社，說不定就換你坐在這裡了。」','等待禮成',pair,true)}
+ case 9:return scene('春社正式祭禮','開場禮畢，神官長宣讀祝文。你與'+man+'捧起新穀與社酒，共同獻上祭品。江若棠翻過一頁，記下你們入帷的時辰。','與'+man+'入帷行合祀禮',[man,'江若棠'])
+ case 10:return scene('七日之會 · 第一日','騎射場上，鼓手等著你發令。裴瑾見你握緊桃枝，低聲提醒：「等你站穩了再開始，大家都等得起。」<br>昨日執筆的江若棠換成了徐硯。他指了指案頭的輪值簿。「七日輪流記，從比試到最後一道祝詞，一項都不能漏。」',['深吸一口氣，舉枝開場','請裴瑾陪我走到階前'],[N[0],'徐硯'],true)
+ case 11:return scene('七日之會 · 花箋漸滿','對詩、撫琴、角力、酒令與踏歌接連登場。每日白天，你都與當日不同的獲選者入帷行合祀禮，出帷後再共同祈雨，才回神社休息。兩名見習輪流執筆。<br>'+ (g.care?'謝盈桐替你扶正髮簪，沈沐安在簾外試了一支安神的小曲。':'蘇綺羅把酒換成清茶，蘭昭寧趁散場教你放鬆肩膀。')+'<br>第四日禮畢，景知然替你遞來溫水。「這幾日可還習慣？」',['坦白說有些累了','說起自己已能背下祝詞'],[...(g.care?[N[1],N[2]]:[N[4],N[5]]),N[3],...recorders],true)
+ case 12:return scene('七日之會 · 最後一日','射禮結束，最後一位獲選者走來與你見禮。日光照在幛帷上，徐硯已在輪值簿上寫下最後一日的日期。','行合祀禮，祭拜社神',['徐硯',...N],true)
+ case 13:return scene(g.delayed?'神社再度送帖':'第二張夜帖',g.delayed?'你結束鍛鍊，家門外已有神社來人。這次的夜帖請你再赴後殿補考。':'回家翌日，見習神官送來第二張夜帖。帖上明寫「今夜舉行見習神官資格考核」。你想起坊間的傳言，終於明白這封帖的分量。','入夜赴帖',nightOfficers,true)
+ case 14:return scene('第二張夜帖 · 兩輪考核','裴瑾將記錄簿攤在案上。「照古例，完成兩輪就算通過。」沈沐安與景知然將印章放在簿旁。<br>'+confidence()+(g.love>=12?'你已熟悉禮節，聽到起令便知道該如何應對。':''),'接受三人考核',nightOfficers,true)
+ case 15:return scene('入社前夕','昨夜你留宿神社。清早回到家，行囊還擱在窗邊。你告訴家人，自己通過了見習考核。<br>'+family,'整理行囊，與家人共進晚膳',['家人'])
+ case 16:return scene('花朝節到了','清晨，江若棠到家中接你。「袍子在神社備好了。今日先去踏青，回來才是授職儀式。行李晚些再收也不遲。」','前往神社，換上素白見習袍',['江若棠'])
+ case 17:return scene('花朝 · 老桃樹','城外桃林裡，歷屆見習繫上的紅綢隨風飛舞。你尋到一根空枝，為花神祝壽。<br>'+['裴瑾替你壓住搖晃的樹枝。「這次繩結打得穩。」','謝盈桐指著最高處褪了色的紅綢。「那條是我的。那年我還得踩著石頭才夠得著。」','沈沐安聽著滿樹的綢帶輕響。「這聲音，譜上寫不出來。」','景知然替你撥去袖口的桃花。「留一瓣吧，夾在書裡，明年還能認得。」','蘇綺羅拉你去尋她當年的結。「我在上頭繡了個小小的音符。」','蘭昭寧踮腳比量。「你的比我的高了一指。明年可別忘了回來看。」'][g.blossom],'繫好紅綢，返回神社',[N[g.blossom]])
+ case 18:return scene(g.delayed?'簡易見習儀式':'回社 · 神官長的祝福',(g.delayed?'神社眾人聚在內殿，沒有外客。':'神社前已聚滿了人。')+'兩位神官長站在階上，等你上前。','向兩位神官長行禮',chiefs)
+ case 19:return scene('宣讀名冊','謝盈桐展開名冊，裴瑾與她並肩而立。','聆聽授職宣告',chiefs)
+ case 20:return scene('選擇帶領神官','儀式結束後，兩位神官長將你請到一旁。<br>「入院以後，你希望跟著誰學習？」',N.map((n,i)=>n+'　·　'+A[S[i][0]]),chiefs)
+ case 21:return scene(g.delayed?'授職之夜':'花朝之夜',g.delayed?'安頓好寢室後，兩位神官長前來邀你去靜室。':'你帶著兩位神官長的邀帖回家，收拾行李，陪家人吃過晚膳。入夜後，江若棠依約來接你。<br>靜室的門還開著，謝盈桐問你：「今日走了這麼多路，還有精神上課嗎？」',g.delayed?'接受兩位神官長的教習':['隨兩位神官長進靜室','向兩人道晚安'],chiefs,true)
+ case 22:return scene('門前相迎','翌日清晨，天剛亮，家人已把行囊搬到門邊。你正要端起熱粥，門外便響起叩門聲。<br>你開門，看見'+m+'站在門外。<br>「兩位神官長已經答應了。往後就由我帶你，行李分我一半吧。」','告別家人，隨'+m+'入社',[m,'家人'])
+ case 23:return scene('見習院 · 掛牌',m+'帶你走過見習與候任神官同住的院落，推開你的寢室。「這間往後歸你。來，名牌要自己扶正。」<br>你們一起掛好名牌。'+m+'說明輪值、交接與休沐的規矩，將一包物件放在桌上。','領取入社物品',[m])
+ case 24:return scene('院中第一頓飯','長桌邊留著一個空位。'+friends.join('、')+'依次向你介紹自己。<br>「見習和候任都住這院子。明早聽見有人敲門，記得先問一句，徐硯上回進錯了房。」','坐下與眾人用膳',friends)
+ case 25:return scene('沿廊識路',m+'陪你按圖走過藏書閣、演武庭與社務所，最後帶你進了正式神官居所的庭院。<br>裴瑾指給你看放劍的木架，謝盈桐替你留了一個茶杯。沈沐安朝廊柱點了兩下。「找我時，這樣敲就好。」','在地圖上記下路線',[...new Set([m,...N.slice(0,3)])])
+ case 26:return scene('首次社務 · 整理名冊',m+'在值房示範如何整理一般祭祀紀錄。你依日期排好冊頁，逐一核對名冊，將缺頁記在交班紙上。','繫好卷冊，交回值房',[m])
+ case 27:return scene('首次旁聽互教','社務交班後，裴瑾與謝盈桐親自邀你當晚到靜室。屋裡只擺了三張席。<br>「今晚由我們兩人互教，你坐旁席。」<br>'+ (g.love>=15?'你聽懂了謝盈桐的暗示，卻還是忍不住問：「連風月互教也能旁聽？」':'你這才明白今晚教的是什麼。耳根一熱，手裡的冊子都拿反了。「這……也是可以旁聽的嗎？」'),'在旁席坐下',chiefs,true)
+ case 28:return scene('見習初日 · 落定','接下來幾日，景知然教你認藥箱上的封條，蘇綺羅帶你找到了練曲的偏廊。蘭昭寧拉你走了一遍山道，約你休沐時一起下山。<br>最後一晚，你把腰牌掛在床頭。明天起，輪值簿上便有你的名字了。','開始自由行動',N.slice(3))
+ }
+}
+function springAct(i){
+ if(g.festResult)return
+ let page=springPage(),s=g.step,date=storyDate(g),who=page.people,man=pool[g.slates[g.suit]][0],bonus=[],story='',out='',next=s+1,major='',adult=page.adult
+ let inc=(j,n)=>bonus.push(relation82(j,n))
+ if(s===0){g.step=1;return openTab(0)}
+ switch(s){
+ case 1:out='「'+g.n+'。」<br>謝盈桐將名帖轉向眾人。你在一片賀聲裡走上石階，接過今年的神女紅帖。'+(g.lantern?.guest===6?'鵲橋下的約定忽然浮上心頭，陸行舟正在人群裡向你揮手。':'');major='獲選為春社神女';break
+ case 2:out='你記下祭程，兩位神官長請人取來祭祀者的名帖。';break
+ case 3:g.suit=i;man=pool[g.slates[i]][0];out='你選了'+man+'。謝盈桐收起名帖，囑你返家等候。';break
+ case 4:out='你收好紅帖。入夜時，江若棠果然提燈來接你。';break
+ case 5:out='你報上姓名。三人陪你習過祭禮，裴瑾親筆寫下當夜紀錄，沈沐安、景知然依次蓋印。<br>你留下來過夜。臨睡前，沈沐安送來一枝桃花。「明早用得著。」';romanceGain(3,bonus);break
+ case 6:out='山門外擺滿社酒和春穀。兩位神官長領著你走到祭席前。';break
+ case 7:out=man+'替你挪開座旁的花籃。「這樣，看得清了嗎？」';break
+ case 8:out='最後一聲鐘響，'+who.join('與')+'一同走出幛帷。江若棠填上禮成時辰，仍留在案前，等候下一道祝文。';g.springOpened=true;g.sawSpringRegister=true;break
+ case 9:out='你與'+man+'入帷行合祀禮。禮成，江若棠在當日祭簿上落下最後一筆。你回神社休息，明日開始七日之會。';major='完成春社祭典';break
+ case 10:out=(i?'裴瑾陪你走到階前，直到你示意才退開。':'你舉起桃枝，第一聲鼓響，兩匹馬便並肩馳出。')+'<br>騎射比試結束，日頭尚高。你與今日獲選者入帷行合祀禮，出帷後一同祭拜社神，祈求雨露豐年。';if(i)inc(0,1);else{bonus.push(boost('w',1))}break
+ case 11:out=i?'景知然笑道：「那今日這碗茶，就當賀你背熟了。」':'景知然替你挪來一張靠椅。「不必撐著。回神社以前，先在這裡歇會兒。」';if(i){bonus.push(boost('w',1))}else inc(3,1);break
+ case 12:out='你與獲選者入帷行合祀禮，再一同祭拜社神，祈求風調雨順、五穀豐登。六位神官在廊下送你離席。<br>回到神社，你換下祭服，自己摘下桃枝神冠。傍晚，你已坐在家裡熟悉的飯桌旁。';break
+ case 13:out='你依約在入夜後抵達後殿。三位男神官都已到齊。';break
+ case 14:{
+ let pass=g.h>=70;out=(pass?'第二輪結束，你穩穩站定。裴瑾寫下「通過」，沈沐安與景知然先後蓋印。':'你沒能完成兩輪。裴瑾記下進度，沈沐安與景知然依序蓋印。景知然說：「回家慢慢練，等體能足夠，神社會再送帖。」')+(pass?(g.delayed?'眾人留在內殿，為你準備簡易授職禮。':'今晚你留宿神社，明早再回家。'):'')
+ bonus.push(pass?'通過考核':'暫未通過');romanceGain(pass?8:4,bonus)
+ if(!pass){g.t=5;g.retry=true;g.delayTerm=4;g.wait=3;resetTurn();next=13}
+ else if(g.delayed)next=18
+ break}
+ case 15:out='你將衣物疊好，與家人吃過晚膳，當晚留宿家中。';break
+ case 16:g.step=17;return openTab(0)
+ case 17:out='你把紅綢繫上老桃樹，隨眾人回到神社。';inc(g.blossom,1);break
+ case 18:out='裴瑾俯身輕吻你的額頭。「願你步履安穩。」<br>謝盈桐也在你額頭落下一吻。「願你年年都記得今日的歡喜。」';if(g.delayed)next=20;break
+ case 19:out='兩位神官長共同宣讀：「今逢花朝，謹告諸位，'+g.n+'為本社見習神官。」<br>臺階下響起賀聲。';break
+ case 20:g.mentor=i;out='你說出了'+N[i]+'的名字。謝盈桐將你的心願記在名冊旁。'+(g.delayed?'不久，'+N[i]+'來到殿前，接你前往見習院。':'兩位神官長親手遞給你一封今夜的邀帖，讓你先回家收拾行李。');if(g.delayed)next=23;break
+ case 21:adult=!i;out=(i?'你向兩位神官長道晚安。':'謝盈桐把燈芯挑亮。「今夜有什麼想問的？」裴瑾放下名冊。這一次，沒有考卷，也不必等候用印。你們的教習一直延續到更鼓響起。')+(g.delayed?'你回到自己的寢室。':'江若棠提著燈送你回家。你在家裡住了入社前的最後一夜。')
+ if(!i){inc(0,8);inc(1,8);romanceGain(5,bonus)}
+ if(g.delayed)next=24;break
+ case 22:out=N[g.mentor]+'接過你的行囊。走過山門時，你第一次從見習神官的側門進了院子。';break
+ case 23:g.kitDate=date;out='腰牌、寢室鑰匙、社務記錄簿、神社規章手冊和神社地圖一一收好，包袱底下還有一件'+keeps[g.mentor]+'。<br>「這是我私下送你的，收好。」';bonus.push('入社物品已收入物品欄');if(g.delayed)next=21;break
+ case 24:out='江若棠和徐硯坐在你身邊，對面是候任神官白映秋、唐敘。四人把菜往你面前推了推。';break
+ case 25:out='你在圖上圈出值房的位置，約好下回直接在那裡碰面。';break
+ case 26:out='名冊歸架，交接無誤。'+N[g.mentor]+'在你的社務簿上簽了名。';bonus.push('首次社務完成');break
+ case 27:{
+ out=(g.rel[1]>=10?'謝盈桐認得你緊張時的小動作，替你把手裡的冊子合上。':'謝盈桐指了指留給你的旁席。「自然，否則怎麼叫你來呢？」')+'<br>'+(g.rel[0]>=10?'裴瑾忍著笑。「上回你提那些傳聞時，可比今天大膽。」':'裴瑾看了她一眼。「你倒是連句說明都沒給人家。」')+'<br>兩人相對坐下。謝盈桐先向裴瑾伸出手，低聲示範如何邀請，隨後換他回應。直到散課，你始終獨坐旁席。'
+ let row=(g.bonds??=ties.map(r=>r.slice()))[0]
+ for(let j of [0,1]){let n=Math.min(100-row[1+j],2-j);row[1+j]+=n;if(n)bonus.push(N[j]+' → '+N[1-j]+' 情意 +'+n)}
+ g.exchange=(g.exchange||0)+1;romanceGain(1,bonus);break}
+ case 28:g.t=7;g.term=0;g.entryTerm=g.delayed?g.delayTerm+1:5;g.chapter=8;resetTurn();art=practice=S[g.mentor][0];lead=g.mentor;g.last=null;delete g.step;return openTab(0)
+ }
+ if(s===19||s===18&&g.delayed){major='成為見習神官';bonus.push(major);inc(0,4);inc(1,4);g.enrolled=true;if(g.delayed)out+='<br>兩位神官長在神社眾人見證下宣布，你已正式成為見習神官。'}
+ g.step=next
+ let e={title:page.title,date,people:s===8||s===27?who:[g.n,...who],adult,bonus,story:page.text+'<br>〔'+page.buttons[i].replace(/<[^>]+>/g,' ')+'〕<br>'+out,outcome:out}
+ if(s===5||s===14){
+  for(const j of openingM)affection82(j,bonus)
+  if(s===14&&g.h>=75)e.extra82=true
+ }
+ if(major)e.milestone=major
+ if(s===1)e.date='十八歲 · 春社日前三日'
+ if(g.delayed&&(s===14||s===21))e.calendarMonth=12+Math.floor(g.delayTerm/3)
+ if(g.delayed&&g.retryDate&&(s===14||s===21))e.date=g.retryDate+' · 夜晚'
+ if(s===26)e.duty=true
+ if(s===23)e.item='入社行囊與贈禮'
+ festivalResult(e,s>=16?'flower':'spring')
+}
+const monthNames='正 二 三 四 五 六 七 八 九 十 十一 十二'.split(' ')
+function currentMonth(){
+ if(g.t<5)return g.t<3?10:11
+ if(g.festResult&&g.last?.date.includes('春社日前'))return 12
+ if(g.retry||g.t===6&&g.delayed)return 12+Math.floor((g.delayTerm||4)/3)
+ if(g.t===5)return g.wait?12+Math.floor((g.wait-1)/3):11
+ if(g.t===6)return (g.step??0)<4?12:13
+ return 12+Math.floor(((g.entryTerm??5)+(g.term||0))/3)
+}
+function flipMonth(n){$('calPage').innerHTML=monthPage(n)}
+function personalDays(e){
+ if(!e||typeof e!=='object'||!e.date)return []
+ let t=e.title
+ if(t==='初授禮')return [[11,26,[e.people?.find(n=>N.includes(n))||N[g.rite?.id]]]]
+ if(t.startsWith('七日之會 · ')){
+  let indexes={'第一日':[0],'花箋漸滿':[1,2,3,4,5],'最後一日':[6]}[t.split(' · ')[1]]
+  return (indexes||[]).map(i=>[13,3+i,[fairNights[i][0]]])
+ }
+ if(t==='春社正式祭禮'){
+ let man=pool.find(p=>e.people?.includes(p[0]))||pool[g.slates?.[g.suit]]
+ return man?[[13,2,[man[0]]]]:[]
+ }
+ if(t==='春社前夜 · 習禮')return [[13,1,nightOfficers]]
+ let persons
+ if(t.startsWith('風月教習 · '))persons=[e.people?.[1]]
+ else if(t.startsWith('一對一互教 · '))persons=[t.split(' · ')[1]]
+ else if(t==='第二張夜帖 · 兩輪考核')persons=nightOfficers
+ else if((t==='花朝之夜'||t==='授職之夜')&&e.adult)persons=N.slice(0,2)
+ else return []
+ let match=e.date.match(/(十二|十一|十|正|一|二|三|四|五|六|七|八|九)月([^ ·]*)/)
+ if(!match)return []
+ let m=monthNames.indexOf(match[1]==='一'?'正':match[1]),d=dayNames.indexOf(match[2].replace(/日$/,'').replace(/^二十(?=.)/,'廿'))
+ if(d<1||!persons.every(n=>N.includes(n)))return []
+ return [[e.calendarMonth??(m+(e.date.includes('次年')?24:m>=10&&t.startsWith('風月教習')?0:12)),d,persons]]
+}
+function initCycle(){
+ if(!Number.isInteger(g.cycleKey)||g.cycleKey<1||g.cycleKey>1000000)g.cycleKey=1+Math.floor(Math.random()*1000000)
+}
+function cycleAt(month,d){
+ let id=g.cycleKey,len=26+(id*37+11)%7,x=(month*30+d-1+id*13)%len
+ return x<5?'periodDay':x>=len-16&&x<=len-13?'fertileDay':''
+}
+
+function monthPage(n){
+ initCycle()
+ let m=n%12,name=monthNames[m]+'月',holidays=({0:{15:'元宵'},1:{2:'春社',12:'花朝'},7:{21:'秋社'},8:{9:'重陽'},11:{25:'生辰'}})[m]||{}
+ let now=currentMonth(),date=g.festResult?g.last.date:dateFor(g),today=0
+ if(n===now){
+ if(g.rite?.step<4)today=g.rite.step?26:25
+ else if(lanternDue())today=15
+ else if(g.festResult==='moon')today=15
+ else if(g.t===6||g.festResult)today=['','初一','初二','初三','','','','','','初九','初十','十一','十二','十三','十四','十五'].findIndex((d,i)=>i&&date.includes('二月'+d)&&!date.includes('至'))
+ else today=dayNum(g)
+ }
+ let dated={}
+ for(let e of g.log.slice().reverse())for(let [month,day,persons] of personalDays(e)){
+  if(month===n)for(let p of persons)if(p)(dated[day]??=new Set()).add(p)
+ }
+ let notes=Object.keys(dated).map(d=>'<div class="calLog">'+name+dayNames[d]+'（'+[...dated[d]].join('、')+'）</div>')
+ let cells=Array.from({length:30},(_,k)=>{let d=k+1;return '<div class="'+cycleAt(n,d)+' '+(holidays[d]||m===1&&d>=3&&d<=9||m===7&&d>=22&&d<=28?'holiday ':'')+(today===d?'now':'')+'">'+d+(holidays[d]?'<em>'+holidays[d]+'</em>':'')+(dated[d]?'<i></i>':'')+'</div>'}).join('')
+ return '<div class="calNav">'+B('‹ 上月','flipMonth('+(n-1)+')',n<=10)+'<b>'+(n<12?'歲末':n>=24?'次年':'本年')+' · '+name+'</b>'+B('下月 ›','flipMonth('+(n+1)+')',n>=Math.max(now,23))+'</div><div class="calGrid">'+cells+'</div><div class="calNav">'+B('本月','flipMonth(currentMonth())',n===now,'calBack')+'<div class="cycleKey"><span><i class="periodDay"></i>月事</span><span><i class="fertileDay"></i>宜孕日</span></div></div>'+notes.join('')
+}
+
+function inventory(){
+ let rows=g.log.filter(e=>category(e)===5),unread=rows.length>g.readTabs[5]
+ let book=(name,body,source,attr='')=>'<details class="history bag" '+attr+'><summary>'+name+'</summary><small>'+source+'</small>'+body+'</details>'
+ let from=(g.kitDate||'入社時')+' · '+N[g.mentor]+'交付'
+ let ret=''
+ if(g.kitDate||g.t>=7||rows.length){
+ ret=book('社務簿　'+rows.length+' 筆'+(unread?' <span style="color:var(--red)">●</span>':''),rows.map(e=>fold(e)).join('')||'<p>尚無完成的社務。</p>',from,'ontoggle="if(this.open){const total=journalCounts()[5];g.readTabs[5]=total;this.querySelector(\'summary span\')?.remove();document.querySelector(\'#dock button.on\')?.classList.remove(\'unread\');if(!trial)try{localStorage.setItem(key,JSON.stringify(g))}catch{}}"')
+ let texts=['出入神社與當值時，請隨身攜帶。','見習院內的獨立寢室鑰匙。','','每日照冊交班。祭典由見習輪值記錄。午後藝能教習，夜間風月教習與互教。休沐早晨、午後各可外出一次。','山門 → 神社庭院 → 神社內庭<br>東廊通藏書閣、社務所，西廊通演武庭。見習院與神官居所分院。<br>平日可至神官居所的庭院。休沐可下山往溪畔、市集、近郊山林或回家探親。','現時　'+dateFor(g)+'<br>正月十五　元宵<br>二月初二　春社<br>二月初三至初九　七日之會<br>二月十二　花朝<br>八月廿一　秋社<br>九月初九　重陽']
+ for(let i of [4,3,0,1])ret+=book(kit[i],'<p>'+texts[i]+'</p>',from)
+ ret+=book(keeps[g.mentor],'<p>'+N[g.mentor]+'私下送給你的紀念物。'+(g.giftSeen?'你已聽過它的來歷。':'收在隨身行囊裡。')+'</p>',from)
+ }
+ let stuff=g.log.filter(e=>typeof e==='object'&&itemOf(e)&&e.item!=='入社行囊與贈禮')
+ let r=g.rite,done=r?.step===4
+ let cal=book('月曆本','<div id="calPage">'+monthPage(currentMonth())+'</div>',dateFor(g)+'　風月 '+g.love,'ontoggle="if(this.open)flipMonth(currentMonth())"')
+ return cal+ret+stuff.map(e=>done&&e.title==='初授禮'?book(e.item,paragraphs(riteLines[r.id][1]),e.date+' · '+N[r.id]+'贈'):book(itemOf(e),paragraphs(e.story),e.date+' · '+e.title)).join('')||'<p>行囊裡還沒有物品。</p>'
+}
+
+function festivalHead(kind,date,title){
+ let flower='<g fill="#ffd9cb">'+[0,72,144,216,288].map(a=>'<ellipse cy="-8" rx="5" ry="8" transform="rotate('+a+')"/>').join('')+'<circle r="3" fill="#d49945"/></g>'
+ let motif=kind==='moon'?'<path stroke="#f8d081" d="M56 0v87M91 0v63"/>'+[56,91].map((x,i)=>'<g transform="translate('+x+' '+(47-19*i)+') scale('+(1-i*.25)+')"><rect x="-8" y="-22" width="16" height="44" fill="#efc478"/><ellipse rx="17" ry="18" fill="#dc6248"/><ellipse rx="9" ry="18" fill="none" stroke="#ffd09b"/></g>').join(''):kind==='flower'?'<path d="M120 85Q74 22 15 32M89 53L80 9" fill="none" stroke="#e2b47e" stroke-width="2"/>'+[[33,31,1],[80,19,.75],[67,43,1.15],[100,64,.6]].map(([x,y,z])=>'<g transform="translate('+x+' '+y+') scale('+z+')">'+flower+'</g>').join(''):'<circle cx="73" cy="37" r="23" fill="#ecb576"/><path d="M0 86L58 42L80 58L95 37L120 55V90Z" fill="#609486"/><path d="M0 88L77 57L103 69L120 58V90Z" fill="#245553"/><path d="M30 36h52M18 42h35" stroke="#f6dfac"/>'
+ return '<div class="fest '+kind+'"><svg viewBox="0 0 120 90" aria-hidden="true">'+motif+'</svg><div><small>'+date+'</small><strong>'+title+'</strong></div></div>'
+}
+function selectionNotice(){return g.sex==='女'&&g.t===6&&!g.chapter&&!g.selectionSeen&&!g.springOpened}
+function springKind(){return (g.step!=null?g.step>=16:g.chapter>=6)?'flower':'spring'}
+function festivalResult(e,kind){
+ g.last=e;g.log.unshift(e);g.festResult=kind;openTab(0)
+}
+function finishReading(){
+ if(g.festResult&&g.last?.extra82&&g.last.title==='第二張夜帖 · 兩輪考核'&&g.h>=75){
+  let bonus=[]
+  for(const j of openingM)affection82(j,bonus,1,1)
+  return festivalResult({title:'不可小覷',adult:true,people:[g.n,...nightOfficers],date:g.last.date,story:'景知然還扶著你的手腕。你等了好一會兒，忍不住問：「是我的脈有什麼不妥嗎？」<br>「穩得很。」他鬆開手，轉頭看向裴瑾。「看來方才說要備轎送她回去的那位，白操心了。」<br>沈沐安低頭收印。「我記得，還有人說她明早走不動。」<br>「你倒記得清楚。」裴瑾合起簿子，抬眼打量你，忽然笑了。「不可小覷。明早上山，可敢同我走前頭？」<br>「那就勞煩神官早些起身，別叫我等。」',bonus},'spring')
+ }
+ delete g.festResult;openTab(0)
+}
+function readFestival(){
+ let e=g.last,kind=g.festResult
+ if(e.outcome){let selected=e.story.match(/〔[^〕]+〕/);e={...e,story:(selected?selected[0]+'<br>':'')+e.outcome}}
+ let next=e.extra82?'不可小覷':g.retry?'返家鍛鍊':g.t===6&&g.step===22?'翌日清晨 · 二月十三日':g.t===6?route()[0]:g.t===7?'見習首旬':'正月中旬'
+ return (milestone(e)?result(e):festivalHead(kind,e.date,milestone(e)||e.title)+result(e,false,true))+'<div class="choices">'+B('繼續 · '+next,'finishReading()',false,'go')+'</div>'
+}
+function chapterPanel(){
+if(g.t===8){
+ const old=g.term===3,total=old?4:8,done=(g.duties||[]).filter(v=>v!=null).length
+ return '<section><h3>見習第'+(old?'四':'八')+'旬完成</h3><p>帶領神官 · '+N[g.mentor]+'　社庫結算 '+(g.earn>=0?'+':'')+g.earn+' 文</p><p>完成社務 '+done+' / '+total+'</p>'+(old?B('接續第五旬 · 簿上兩行字','continue84()',false,'go'):'<p>'+(g.duties?.[7]!=null?'春社記簿的末頁已有你的落款。':'')+'本次試玩至此，可在設定匯出存檔。</p>')+B('回到建角與續讀','backHome()')+'</section>'
+}
+let [title,desc,choices]=route()
+let caption=g.step!=null?storyDate(g):g.sex!=='女'?'祭典與入社':g.chapter===3?fairDate()+(g.fairNight?' · 夜晚':' · 白日'):g.chapter>=6?'二月十二 · 花朝':g.chapter>=4?'二月初十 · 夜晚':!g.chapter?'春社日前三日':g.chapter===1?'二月初一 · 春社前夜':'二月初二 · 春社'
+return festivalHead(springKind(),caption,title.replace(/^二月初二 · /,''))+paragraphs(desc)+'<div class="choices">'+choices.map(([label],i)=>B(label,'proceed('+i+')',false,choices.length===1?'go':'')).join('')+'</div>'
+}
+function proceed(i){
+if(g.t!==6||document.querySelector('dialog'))return
+if(g.sex==='女')return springAct(i)
+let [title,description,choices]=route(),[label,story,a,j]=choices[i],k=g.chapter||0,bonus=[]
+if(selectionNotice()){g.selectionSeen=true;return openTab(0)}
+if(g.sex==='女'&&k===2&&!g.springOpened){
+ let people=openingPair().map(x=>N[x]);g.springOpened=true;g.sawSpringRegister=true
+ return finishExtra({title:'春社開場式',date:'二月初二 · 開場',story,people,adult:true,bonus:[]})
+}
+if(g.sex==='女'&&k===3){
+ let d=g.fairDay||0,night=!!g.fairNight,who=night?fairNights[d][0]:N[fair[d][4]],date=fairDate()+(night?' · 夜晚':' · 白日')
+ g.fairNight=!night
+ if(night){if(d===6)g.chapter=4;else g.fairDay=d+1}
+ return finishExtra({title,date,story:description+'<br>'+story,outcome:story,people:[g.n,who],adult:night,bonus:[]})
+}
+if(g.sex==='女'&&k===6&&(g.flowerStep||0)<3){
+ let step=g.flowerStep||0;g.flowerStep=step+1
+ if(!step)return openTab(0)
+ return finishExtra({title,date:'二月十二 · 花朝',outcome:story,story:description+'<br>'+(step===1?'〔'+label+'〕<br>':'')+story,people:step===1?[g.n]:[g.n,N[0],N[1]],bonus:[]})
+}
+if(k===2&&g.sex==='女')story+=' <br>鐘聲響起，謝盈桐將桃枝編成的神冠戴在你頭上。你把沈沐安給的桃花簪在左邊。你向土地神獻上春穀，行過祭禮。<br>明日起，社場將連開七日。'
+if(k===1||k===4)story=description+'<br>'+story
+if(k===0&&g.lantern?.guest===6)story+=' 鵲橋下的約定忽然浮上心頭。人群裡，陸行舟正踮著腳朝你揮手。'
+if(k===0)story+=' 唱名官展開名冊，念出你的名字。你獲選為'+(g.sex==='女'?'春社神女':'秋社神子')+'。'
+if(a===-1){bonus.push(boost('w',2))}
+else if(a<0){bonus.push(boost('h',-a))}
+else if(a!=null&&g.a[a]<10)bonus.push(gain(a,20))
+if(j!=null){bonus.push(relation82(j,2))}
+g.chapter=k===4?(g.h>=70?6:5):k===5?(g.h>=70?4:5):k+1
+if(k===4)bonus.push(g.h>=70?'通過考核':'暫未通過')
+let flower=g.sex==='女'&&k>=6
+if(flower&&k===6){
+ story='兩位神官長一同宣告：「今逢花朝，謹告諸位，'+g.n+'為本社見習神官。」<br>臺階下傳來賀聲。你向眾人深深一揖。'
+ bonus.push('成為見習神官')
+}
+if(flower&&(k===6||k===8&&i===0))for(let x of [0,1]){bonus.push(relation82(x,k===6?4:8))}
+if(flower&&k===7)g.mentor=j
+if(flower&&k===8){g.t=7;g.chapter=8;resetTurn();practice=art=S[g.mentor][0];lead=g.mentor}
+if(!flower&&k===6){g.t=7;resetTurn();g.mentor=j;practice=art=S[j][0];lead=j;bonus.push('成為見習神官')}
+let e={title,date:'十八歲 · '+label,story,bonus,people:[g.n,...(j!=null?[N[j]]:k===4?[N[0],N[1]]:[])]}
+if(k===1||k===4){e.outcome=choices[i][1];e.people=[g.n,...nightOfficers];e.adult=true}
+if(flower&&k!==7)e.people=[g.n,N[0],N[1]]
+if(flower&&k===8&&!i)e.adult=true
+if(k===0&&g.lantern?.guest===6)e.people.push('陸行舟')
+if(flower)e.date='十八歲 · 二月十二 · 花朝'+(k===8?'夜晚':'')
+else if(!milestone(e))e.date=(g.sex==='女'?'二月上旬':'八月下旬')+' · '+label
+if(g.sex==='女'&&k===0)e.date='十八歲 · 春社日前三日 · '+label
+if(g.sex==='女'&&k===1)e.date='二月初一 · 春社前夜'
+if(g.sex==='女'&&k===4)e.date='二月初十 · 夜晚'
+if(g.sex==='女'&&k===2)e.date='十八歲 · 二月初二 · 春社'
+festivalResult(e,flower?'flower':'spring')
+}
+const ICO={0:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',3:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',4:'<path d="M3 6h18M5 10h14M7 6v15M17 6v15"/>',5:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM8 4v16"/>',6:'<path d="M5 4h12l2 2v14H5zM8 4v5h7V4M8 20v-6h8v6"/>'}
+ICO[6]='<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.7 2 .9 2.3-1.3 2.8 3-1.4 2.2.7 1.9 2 .6v3l-2.7.7-1.1 1.7.7 2.3-3.1 2-2.1-1.7-2 .3-1 2.1-3.6-.9-.1-2.8-1.8-1.1-2.4.6-1.7-3.5L4 13v-2L1.8 9.3l1.7-3.6 2.8.4 1.8-1.3Z"/>'
+ICO[4]='<path d="M4 8h16l1 13H3L4 8Z M8 9V6a4 4 0 0 1 8 0v3 M9 14h6"/>'
+function jump(i){
+const el=document.querySelectorAll('.cards section')[i]
+if(el)el.scrollIntoView({block:'start'})
+}
+function beforeBirthday(){return g.t===5&&!g.wait&&!g.rite&&!g.retry}
+function draw(){
+ initCycle()
+ if(!g.dayMode){
+  g.dayMode=9
+  if(!g.rest&&g.ap>0)g.ap=Math.min(9,g.ap+1)
+  if(g.t===5&&!g.wait&&g.rite)g.ap=Math.min(4,g.ap)
+  if(g.t===5&&g.wait===2&&g.lantern)g.ap=Math.min(5,g.ap)
+ }
+ if(beforeBirthday()&&g.ap<=4)birthdayStart()
+
+ g.peerBonds??=Array.from({length:5},()=>[0,0,0])
+ g.growth??={h:0,w:0,love:0}
+ for(let k of ['h','w','looks'])g[k]=Math.min(100,g[k]??(k==='looks'?52:0))
+ g.love??=Math.min(100,(g.moon||0)*3+(g.tutored||0)*3)
+ if(g.retry&&g.h>=70&&!g.festResult){g.retryDate=dateFor(g).split(' · ')[0];g.delayed=true;g.retry=false;g.t=6;g.step=13;resetTurn()}
+ if(g.t===6&&g.sex==='女')prepareFestival()
+ if(g.t>=7&&g.mentor!=null&&!g.kitDate)g.kitDate='入社時'
+ separateLantern()
+if(g.t===8&&g.term==null){g.t=7;g.term=1;resetTurn();log('接續見習第二旬。')}
+
+
+g.outward??=N.map(()=>0);g.inward??=N.map(()=>0);g.rel=g.rel.map(v=>Math.min(100,v))
+let counts=journalCounts();if(view===5)g.readTabs[journalTab]=counts[journalTab]
+if(g.t<6)winter().gift??=0
+if(!g.rest&&!g.ap&&(g.t<6||g.t===7))g.rest=1;slot=g.rest?g.rest-1:(g.period??0)
+if(g.a[practice]===10&&g.a.some(v=>v<10))practice=g.a.findIndex(v=>v<10)
+let end=g.t===6||g.t>=8,r=g.rest,level=g.a[practice]
+let courses=A.flatMap((_,i)=>g.a[i]<10&&teachers(i).length?[i]:[])
+if(!courses.includes(art)&&courses.length)art=courses[0]
+let list=teachers(art)
+if(!list.includes(lead))lead=list[0]??-1
+let co=assistants(art,lead)
+if(!co.includes(aid))aid=co[0]
+let select=(arr,k,v)=>'<select onchange="'+k+'=+this.value;draw()">'+arr.map(i=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+N[i]+' · '+(S[i][0]===art?'主專長':S[i].includes(art)?'次專長':'相關協教')+'</option>').join('')+'</select>'
+let skillPick=(key,value,course)=>'<select aria-label="'+(course?'課程':'技藝')+'" onchange="'+key+'=+this.value;draw()">'+A.map((a,i)=>'<option value="'+i+'" '+(i===value?'selected ':'')+(g.a[i]>=10||course&&!teachers(i).length?'disabled':'')+'>'+a+' · '+g.a[i]+'級'+(g.a[i]>=10?'（已滿）':course&&!teachers(i).length?'（缺高階主教）':'')+'</option>').join('')+'</select>'
+let pick=skillPick('practice',practice,false)
+let reason=courseBlock()||(!courses.length?'暫無可授課程':'')
+let titles=['本旬','','','人物','物品','記事','設定']
+function link(i){return '<button class="'+((view===i?'on ':'')+((i===4&&counts[5]>g.readTabs[5]||i===5&&counts.some((n,k)=>k!==0&&k!==5&&n>g.readTabs[k]))?'unread':''))+'" onclick="openTab('+i+')"'+(view===i?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICO[i]+'</svg><span>'+titles[i]+'</span></button>'}
+let need=level===10?1:needXP(level)
+let skills=(g.t<6&&winter().coach?.[practice]!=null?'<small>'+N[winter().coach[practice]]+' · 赴約指點</small>':'')+'<label class="f"><span>技藝</span>'+pick+'</label><div class="xp"><span>經驗 '+g.xp[practice]+' / '+(level===10?'滿':need)+'</span><progress value="'+(level===10?1:g.xp[practice])+'" max="'+need+'"></progress></div>'
+let pips='';if(!end&&!r)for(let k=0;k<9;k++)pips+='<i class="pip'+(k<g.ap?' full':'')+'"></i>'
+let hud='<div class="hud-top"><b class="who">'+g.n+'</b><strong class="phase">'+(lanternDue()?'元宵 · 夜晚':(end?(g.t===6?'入社篇':'旬末結算'):(r?'休沐':'本旬')+' · '+times[slot]))+'</strong><b class="coin">'+g.c+' 文</b></div><div class="hud-sub"><span>'+(g.festResult?(g.last.title==='春社神女選拔'?'春社日前三日':g.last.date):g.t===6?dateFor(g):dateFor(g)+' · '+weather())+'</span><span>'+(end?'十八歲':r?'剩 '+(4-r)+' 時段':'行動 '+g.ap+'/9')+(pips?'<span class="pips">'+pips+'</span>':'')+'</span><span>體能 '+g.h+'<span class="meter"><span style="width:'+Math.max(0,Math.min(100,g.h))+'%"></span></span></span></div>'
+if(g.t>=7)hud+='<div class="rank">見習第'+((g.term||0)+1)+'旬 · 見習神官　帶領神官 '+N[g.mentor]+'</div>'
+let dock=[0,3,4,5,6].map(link).join('')
+let intro='<h2>'+['本旬','','','人物名冊','物品欄','本卷記事','設定'][view]+'</h2>'
+let news=g.last&&!category(g.last)?fold(g.last,'上次行動'):''
+let x=''
+if(view===6)x=(g.test83?'<h3>測試模式</h3>'+B('重設測試數值','edit83()')+'<small>可重開測試情境，清空這次的測試記事。</small>':'')+renamePanel()+directory80()+'<h3>畫面模式</h3>'+themePick()+'<h3>存檔與下載</h3>'+saveControls()+'<p>'+(trial?'快速試玩不自動存檔，可手動匯出。':fail?'瀏覽器未開放儲存，請保持本頁開啟。':'每次行動後自動存檔。此瀏覽器保留一份進度。')+'</p>'+B('回到建角與續讀','backHome()')+'<p>'+downloads()+'</p>'
+else if(view===5)x=journal()
+else if(view===4)x=inventory()
+else if(view===3)x=profile()+'<div class="sks">'+A.map((a,i)=>{let mx=g.a[i]==10,nd=needXP(g.a[i]);return '<div class="sk"><span>'+a+(g.tal.includes(i)?'<small class="talentText">'+(g.tal[0]===i?'主天賦':'次天賦')+'</small>':'')+'</span><progress value="'+(mx?1:g.xp[i])+'" max="'+(mx?1:nd)+'"></progress><b>'+g.a[i]+'級</b><small>'+g.xp[i]+' / '+(mx?'滿':nd)+'</small></div>'}).join('')+'</div>'+relations()
+else if(g.festResult){intro='';x=readFestival()}
+else if(lanternDue()){x=lanternPanel()}
+else if(end){intro='';x=chapterPanel()+(g.t===8?news:'')}
+else{
+let phases='<div class="periods">'+times.map((t,i)=>'<span class="'+(slot===i?'on':slot>i?'past':'')+'">'+(slot===i?'● ':'')+t+'</span>').join('')+'</div>'
+let trail='<div class="tiles">'+mapIds().map(i=>{let a=places[i]||excursions[i][0],note=''
+if(!g.retry&&g.t<6&&slot!==2&&(i===1||i===2)){let j=visitor(i),v=winter().met[j];note=N[j]+(v?.done?'':v?' · 再會<br>✦ '+encounters[j][0]:' · 初遇<br>✦ '+encounters[j][0])}
+if(!g.retry&&g.t<6&&!i&&(!winter().home||g.t>=4&&!g.wait&&!winter().lamp))note='家中有事'
+if(g.t===7&&!placeBlock(i)&&(i===1||i===2)){let special=walkScene(i);note=N[occupant(i)]+(special?'<br>✦ '+special[0]:'')}
+if(g.t===7&&i===17)note='藥圃、四季庭園';if(g.t===7&&!i){a='寢室';if(!g.giftSeen&&g.kitDate)note='✦ '+keeps[g.mentor]}if(g.t===7&&i===1)a=g.rest?'神社庭院':'神社內庭';let why=placeBlock(i);return '<button class="tile" '+(why?'disabled':'')+' onclick="act('+i+')">'+(why?'<i>'+why+'</i>':'')+'<b>'+(a==='神社內庭'?'進入':excursions[i]?.[1]||[g.t<6&&(!winter().home||g.t>=4&&!g.wait&&!winter().lamp)?'回家':'讀書','散步','訪友','幫工'][i])+'</b><span>'+a+'</span>'+(note?'<small class="meet82">'+note+'</small>':'')+'</button>'}).join('')+'</div>'
+
+let lesson=reason?'<p>'+reason+'</p><small>可查看下方其他行動。</small>':'<div class="fields"><label class="f wide"><span>課程</span>'+skillPick('art',art,true)+'</label><label class="f"><span>主教</span>'+select(list,'lead',lead)+'</label><label class="f"><span>協教</span>'+select(co,'aid',aid)+'</label><label class="f wide"><span>同窗</span><select onchange="peer=+this.value">'+opts(peers,peer)+'</select></label></div>'+'<small>主專長可教全階，次專長可教至 6 級。相關協教只輔助授課。</small>'+B(reason||'上課 · 2 點 '+(g.t===7?'社內免費':g.fee+' 文'),'act(4)',!!reason,'go')
+let night=g.t===7&&!nightBlock(),moonOpen=!moonBlock()
+if(g.t===5&&!r&&slot===2)lesson=beforeBirthday()?'<p>初授禮後開放風月教習。</p>':moonPanel()
+if(g.t===7)lesson=night?moonPanel()+nightPanel():lesson+nightPanel()
+let blocked=[mapIds().every(i=>placeBlock(i)),!!reason&&!night&&!moonOpen,g.trained&&g.a.every(v=>v>=10)]
+let hint=g.t===5&&!r&&slot===2?(moonOpen?'風月教習已開課 · 每旬一次':moonBlock()+'，可自主練習或休沐。'):night?(moonOpen?'夜間教習 · 風月教習、互教或旁聽，擇一參加。':'夜間教習 · 可互教或旁聽。'):blocked[0]&&blocked[1]?(blocked[2]?'可選靜坐休息，繼續下一時段。':'目前可自主練習。'+(g.trained?'請選一項未滿級技藝自習。':'可自習或鍛鍊體能。')):reason?'教習 · '+reason:'午後已開課，可安排聯合教習。'
+let shortcut=['探索','教習','自主練習'].map((a,i)=>B(a,'jump('+i+')',blocked[i])).join('')
+let skip='<div class="skip"><small>'+(r?'略過剩餘 '+(4-r)+' 個時段，直接結算':'放棄剩餘 '+g.ap+' 行動點')+'</small>'+B(r?'結束休沐':'直接進入休沐','advanceRest()')+'</div>'
+let calendar=g.retry?'<div class="birthday"><b>返家鍛鍊 · 等候補考</b><br>可自主鍛鍊體能，或在午後學習劍舞與舞蹈。體能足夠時，神社將主動送帖。</div>':g.t!==5?'':beforeBirthday()?'<div class="birthday">十二月廿五日生辰，翌日赴神社聽講。</div>':g.wait?'<div class="skip"><small>十八歲 · 距'+seasonName()+'選拔還有 '+(seasonLimit()-g.wait+1)+' 旬（含本旬）</small>'+B(g.wait<=2&&!g.lantern&&g.sex==='女'?'前往元宵燈市':'前往選拔','fastForward()')+'</div>':'<div class="birthday"><b>十二月下旬 · 十八歲</b><br>本旬夜晚可報名風月教習一次，需 2 點、'+g.fee+' 文。'+(g.moonThis?'已完成。':'')+'</div>'
+if(riteNight81())calendar='<div class="birthday">初授禮已畢，今晚可自由行動。'+B('歇息至翌晨','sleep81()')+'</div>'
+x=calendar+phases+skip+'<div class="jump" aria-label="本旬快捷列">'+shortcut+'</div><div class="guide">'+hint+(blocked[2]?B('靜坐休息','act(7)',false,'go'):'')+'</div>'+(g.t===7?dutyPanel():'')+'<div class="cards"><section><div class="ch"><h3>探索</h3><small>'+(r?'休沐外出免費':'每次 1 點 · 外出 '+g.vis+'/3')+'</small></div>'+trail+'</section><section><div class="ch"><h3>教習</h3><small>'+(g.t===7?'藝能與風月':'藝能')+' '+g.classes+'/2 · 各計一次外出</small></div>'+lesson+'</section><section><div class="ch"><h3>自主練習</h3><small>'+(r?'本時段免費':'每次 1 點')+' · 學識 '+g.w+' · 藝能 '+weightedArts(g.a)+'</small></div>'+skills+'<div class="pair">'+B('自習'+A[practice],'act(6)',level>=10,'go')+B(g.trained?'本旬已鍛鍊':'鍛鍊體能','act(5)',g.trained)+'</div><small>劍舞、舞蹈教習及鍛鍊能提升體能。</small>'+'</section></div>'+news
+}
+if(view===6)x+='<h3 id="managePanel">神社管理</h3>'+'<div class="row"><span>社庫</span><b>'+g.fund+' 文</b></div><small>管理不扣點</small><div class="row"><span>一般課費</span><span class="step">'+B('−','g.fee--;draw()',g.fee<=1)+'<b>'+g.fee+' 文</b>'+B('+','g.fee++;draw()',g.fee>=6)+'</span></div><div class="row"><span>自動經營</span>'+B(g.auto?'開':'關','g.auto=!g.auto;draw()',false,g.auto?'on':'')+'</div><small>每旬固定收入 '+(g.auto?15:10)+'，支出 13。另計課費。</small>'+shrineRelations()+(g.t===7?nightPanel(true):"")
+if(view===3&&(g.lantern||g.lanternSplit))x+='<h3>燈市舊識</h3><div class="bonds">'+peerCard81(0,'陸行舟','十八歲','有意參加秋社神子選拔。'+(g.lantern?.guest===6?'你們在鵲橋下談起了春社和秋社。':'你們猜中了同一道燈謎。'))+'</div>'
+if(view===3&&(g.t>=7||g.step>=25))x+='<h3>見習院</h3><div class="bonds">'+residents.map(([n,t,d],i)=>peerCard81(i+1,n,t+'神官',d)).join('')+'</div>'
+if(view===3&&g.t>=6)x+='<p>風月教習 '+(g.moon||0)+' 次 · 一對一互教 '+(g.tutored||0)+' 次 · 旁聽 '+(g.exchange||0)+' 次</p>'
+if(g.rite?.step<4){
+ if(!view)x=ritePanel()
+ hud='<div class="hud-top"><b>'+g.n+'</b><strong>十八歲</strong><b>'+g.c+' 文</b></div><div class="hud-sub">'+riteDate()+'　·　'+weather()+'</div>'
+}
+g.selections=[art,practice,lead,aid,peer]
+if(trial)hud+='<div class="trial"><small>'+(g.test83?'測試模式':'快速試玩')+' · 不自動存檔</small>'+B('返回建角','backHome()',false,'ghost')+'</div>';else try{localStorage.setItem(key,JSON.stringify(g));saved=g}catch{fail=true}
+document.body.classList.add('play');$('hud').innerHTML=hud;$('dock').innerHTML=dock
+$('app').innerHTML=(view===0&&!end&&!g.festResult?x:'<section'+(view===0&&(g.festResult||g.t===6)?' class="festival"':'')+'>'+intro+x+'</section>')
+ if(g.pending82||g.invite83)queueMicrotask(continue82)
+ if(!view&&g.rite?.step===2)bind81($('app'),delta=>{g.rite.readPage=Math.max(0,(g.rite.readPage||0)+delta);openTab(0)})
+}
+function openTab(i){view=i;if(i===2&&!g.rest)slot=1;draw();$('app').scrollTop=0}
+function build83(apply){
+ const get=id=>document.getElementById(id),seed={"game": "社神錄", "version": 1, "state": {"test83": true, "base83": [[4, 3, 4], [4, 3, 4], [4, 3, 4], [4, 3, 4], [4, 3, 4], [4, 3, 4]], "n": "林知秋", "f": 0, "sex": "女", "a": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "xp": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "tal": [1, 0, 6], "looks": 82, "love": 70, "h": 75, "w": 70, "c": 100, "t": 7, "cycleKey": 9823, "rel": [31, 31, 31, 31, 31, 31], "inward": [0, 0, 0, 0, 0, 0], "outward": [0, 0, 0, 0, 0, 0], "ap": 9, "dayMode": 9, "rest": 0, "log": [], "classes": 0, "seen": [], "earn": 0, "fund": 500, "fee": 3, "auto": true, "friends": [0, 31, 31], "vis": 0, "period": 2, "mentor": 0, "term": 0, "entryTerm": 5, "enrolled": true, "chapter": 8, "selections": [1, 1, 0, 5, 1], "peerBonds": [[0, 0, 0], [31, 0, 0], [31, 0, 0], [0, 0, 0], [0, 0, 0]], "rite": {"step": 4, "id": 0, "asked": []}, "kitDate": "二月十三日", "moon": 18}},v=seed.state
+ function field(id,label,value,max=100){return '<label>'+label+'<input type="number" required min="0" max="'+max+'" id="'+id+'" value="'+value+'"></label>'}
+ let keys=['h','w','looks','love','c']
+ get('attributes').innerHTML=keys.map((k,i)=>field('edit'+k,['體能','學識','容貌','風月','私產'][i],v[k],i===4?99999:100)).join('')
+ get('skills83').innerHTML='琴藝 劍舞 香道 醫理 書畫 釀酒 舞蹈 琵琶 茶道 刺繡 詩詞 占卜'.split(' ').map((n,i)=>field('skill'+i,n,3,10)).join('')
+ get('teachers83').innerHTML='裴瑾 謝盈桐 沈沐安 景知然 蘇綺羅 蘭昭寧'.split(' ').map((n,i)=>'<details><summary>'+n+'</summary><div class="editgrid">'+['交情等級','主角對神官情意','神官對主角情意','藝能主教次數','風月教習次數','一對一互教次數'].map((t,k)=>field('t'+i+k,t,[31,0,0,4,3,4][k],k>2?999:100)).join('')+'</div></details>').join('')
+ get('students83').innerHTML=['阿禾','子墨','江若棠','徐硯'].map((n,i)=>field('mate'+i,n,31)).join('')
+ const num=id=>Number(get(id).value)
+ get('testForm').onsubmit=event=>{
+ event.preventDefault()
+ Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,{"test83": true, "base83": [[4, 3, 4], [4, 3, 4], [4, 3, 4], [4, 3, 4], [4, 3, 4], [4, 3, 4]], "n": "林知秋", "f": 0, "sex": "女", "a": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "xp": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "tal": [1, 0, 6], "looks": 82, "love": 70, "h": 75, "w": 70, "c": 100, "t": 7, "cycleKey": 9823, "rel": [31, 31, 31, 31, 31, 31], "inward": [0, 0, 0, 0, 0, 0], "outward": [0, 0, 0, 0, 0, 0], "ap": 9, "dayMode": 9, "rest": 0, "log": [], "classes": 0, "seen": [], "earn": 0, "fund": 500, "fee": 3, "auto": true, "friends": [0, 31, 31], "vis": 0, "period": 2, "mentor": 0, "term": 0, "entryTerm": 5, "enrolled": true, "chapter": 8, "selections": [1, 1, 0, 5, 1], "peerBonds": [[0, 0, 0], [31, 0, 0], [31, 0, 0], [0, 0, 0], [0, 0, 0]], "rite": {"step": 4, "id": 0, "asked": []}, "kitDate": "二月十三日", "moon": 18})
+ let stage=get('stage').selectedIndex
+ keys.forEach(k=>v[k]=num('edit'+k))
+ v.a=v.a.map((_,i)=>num('skill'+i))
+ v.base83.forEach((row,i)=>{v.rel[i]=num('t'+i+0);v.outward[i]=num('t'+i+1);v.inward[i]=num('t'+i+2);v.base83[i]=row.map((_,k)=>num('t'+i+(k+3)))})
+ v.moon=v.base83.reduce((total,row)=>total+row[1],0);v.tutored=v.base83.reduce((total,row)=>total+row[2],0)
+ for(let i=0;i<2;i++){v.friends[i+1]=num('mate'+i);v.peerBonds[i+1][0]=num('mate'+(i+2))}
+ v.period=[2,1,0,0,2][stage]
+ if(stage>=3){v.enrolled=false;delete v.kitDate;delete v.mentor;delete v.entryTerm;delete v.chapter}
+ if(stage===3){v.t=6;v.step=14}
+ if(stage===4){v.t=5;v.wait=2;v.ap=5}
+ if(apply)return apply(seed)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(seed)],{type:'application/json'}));a.download='Test-084.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+}
+function edit83(){
+ if(!g.test83)return
+ const d=document.createElement('dialog');d.className='edit83';d.innerHTML="<h2>社神錄　測試存檔</h2><p>每次套用都會建立新的測試局。課次代表先前已完成的次數，不會產生虛構記事。預設再上一次即可測試特殊事件。</p><form id=\"testForm\"><label>起點<select id=\"stage\"><option>見習 · 夜晚</option><option>見習 · 午後</option><option>見習 · 早晨</option><option>第二張夜帖 · 考核</option><option>正月十五 · 元宵</option></select></label><h3>主角</h3><div id=\"attributes\" class=\"editgrid\"></div><details><summary>十二技藝</summary><div id=\"skills83\" class=\"editgrid\"></div></details><h3>神官</h3><p>展開姓名可分別修改交情、雙向情意和三類課次。</p><div id=\"teachers83\"></div><h3>另一組學生的交情</h3><div class=\"editgrid\" id=\"students83\"></div><button class=\"go\" type=\"submit\" id=\"make83\">下載測試存檔 JSON</button></form>"+'<button id="cancel83">取消</button>';document.body.append(d);d.oncancel=()=>d.remove();$('cancel83').onclick=()=>d.remove()
+ build83(doc=>{
+  if(!confirm('重開測試局並清除本次測試紀錄？'))return
+  g=validateSave(doc);trial=true;d.remove();[art,practice,lead,aid,peer]=g.selections;journalTab=0;openTab(0)
+ })
+ $('make83').textContent='套用並重開測試局';d.showModal();d.scrollTop=0
+}
+function backHome(){journalTab=0;looks=rollLooks();practice=art=1;trial=false;g=null;view=0;slot=1;f=0;initialLove=rollLove();gift=P[0].slice(0,3);pt=A.map(()=>1);base=52;tal=[1,0,6];create();init();$('app').scrollTop=0}
+function downloads(){return location.protocol==='file:'?'':'<div class="offline"><a href="shrine.zip?v=084" download="Shrine-V0.8.4.zip">下載離線版 ZIP</a><a href="shrine.zip?v=084" target="_blank" rel="noopener">備用下載</a></div>'}
+create();init()
+</script></html>
